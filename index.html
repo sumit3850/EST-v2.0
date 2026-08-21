@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070c0a">
+<title>EST — Entomological Surveillance Tool</title>
+<link rel="manifest" href="manifest.json">
+<style>
+html,body{margin:0;min-height:100dvh;background:#070c0a;color:#8fa89b;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;font-size:14px;}
+a{color:#3ecf8e;}
+</style>
+<script>
+// Root router: every visit — browser or installed app — lands on the
+// Operations Console sign-in. Signed-in users see their account panel
+// there and reach the Field App / Dashboard in one tap.
+location.replace('signin.html');
+</script>
+</head>
+<body>
+<noscript>
+  <p>EST — <a href="signin.html">Sign in to the Operations Console</a> · <a href="app.html">Open the Field App</a></p>
+</noscript>
+<p>Loading EST…</p>
+</body>
+</html>

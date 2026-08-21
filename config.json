@@ -1,0 +1,29 @@
+{
+  "credentials": [
+    {
+      "username": "USER-1",
+      "password": null,
+      "role": "field",
+      "active": true
+    },
+    {
+      "username": "ANIENTO",
+      "password": null,
+      "role": "admin",
+      "active": true
+    },
+    {
+      "username": "Shiva-1",
+      "password": null,
+      "role": "field",
+      "active": true
+    },
+    {
+      "username": "Shivan-1",
+      "password": null,
+      "role": "field",
+      "active": true
+    }
+  ],
+  "updatedAt": "2026-07-20T20:23:28.325Z"
+}
