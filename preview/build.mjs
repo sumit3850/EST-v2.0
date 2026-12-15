@@ -114,6 +114,13 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
 <script src="ui/est.js" defer></script>
 </head>
 <body`],
+    ['overview cards + charts', '      <div id="alert-section">', `      <!-- preview: summary cards and monthly charts (Ops Console look) -->
+      <div class="ov-kpis" id="ov-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:4px 0 18px"></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:18px">
+        <section class="ecard ecard-p"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><div class="eh2" style="margin:0">Breteau index per month</div><span class="esub" id="ov-bi-sub"></span></div><div id="ov-bi-chart"></div></section>
+        <section class="ecard ecard-p"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><div class="eh2" style="margin:0">Mosquito density per month</div><span class="esub">PMHD · adult collections</span></div><div id="ov-pmhd-chart"></div></section>
+      </div>
+      <div id="alert-section">`],
     ['panels', '<div class="main-content">\n', '<div class="main-content">\n' + panels],
     ['no service worker', "  navigator.serviceWorker.register('./sw.js',{scope:'./'})", "  return; // preview: no service worker\n  navigator.serviceWorker.register('./sw.js',{scope:'./'})"],
     ['preview script', '</script>\n</body>\n</html>', '</script>\n<script src="ui/dash-preview.js"></script>\n</body>\n</html>'],

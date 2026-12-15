@@ -65,9 +65,9 @@
       await sb('thresholds?on_conflict=idx', { method:'POST', body: JSON.stringify(rows), prefer:'resolution=merge-duplicates,return=minimal' });
       notice('st-notice', ''); alert('Thresholds saved ✓');
     }catch(e){ alert('Saved on this browser. ' + (tablesOk ? 'Cloud save failed: ' + e.message : 'Run the v6 SQL to share them with all devices.')); estRenderSettings(); }
-    estRenderAlerts();
+    estRenderAlerts(); try{ estRenderOverview(); }catch(e){}
   };
-  window.estResetThresholds = function(){ thresholds = JSON.parse(JSON.stringify(DEFAULT_T)); rsRule = { high:7, mod:14 }; estRenderSettings(); };
+  window.estResetThresholds = function(){ thresholds = JSON.parse(JSON.stringify(DEFAULT_T)); rsRule = { high:7, mod:14 }; estRenderSettings(); try{ estRenderOverview(); }catch(e){} };
 
   /* ── locality statistics from the loaded surveys (same formulas as the risk card) ── */
   const lvl = (k, v) => v == null ? 'na' : v >= thresholds[k].high ? 'high' : v >= thresholds[k].mod ? 'moderate' : v > 0 ? 'low' : 'none';
@@ -176,6 +176,46 @@
       return out; });
   }
 
+  /* ── overview: summary cards + monthly charts (carried over from the Ops Console mockup) ── */
+  const mKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  const mLabel = k => new Date(+k.slice(0, 4), +k.slice(5) - 1, 1).toLocaleDateString('en-IN', { month:'short', year:'2-digit' });
+  function monthly(){
+    const larv = [].concat(allLarval, allManualLarval), ad = [].concat(allAdult, allManualAdult), M = {};
+    const m = k => M[k] = M[k] || { surveys:0, hEx:0, tPos:0, mos:0, mh:0, adult:0 };
+    larv.forEach(s => { const d = _parseSDate(s.date); if (!d) return; const o = m(mKey(d)); o.surveys++; o.hEx += _hEx(s); o.tPos += _tPos(s); });
+    ad.forEach(s => { const d = _parseSDate(s.date); if (!d) return; const o = m(mKey(d)); o.surveys++; o.adult++; const mh = parseFloat(s.totalManHours) || 0; if (mh > 0){ o.mh += mh; o.mos += parseFloat(s.totalMosq) || 0; } });
+    return M;
+  }
+  function svgBars(vals, opts){ // vals: [{k,v,sub}], simple responsive SVG bar/line chart
+    const W = 600, H = 190, L = 34, B = 28, T = 10, n = vals.length || 1, max = Math.max(opts.min || 1, ...vals.map(v => v.v || 0)) * 1.15;
+    const x = i => L + (W - L - 8) * (i + 0.5) / n, y = v => T + (H - T - B) * (1 - (v || 0) / max), bw = Math.min(34, (W - L - 8) / n * 0.6);
+    let g = '';
+    for (let i = 0; i <= 4; i++){ const v = max / 1.15 * i / 4, yy = y(v); g += `<line x1="${L}" x2="${W - 8}" y1="${yy}" y2="${yy}" stroke="var(--e-row)"/><text x="${L - 6}" y="${yy + 4}" font-size="10" fill="var(--e-mut)" text-anchor="end">${v >= 100 ? Math.round(v) : v.toFixed(v < 10 ? 1 : 0)}</text>`; }
+    if (opts.thr != null && opts.thr < max) g += `<line x1="${L}" x2="${W - 8}" y1="${y(opts.thr)}" y2="${y(opts.thr)}" stroke="var(--e-err)" stroke-dasharray="4 3"/><text x="${W - 10}" y="${y(opts.thr) - 3}" font-size="10" fill="var(--e-err)" text-anchor="end">${opts.thrLabel || ''}</text>`;
+    if (opts.line){ const pts = vals.map((v, i) => v.v == null ? null : `${x(i)},${y(v.v)}`).filter(Boolean); g += `<polyline points="${pts.join(' ')}" fill="none" stroke="${opts.color}" stroke-width="2.2" stroke-linejoin="round"/>`; vals.forEach((v, i) => { if (v.v != null) g += `<circle cx="${x(i)}" cy="${y(v.v)}" r="3.5" fill="${opts.color}"><title>${esc(mLabel(v.k))}: ${v.v.toFixed(1)}${v.sub ? ' · ' + esc(v.sub) : ''}</title></circle>`; }); }
+    else vals.forEach((v, i) => { if (v.v != null) g += `<rect x="${x(i) - bw / 2}" y="${y(v.v)}" width="${bw}" height="${H - B - y(v.v)}" rx="3" fill="${v.color || opts.color}"><title>${esc(mLabel(v.k))}: ${v.v.toFixed(1)}${v.sub ? ' · ' + esc(v.sub) : ''}</title></rect>`; });
+    vals.forEach((v, i) => { g += `<text x="${x(i)}" y="${H - 8}" font-size="10" fill="var(--e-mut)" text-anchor="middle">${esc(mLabel(v.k))}</text>`; });
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;font-family:var(--e-font)" role="img" aria-label="${esc(opts.label || '')}">${g}</svg>`;
+  }
+  window.estRenderOverview = function(){
+    const kp = $('#ov-kpis'); if (!kp) return;
+    const M = monthly(), now = new Date(), cur = mKey(now), prev = mKey(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+    const c = M[cur] || { surveys:0, hEx:0, tPos:0, mos:0, mh:0 }, p = M[prev] || { surveys:0, hEx:0, tPos:0, mos:0, mh:0 };
+    const bi = c.hEx ? c.tPos / c.hEx * 100 : null, biP = p.hEx ? p.tPos / p.hEx * 100 : null, pm = c.mh ? c.mos / c.mh : null, pmP = p.mh ? p.mos / p.mh : null;
+    const delta = (a, b, unit) => a == null || b == null ? '' : `<span class="pl ${a > b ? 'pl-err' : a < b ? 'pl-ok' : 'pl-grey'}">${a > b ? '▲' : a < b ? '▼' : '■'} ${Math.abs(a - b).toFixed(unit === '%' ? 1 : 0)}${unit}</span> vs last month`;
+    const card = (lab, val, sub, color) => `<div class="ecard ecard-p ekpi"><div class="ekpi-lab">${lab}</div><div class="ekpi-val" style="color:${color || 'var(--e-head)'}">${val}</div><div class="ekpi-sub">${sub}</div></div>`;
+    kp.innerHTML = card('Surveys this month', c.surveys, delta(c.surveys, p.surveys, '') || now.toLocaleDateString('en-IN', { month:'long' }))
+      + card('Households inspected', c.hEx.toLocaleString(), delta(c.hEx, p.hEx, '') || 'this month')
+      + card('Breteau index', bi == null ? '—' : bi.toFixed(1) + (c.hEx < 100 ? '*' : ''), bi == null ? 'no larval survey this month' : (delta(bi, biP, '') || 'this month') + (c.hEx < 100 ? ' · * under 100 houses' : ''), bi == null ? '' : bi >= thresholds.BI.high ? 'var(--e-err)' : bi >= thresholds.BI.mod ? 'var(--e-warn)' : 'var(--e-ok)')
+      + card('Mosquito density', pm == null ? '—' : pm.toFixed(1), pm == null ? 'no adult collection this month' : (delta(pm, pmP, '') || 'per man-hour') + ' · PMHD', pm == null ? '' : pm >= thresholds.PMHD.high ? 'var(--e-err)' : 'var(--e-head)');
+    const keys = []; for (let i = 11; i >= 0; i--) keys.push(mKey(new Date(now.getFullYear(), now.getMonth() - i, 1)));
+    const biVals = keys.map(k => { const o = M[k]; const v = o && o.hEx ? o.tPos / o.hEx * 100 : null; return { k, v, sub: o ? o.hEx + ' houses' : '', color: v == null ? '' : v >= thresholds.BI.high ? 'var(--e-c-high)' : v >= thresholds.BI.mod ? 'var(--e-c-mod)' : 'var(--e-c-low)' }; });
+    const bc = $('#ov-bi-chart'); if (bc) bc.innerHTML = svgBars(biVals, { color:'var(--e-c1)', thr:thresholds.BI.high, thrLabel:'high ≥ ' + thresholds.BI.high, label:'Breteau index per month, last 12 months' });
+    const bs = $('#ov-bi-sub'); if (bs) bs.textContent = 'positive containers per 100 houses · last 12 months';
+    const pmVals = keys.map(k => { const o = M[k]; return { k, v: o && o.mh ? o.mos / o.mh : null, sub: o ? o.adult + ' collections' : '' }; });
+    const pc = $('#ov-pmhd-chart'); if (pc) pc.innerHTML = pmVals.some(v => v.v != null) ? svgBars(pmVals, { color:'var(--e-c3)', line:true, thr:thresholds.PMHD.high, thrLabel:'high ≥ ' + thresholds.PMHD.high, label:'Mosquito density per month' }) : '<div class="esub" style="padding:30px 0;text-align:center">No adult collections with man-hours in the last 12 months.</div>';
+  };
+
   /* ── hooks: refresh alerts whenever the live page recomputes its stats ── */
   const _renderAlerts = window.renderAlerts;
   if (typeof _renderAlerts === 'function') window.renderAlerts = function(){ const r = _renderAlerts.apply(this, arguments);
@@ -184,7 +224,7 @@
     if (list && stats.length) list.insertAdjacentHTML('afterbegin', `<div class="alert-item warn" style="cursor:pointer" onclick="estGo('alerts',document.getElementById('nav-alerts'))"><div class="alert-dot warn"></div><span>${stats.length} localit${stats.length === 1 ? 'y' : 'ies'} at HIGH level (${winLabel()}) — open Alerts to schedule re-surveys.</span></div>`);
     return r; };
   const _updateStats = window.updateStats;
-  window.updateStats = function(){ _updateStats.apply(this, arguments); try{ estRenderAlerts(); }catch(e){} try{ const sp = $('#est-sync-pill'); if (sp){ sp.textContent = 'Synced ' + new Date().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' }); sp.style.display = ''; } }catch(e){} };
+  window.updateStats = function(){ _updateStats.apply(this, arguments); try{ estRenderAlerts(); }catch(e){} try{ estRenderOverview(); }catch(e){} try{ const sp = $('#est-sync-pill'); if (sp){ sp.textContent = 'Synced ' + new Date().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' }); sp.style.display = ''; } }catch(e){} };
   const _loadAll = window.loadAll;
   window.loadAll = async function(){ const r = _loadAll.apply(this, arguments);
     (async () => { try{ let u = ''; if (_sbSession && _sbSession.user){ const p = await _sbProfileFor(_sbSession.user.id); u = (p && p.username) || (_sbSession.user.user_metadata || {}).username || (_sbSession.user.email || '').split('@')[0]; } u = u || 'Administrator'; window._estUser = { username:u }; const n = $('#est-user-name'); if (n) n.textContent = u; const a = $('#est-avatar'); if (a) a.textContent = u.slice(0, 2).toUpperCase(); }catch(e){} })();

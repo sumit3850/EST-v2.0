@@ -772,7 +772,7 @@ tr:hover td{background:var(--teal-lt);}
   .breadcrumb{font-size:13px;}
 }
 </style>
-<link rel="stylesheet" href="ui/est.css?v=mxob4agf">
+<link rel="stylesheet" href="ui/est.css?v=mxob8frq">
 <style>
   /* preview-only adjustments to the live page's shell classes */
   .topbar.etop{height:auto!important;box-shadow:none!important;padding:0 30px!important;}
@@ -797,7 +797,7 @@ tr:hover td{background:var(--teal-lt);}
   #login-screen .li-chips span{font-family:var(--e-font)!important;}
   @media(max-width:900px){.sidebar.eside{position:fixed!important;}}
 </style>
-<script src="ui/est.js?v=mxob4agf" defer></script>
+<script src="ui/est.js?v=mxob8frq" defer></script>
 </head>
 <body>
 
@@ -1113,6 +1113,12 @@ tr:hover td{background:var(--teal-lt);}
 
 
       <div style="height:16px;"></div>
+      <!-- preview: summary cards and monthly charts (Ops Console look) -->
+      <div class="ov-kpis" id="ov-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:4px 0 18px"></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:18px">
+        <section class="ecard ecard-p"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><div class="eh2" style="margin:0">Breteau index per month</div><span class="esub" id="ov-bi-sub"></span></div><div id="ov-bi-chart"></div></section>
+        <section class="ecard ecard-p"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><div class="eh2" style="margin:0">Mosquito density per month</div><span class="esub">PMHD · adult collections</span></div><div id="ov-pmhd-chart"></div></section>
+      </div>
       <div id="alert-section">
         <div class="alert-hdr">
           <h3>Intelligence Alerts</h3>
@@ -6087,6 +6093,6 @@ function showDashUpdateBanner(ver){
 })();
 
 </script>
-<script src="ui/dash-preview.js?v=mxob4agf"></script>
+<script src="ui/dash-preview.js?v=mxob8frq"></script>
 </body>
 </html>
