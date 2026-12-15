@@ -114,6 +114,7 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
   #login-screen button:not(.login-btn){background:var(--e-sf)!important;color:var(--e-head)!important;border:1px solid var(--e-bdr)!important;border-radius:var(--e-r-xs)!important;box-shadow:none!important;}
   #login-screen .li-chips span{font-family:var(--e-font)!important;}
   #an-seasonal{display:none!important;} #risk-card{display:none!important;} #an-risk{display:block!important;}
+  #panel-overview .overview-grid{display:none!important;}
   /* one type scale for the whole dashboard */
   .main-content h1,.main-content .eh1,.overview-title,.section-head h2,.risk-card-title{font-family:var(--e-font)!important;font-size:20px!important;font-weight:700!important;letter-spacing:-.01em!important;color:var(--e-head)!important;line-height:1.25!important;}
   .main-content h2,.main-content .eh2,.an-chart-hdr span,.ecard-head .eh2,.hs-sidebar-hdr,.pt-title{font-family:var(--e-font)!important;font-size:15px!important;font-weight:700!important;letter-spacing:0!important;color:var(--e-head)!important;line-height:1.3!important;}
@@ -143,7 +144,17 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
 </head>
 <body`],
     ['overview cards + results', '      <div id="alert-section">', `      <!-- preview: summary cards and results (data explorer) -->
-      <div class="ov-kpis" id="ov-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:4px 0 18px"></div>
+      <section class="ecard ecard-p" style="margin:4px 0 14px">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+          <div><div class="eh2" style="margin:0 0 2px">Summary</div><div class="esub" id="kp-sub"></div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <div class="eseg" id="kp-presets"><button onclick="estKpPreset('week',this)">Last 7 days</button><button class="on" onclick="estKpPreset('month',this)">This month</button><button onclick="estKpPreset('30',this)">Last 30 days</button><button onclick="estKpPreset('year',this)">Year to date</button></div>
+            <input class="ein" type="date" id="kp-from" style="width:150px" onchange="estRenderOverview()"><input class="ein" type="date" id="kp-to" style="width:150px" onchange="estRenderOverview()">
+            <select class="ein" id="kp-dist" style="width:190px" onchange="estRenderOverview()"></select>
+          </div>
+        </div>
+        <div class="ov-kpis" id="ov-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px"></div>
+      </section>
       <div id="ov-analytics" style="margin-bottom:18px"></div>
       <section class="ecard ecard-p" style="margin-bottom:14px">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
@@ -168,8 +179,9 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
         <div><h2 class="eh2" style="margin:0">Analytics</h2><div class="esub">Vector indices against WHO / NVBDCP action levels, with cases and rainfall where entered.</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <div class="eseg" id="an-vec"><button class="on" onclick="estAnSet('vector','dengue',this)">Dengue · Aedes</button><button onclick="estAnSet('vector','malaria',this)">Malaria · Anopheles</button></div>
-          <select class="ein" id="an-year" style="width:92px" onchange="estAnSet('year',this.value)"></select>
-          <select class="ein" id="an-dist" style="width:200px" onchange="estAnSet('dist',this.value)"></select>
+          <div class="eseg"><button onclick="estAnSet('preset','month')">This month</button><button onclick="estAnSet('preset','90')">90 days</button><button class="on" onclick="estAnSet('preset','year')">Year to date</button><button onclick="estAnSet('preset','all')">All</button></div>
+          <input class="ein" type="date" id="an-from" style="width:150px" onchange="estAnSet('from',this.value)" title="From"><input class="ein" type="date" id="an-to" style="width:150px" onchange="estAnSet('to',this.value)" title="To">
+          <select class="ein" id="an-dist" style="width:190px" onchange="estAnSet('dist',this.value)"></select>
         </div>
       </div>
       <div id="an-v3" class="an-section"></div>`],
