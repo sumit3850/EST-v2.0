@@ -1,4 +1,5 @@
-// EST v3 preview — builds preview/dashboard.html and preview/app.html FROM the live pages.
+// EST v3 preview — builds preview/dashboard.html FROM the live dashboard (dashboard only; the
+// field app and the Operations Console keep their current look).
 // The live pages are never edited: each transform below is an exact-string replacement that
 // must match once (a mismatch stops the build), so the preview can be regenerated whenever the
 // live page changes.   Run:  node preview/build.mjs
@@ -8,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(here, '..');
 const V = Date.now().toString(36); // cache-busting stamp: the live service worker caches non-HTML files cache-first
-const stamp = html => html.replace(/ui\/(est\.css|est\.js|dash-preview\.js|app-preview\.js)"/g, 'ui/$1?v=' + V + '"');
+const stamp = html => html.replace(/ui\/(est\.css|est\.js|dash-preview\.js)"/g, 'ui/$1?v=' + V + '"').replace(/href="signin\.html/g, 'href="../signin.html');
 
 function transform(name, src, steps){
   let s = src;
@@ -121,177 +122,5 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
   console.log('preview/dashboard.html built:', (out.length/1024).toFixed(0), 'KB');
 }
 
-/* ═══════════════════════ FIELD APP ═══════════════════════ */
-function buildApp(){
-  const src = readFileSync(join(ROOT, 'app.html'), 'utf8');
-  const cut = (startMark, endMark, from = 0) => { const a = src.indexOf(startMark, from), b = src.indexOf(endMark, a + 1); if (a < 0 || b < 0) throw new Error('app: block not found: ' + startMark); return [a, b]; };
-  const [dashA, dashB] = cut('<div class="screen" id="screen-dash">', '<!-- HEADER -->');
-  const [hdrA, hdrB0] = cut('<header id="app-header">', '</header>'); const hdrB = hdrB0 + '</header>'.length;
-  const [navA, navB0] = cut('<nav id="app-nav">', '</nav>'); const navB = navB0 + '</nav>'.length;
-
-  const home = `<div class="screen" id="screen-dash">
-  <div class="dash-scroll ehome">
-    <div class="ehome-top">
-      <div class="eavatar" id="home-avatar">FO</div>
-      <div style="flex:1;min-width:0"><div id="home-greet" style="font-size:15px;font-weight:700;color:var(--e-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Good morning</div><div id="home-date" class="esub"></div></div>
-      <button class="eib" data-theme-toggle data-theme-ic aria-label="Switch theme">${ic('moon')}</button>
-      <button class="eib" onclick="syncAll()" aria-label="Sync now" title="Sync now">${ic('refresh')}</button>
-    </div>
-    <div id="home-sync-line" style="display:flex;align-items:center;gap:8px;margin:4px 0 14px;font-size:12px"></div>
-
-    <div class="ecard ecard-p" style="margin-bottom:14px">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div class="ekicker" style="margin:0">Today's plan</div><span class="esub" id="home-plan-count"></span></div>
-      <div id="home-plan"></div>
-      <!-- live draft/continue controls (ids used by the app's draft logic) -->
-      <div style="display:none"><button id="adult-cont-btn" style="display:none;" onclick="startModule('adult','draft')">Continue</button><button id="larval-cont-btn" style="display:none;" onclick="startModule('larval','draft')">Continue</button><span id="adult-draft-pill" style="display:none;"><span id="adult-draft-txt">Draft exists</span></span><span id="larval-draft-pill" style="display:none;"><span id="larval-draft-txt">Draft exists</span></span></div>
-    </div>
-
-    <div class="ekicker">Start a survey</div>
-    <div class="etiles">
-      <button class="etile" onclick="startModule('larval','new')"><div class="etile-ic">${ic('larva')}</div><b>Larval survey</b><span class="s">Houses &amp; containers · HI CI BI PI</span></button>
-      <button class="etile" onclick="startModule('adult','new')"><div class="etile-ic teal">${ic('mosquito')}</div><b>Adult survey</b><span class="s">PMHD · HBR · landing rate</span></button>
-      <button class="etile" onclick="openManualEntry()"><div class="etile-ic warn">${ic('file')}</div><b>Manual entry</b><span class="s">From paper registers</span></button>
-      <button class="etile" onclick="goTo('saved')"><div class="etile-ic grey">${ic('download')}</div><b>Saved &amp; sync</b><span class="s">Review, export, upload</span></button>
-    </div>
-
-    <div class="ecard" style="margin-top:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--e-mut)">
-      <span id="dash-sub-ver">EST v2.9.23</span><span>·</span><span style="display:inline-flex;align-items:center;gap:5px;"><span id="app-sb-dot" style="width:7px;height:7px;border-radius:50%;background:var(--e-bdr2);"></span><span id="app-sb-txt">cloud: checking…</span></span><span>·</span><span id="app-net-txt">network: —</span>
-      <span style="flex:1"></span><button class="ebtn ebtn-sm" onclick="goTo('about')">About <span id="dash-about-ver" style="display:none">EST v2.9.23</span></button>
-    </div>
-    <div id="app-status-footer" style="display:none"><span id="dash-bottom-ver">EST v2.0</span></div>
-    <div style="display:flex;gap:8px;margin-top:12px"><button class="ebtn" style="flex:1" onclick="estSignOut()">Sign out</button><button class="ebtn" style="flex:1;color:var(--e-err)" onclick="estDeleteAccount()">Delete my account</button></div>
-    <div style="height:90px"></div>
-  </div>
-</div>
-
-`;
-  const header = `<header id="app-header" class="ephone-head">
-  <button class="eib" onclick="goTo('dash')" aria-label="Home">${ic('home')}</button>
-  <div class="hbrand" style="flex:1;min-width:0"><div style="min-width:0"><div class="htitle" style="font-family:var(--e-font);font-size:14px">EST</div><div class="hsub" style="font-family:var(--e-font)">Field app · v3 preview</div></div><div class="hmod-badge adult" id="hmod-badge">Adult</div></div>
-  <button class="eib" data-theme-toggle data-theme-ic aria-label="Switch theme">${ic('moon')}</button>
-  <button class="eib sync-btn" onclick="syncAll()" aria-label="Sync now" title="Sync now"><svg id="sync-icon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg></button>
-</header>`;
-  const nav = `<nav id="app-nav" class="ephone-nav">
-  <button class="ebn" id="nav-home" onclick="goTo('dash')">${ic('home')}Home</button>
-  <button class="ebn" id="nav-survey" onclick="goTo('survey')">${ic('larva')}Survey</button>
-  <button class="ebn" id="nav-saved" onclick="goTo('saved')"><span style="position:relative">${ic('upload')}<span class="pl pl-warn" id="nav-sync-count" style="position:absolute;top:-6px;left:14px;display:none;padding:0 5px;height:16px;line-height:16px;font-size:10px">0</span></span>To sync</button>
-  <button class="ebn" id="nav-map" onclick="showScreen('map')">${ic('map')}Map</button>
-  <button class="ebn" id="nav-more" onclick="goTo('about')">${ic('menu')}More</button>
-</nav>`;
-  const mapScreen = `<!-- ══ MAP (preview) ══ -->
-<div class="screen" id="screen-map">
-  <div class="scroll-area">
-    <div class="page-title">Map</div>
-    <div class="esub" style="margin-bottom:12px">Points saved on this device, drawn offline. Open any survey in Google Maps when online.</div>
-    <div class="ecard" style="padding:8px;margin-bottom:8px"><canvas id="est-map-canvas" style="width:100%;height:260px;display:block;border-radius:6px"></canvas></div>
-    <div class="esub" id="est-map-sum" style="margin-bottom:12px"></div>
-    <div id="est-map-list"></div>
-    <div style="height:20px"></div>
-  </div>
-</div>
-
-<!-- ══ SAVED ══ -->`;
-
-  let out = src.slice(0, dashA) + home + src.slice(dashB, hdrA) + header + src.slice(hdrB, navA) + nav + src.slice(navB);
-  // 3-step header on the six survey screens (adult + larval × details / houses / review)
-  const stepRe = /<div class="stepper">(?:<div class="step-bar[^"]*"><\/div>){3}<\/div>\n\s*<div class="stepper-lbl">Phase (\d) of 3 — [^<]*<\/div>/g;
-  let nSteps = 0;
-  out = out.replace(stepRe, (m, n) => { nSteps++; n = +n; const st = (k, label) => `<span data-step="${k}" class="${k < n ? 'done' : k === n ? 'cur' : 'todo'}"><i>${k < n ? '✓' : k}</i> ${label}</span>`; return `<div class="estep">${st(1, 'Details')}<span class="ln${n > 1 ? ' done' : ''}"></span>${st(2, 'Houses')}<span class="ln${n > 2 ? ' done' : ''}"></span>${st(3, 'Review')}</div>`; });
-  if (nSteps !== 6) throw new Error('app: expected 6 steppers, replaced ' + nSteps);
-
-  const [ixA, ixB] = [out.indexOf('<!-- HI/CI/BI BELOW counts -->'), out.indexOf('      <!-- SPECIES IDENTIFIED -->')];
-  if (ixA < 0 || ixB < 0) throw new Error('app: live index block not found');
-  const strip = `<!-- live index strip (preview) -->
-        <div class="ecard eix" style="padding:10px 6px;margin-top:4px">
-          <div><span>HI %</span><b id="live-hi">-</b></div><div><span>CI %</span><b id="live-ci">-</b></div><div><span>BI</span><b id="live-bi">-</b></div><div><span>PI %</span><b id="live-pi">-</b></div>
-        </div>
-        <div class="esub" style="margin-top:6px;font-size:11px">Running values include the house being entered · pupae in this house: <b id="live-pupae">0</b></div>
-      </div>
-
-`;
-  out = out.slice(0, ixA) + strip + out.slice(ixB);
-
-  out = transform('app', out, [
-    ['title', '<title>EST — Entomological Surveillance Tool</title>', '<title>EST Field — v3 preview</title>'],
-    ['head: kit', '</head>\n<body>\n<!-- ══ SPLASH ══ -->', `<link rel="stylesheet" href="ui/est.css">
-<style>
-  /* preview-only re-skin of the live field app */
-  body,.screen{background:var(--e-bg)!important;font-family:var(--e-font)!important;}
-  .scroll-area{padding-top:calc(60px + 14px)!important;padding-bottom:calc(68px + 28px)!important;}
-  .ephone-head .hmod-badge{margin-left:8px;white-space:nowrap;font-size:9px;padding:3px 8px;flex-shrink:0;}
-  .ephone-head .hbrand{overflow:hidden;} .ephone-head .hsub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px;}
-  .ephone-head .sync-btn{width:38px;height:38px;}
-  #splash{background:var(--e-bg)!important;} .sbg{display:none!important;}
-  #splash [style*="color:#fff"],#splash [style*="rgba(255,255,255"],#splash [style*="rgba(133,240,190"]{color:var(--e-head)!important;}
-  #splash > div > div:first-child{background:var(--e-acc)!important;border-color:transparent!important;box-shadow:var(--e-shadow)!important;}
-  #splash a{color:var(--e-acc)!important;} #splash #splash-ver{font-family:var(--e-font)!important;}
-  .login-card{background:var(--e-sf)!important;border:1px solid var(--e-bdr)!important;border-radius:var(--e-r)!important;box-shadow:var(--e-shadow)!important;backdrop-filter:none!important;}
-  .login-label,.remember-row label{color:var(--e-mut)!important;}
-  .login-inp{background:var(--e-sf2)!important;border:1px solid var(--e-bdr)!important;color:var(--e-head)!important;font-family:var(--e-font)!important;border-radius:var(--e-r-sm)!important;}
-  .login-inp::placeholder{color:var(--e-mut3)!important;}
-  .launch-btn{background:var(--e-acc)!important;color:#fff!important;border-radius:var(--e-r-sm)!important;box-shadow:none!important;font-family:var(--e-font)!important;font-weight:700!important;letter-spacing:.05em;}
-  #install-app-btn{background:var(--e-sf)!important;border:1px solid var(--e-bdr)!important;color:var(--e-head)!important;border-radius:var(--e-r-sm)!important;}
-  #offline-login-badge{background:var(--e-warn-soft)!important;color:var(--e-warn)!important;border-color:transparent!important;}
-  .ehome{padding:14px 16px 0!important;} .ehome-top{display:flex;align-items:center;gap:10px;margin-bottom:6px;}
-  .etiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;} .etile{text-align:left;cursor:pointer;font-family:var(--e-font);}
-  .etile-ic.warn{background:var(--e-warn-soft);color:var(--e-warn);} .etile-ic.grey{background:var(--e-sf2);color:var(--e-mut);}
-  .eplan{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;text-align:left;background:var(--e-sf2);border:1px solid var(--e-bdr);border-radius:var(--e-r-sm);padding:10px 12px;margin-bottom:8px;cursor:pointer;font-family:var(--e-font);}
-  .eplan b{font-size:13px;color:var(--e-head);}
-  .page-title{font-size:18px!important;} .page-accent{display:none!important;}
-  .estep{margin:0 -16px 14px;}
-  .btn-p,.btn-p.larval-btn{background:var(--e-acc)!important;color:#fff!important;border-radius:var(--e-r-sm)!important;box-shadow:none!important;height:48px!important;font-size:14px!important;}
-  .btn-s,.btn-s.larval-s{border-radius:var(--e-r-sm)!important;border-width:1px!important;}
-  .hec-card,.hec-card.lrv,.gps-card,.r-card,.idx-card,.idx-card.lv,.saved-item{border-radius:var(--e-r)!important;border:1px solid var(--e-bdr)!important;box-shadow:var(--e-shadow)!important;background:var(--e-sf)!important;}
-  .idx-card.hl,.idx-card.lv.hl{background:var(--e-acc-soft)!important;}
-  .field input,.field select,.field textarea{border-radius:var(--e-r-sm)!important;border-width:1px!important;}
-  .mtbl thead tr,.mtbl.lrv thead tr{background:var(--e-sf2)!important;} .mtbl thead th{color:var(--e-mut)!important;background:transparent!important;}
-  .hnum-bar,.hnum-bar.lrv{background:var(--e-sf2)!important;border:1px solid var(--e-bdr)!important;border-radius:var(--e-r-sm)!important;}
-  .stab.active.larval,.stab.active.adult{background:var(--e-acc-soft)!important;color:var(--e-acc)!important;}
-  .hmod-badge.adult{background:var(--e-teal-soft)!important;color:var(--e-teal)!important;} .hmod-badge.larval{background:var(--e-acc-soft)!important;color:var(--e-acc)!important;}
-  .ephone-nav .ebn.on{color:var(--e-acc);}
-  .alert.warn{background:var(--e-warn-soft)!important;color:var(--e-warn)!important;border-color:transparent!important;border-radius:var(--e-r-sm)!important;}
-</style>
-<script src="ui/est.js" defer></script>
-</head>
-<body>
-<!-- ══ SPLASH ══ -->`],
-    ['container pupae column', '<th class="lrv2">Positive</th>\n            </tr></thead>\n            <tbody id="l-cont-body"></tbody>', '<th class="lrv2">Positive</th>\n              <th class="lrv2" style="background:rgba(196,60,60,.85)">Pupae</th>\n            </tr></thead>\n            <tbody id="l-cont-body"></tbody>'],
-    ['review pupae column', '<th>Examined</th><th>Positive</th></tr></thead><tbody id="r-l-cont-body">', '<th>Examined</th><th>Positive</th><th>Pupae</th></tr></thead><tbody id="r-l-cont-body">'],
-    ['map screen', '<!-- ══ SAVED ══ -->', mapScreen],
-    ['no service worker', "  navigator.serviceWorker.register('./sw.js', { scope: './' })", "  return; // preview: no service worker\n  navigator.serviceWorker.register('./sw.js', { scope: './' })"],
-    ['preview script', '</body>\n</html>', '<script src="ui/app-preview.js"></script>\n</body>\n</html>'],
-  ]);
-  writeFileSync(join(here, 'app.html'), stamp(out));
-  console.log('preview/app.html built:', (out.length/1024).toFixed(0), 'KB');
-}
-
-/* ═══════════════════════ SIGN-IN (Operations Console) ═══════════════════════ */
-function buildSignin(){
-  const src = readFileSync(join(ROOT, 'signin.html'), 'utf8');
-  const out = transform('signin', src, [
-    ['title', '<title>EST Console — Sign in</title>', '<title>EST Console — Sign in (v3 preview)</title>'],
-    ['head: kit', '</head>', `<link rel="stylesheet" href="ui/est.css">
-<style>
-  /* preview-only: map the console's tokens onto the shared kit (light + dark) */
-  :root,:root[data-theme="dark"]{--bg:var(--e-bg);--bg2:var(--e-bg);--surface:var(--e-sf);--surface2:var(--e-sf2);--border:var(--e-bdr);--border-hi:var(--e-bdr2);--accent:var(--e-acc);--accent-dim:var(--e-acc-dk);--accent-glow:var(--e-acc-soft);--txt:var(--e-head);--txt2:var(--e-txt);--txt3:var(--e-mut);--err:var(--e-err);--err-bg:var(--e-err-soft);--warn:var(--e-warn);--warn-bg:var(--e-warn-soft);--ok-bg:var(--e-ok-soft);--mono:var(--e-font);--sans:var(--e-font);}
-  body{background:var(--e-bg)!important;color:var(--e-txt);} .blob{display:none!important;}
-  .card{border-radius:var(--e-r)!important;box-shadow:var(--e-shadow)!important;border:1px solid var(--e-bdr)!important;}
-  .btn-primary{color:#fff!important;border-radius:var(--e-r-sm)!important;box-shadow:none!important;} .btn-ghost{border-radius:var(--e-r-sm)!important;}
-  .logo-tile{background:var(--e-acc)!important;border-color:transparent!important;box-shadow:none!important;}
-  .logo-tile svg [fill]:not([fill="none"]){fill:#fff!important;} .logo-tile svg [stroke]{stroke:#fff!important;}
-  .btn-primary{background:var(--e-acc)!important;} .btn-primary:hover{background:var(--e-acc-dk)!important;filter:none!important;}
-  input,select{border-radius:var(--e-r-sm)!important;}
-  .eyebrow,.brand-mobile .t2{letter-spacing:.08em;}
-  .est-theme-btn{position:fixed;top:14px;right:14px;z-index:5;}
-</style>
-<script src="ui/est.js" defer></script>
-<script>document.addEventListener('DOMContentLoaded',function(){try{EST.init({pages:[]});var b=document.createElement('button');b.className='eib est-theme-btn';b.setAttribute('data-theme-toggle','');b.setAttribute('data-theme-ic','');b.setAttribute('aria-label','Switch theme');b.innerHTML=EST.icon('moon');document.body.appendChild(b);EST.init({pages:[]});}catch(e){}});</script>
-</head>`],
-  ]);
-  writeFileSync(join(here, 'signin.html'), stamp(out));
-  console.log('preview/signin.html built:', (out.length/1024).toFixed(0), 'KB');
-}
 
 buildDashboard();
-buildApp();
-buildSignin();
