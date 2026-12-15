@@ -62,7 +62,7 @@ function buildDashboard(){
     <div class="eng">Overview</div>
 ${nav('overview','Dashboard','dashboard',"switchSection('overview',this)")}${nav('alerts','Alerts','bell',"estGo('alerts',this)",'<span class="pl pl-err" id="nav-alert-count" style="display:none">0</span>')}${nav('maps','Risk map','map',"switchSection('maps',this)")}${nav('analytics','Analytics','chart',"switchSection('analytics',this)")}    <div class="eng">Surveillance</div>
 ${nav('larval','Larval surveys','larva',"switchSection('larval',this)")}${nav('adult','Adult surveys','mosquito',"switchSection('adult',this)")}${nav('manual','Manual entries','file',"switchSection('manual',this)")}${nav('interventions','Interventions','check',"estGo('interventions',this)")}    <div class="eng">Reports</div>
-${nav('monthly','Monthly formats','calendar',"estGo('reports',this,'monthly')")}${nav('exports','Exports','download',"estGo('reports',this,'exports')")}    <div class="eng">Admin</div>
+${nav('monthly','Monthly formats','calendar',"estGo('reports',this,'monthly')")}${nav('exports','Exports','download',"estGo('reports',this,'exports')")}${nav('explore','Data explorer','search',"estGo('explore',this)")}    <div class="eng">Admin</div>
 ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span class="pl pl-warn" id="signup-badge" style="display:none">0</span>')}${nav('activity','Field activity','activity',"switchSection('activity',this)")}${nav('data','Case & rainfall data','file',"estGo('data',this)")}${nav('settings','Settings & thresholds','settings',"estGo('settings',this)")}  </nav>
   <div class="eside-foot"><div class="eavatar" id="est-avatar">A</div><div style="min-width:0"><div id="est-user-name" style="font-size:13px;font-weight:600;color:var(--e-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Administrator</div><div id="conn-pill" style="font-size:12px;color:var(--e-mut)">Not connected</div></div></div>
 </div>
@@ -113,7 +113,8 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
   #login-screen .ll h1 em,#login-screen .ll h1 span,#login-screen a{color:var(--e-acc)!important;} #login-screen .li-fi svg{stroke:var(--e-acc)!important;fill:none!important;}
   #login-screen button:not(.login-btn){background:var(--e-sf)!important;color:var(--e-head)!important;border:1px solid var(--e-bdr)!important;border-radius:var(--e-r-xs)!important;box-shadow:none!important;}
   #login-screen .li-chips span{font-family:var(--e-font)!important;}
-  #an-seasonal{display:none!important;} #an-risk{margin-top:8px;}
+  #an-seasonal{display:none!important;} #an-risk{margin-top:8px;} #risk-card{display:none!important;}
+  .rp-tbl.ann th{text-align:center;vertical-align:middle;border-right:1px solid var(--e-bdr);white-space:normal;min-width:54px;} .rp-tbl.ann td{border-right:1px solid var(--e-row);}
   .leaflet-container{font-family:var(--e-font);} .leaflet-popup-content{font-size:12.5px;line-height:1.5;}
   .rp-tbl th,.rp-tbl td{white-space:nowrap;font-size:12px;padding:7px 9px!important;}
   .rp-tbl td:nth-child(2){white-space:normal;min-width:160px;max-width:260px;} .rp-tbl td:nth-child(4),.rp-tbl td:nth-child(5){white-space:normal;max-width:190px;}
@@ -141,6 +142,21 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
         </div>
       </div>
       <div id="an-v3" class="an-section"></div>`],
+    ['risk simple view', '      <!-- Aedes Risk Assessment Card -->\n      <div class="risk-card" id="risk-card" style="display:none;">', `      <div id="rk-simple">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+          <div><div class="eh2" style="margin:0 0 2px">Aedes breeding risk by locality</div><div class="esub" id="rk-period-label"></div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <div class="eseg" id="rk-period"><button onclick="estRiskPeriod('week',this)">This week</button><button class="on" onclick="estRiskPeriod('month',this)">This month</button><button onclick="estRiskPeriod('year',this)">This year</button><button onclick="estRiskPeriod('custom',this)">Custom</button></div>
+            <button class="ebtn ebtn-sm ebtn-primary" onclick="exportRiskPDF()">Export PDF</button><button class="ebtn ebtn-sm" onclick="exportRiskExcel()">Export Excel</button><button class="ebtn ebtn-sm" onclick="switchSection('maps',document.getElementById('nav-maps'))">Open risk map</button>
+          </div>
+        </div>
+        <div id="rk-custom" style="display:none;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:10px"><div><label class="elab">From</label><input class="ein" type="date" id="rk-from"></div><div><label class="elab">To</label><input class="ein" type="date" id="rk-to"></div><button class="ebtn ebtn-sm" onclick="estRiskPeriod('custom',document.querySelector('#rk-period button:last-child'))">Apply</button></div>
+        <div id="rk-summary" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:13px"></div>
+        <div class="ecard"><div class="etbl-wrap"><table class="etbl"><thead><tr><th>Level</th><th>Locality</th><th class="num">HI %</th><th class="num">CI %</th><th class="num">BI</th><th class="num">Houses</th><th class="num">Surveys</th><th>Driven by</th></tr></thead><tbody id="rk-list"></tbody></table></div></div>
+        <div id="rk-legend" class="esub" style="margin:10px 0 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px"></div>
+      </div>
+      <!-- Aedes Risk Assessment Card (kept for the PDF / Excel exports; hidden in the preview) -->
+      <div class="risk-card" id="risk-card" style="display:none;">`],
     ['panels', '<div class="main-content">\n', '<div class="main-content">\n' + panels],
     ['no service worker', "  navigator.serviceWorker.register('./sw.js',{scope:'./'})", "  return; // preview: no service worker\n  navigator.serviceWorker.register('./sw.js',{scope:'./'})"],
     ['preview script', '</script>\n</body>\n</html>', '</script>\n<script src="ui/dash-preview.js"></script>\n<script src="ui/dash-v3.js"></script>\n</body>\n</html>'],

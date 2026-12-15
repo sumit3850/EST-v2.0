@@ -51,7 +51,7 @@
         <div><h1 class="eh1">Reports</h1><div class="esub">Official monthly formats and data exports, built from the period and data source chosen on the Analytics → Risk card.</div></div>
         <section class="ecard ecard-p" id="rp-monthly">
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
-            <div><h2 class="eh2" style="margin:0 0 4px;">Monthly formats</h2><div class="esub">Pick the period and district; the tables below follow the monthly larval density and adult vector density annexures. Column layout will be matched to the official format files when they arrive.</div></div>
+            <div><h2 class="eh2" style="margin:0 0 4px;">Monthly formats</h2><div class="esub">Pick the period and district. The tables follow the official Annexure 2 (Aedes larval density) and Annexure 1 (adult vector density) layouts, ready to print or export.</div></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ebtn" onclick="estRpPrint()">Print / PDF</button><button class="ebtn" onclick="estRpCsv()">Download CSV</button></div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px">
@@ -60,8 +60,8 @@
             <div><label class="elab">District</label><select class="ein" id="rp-dist" onchange="estRpRender()"><option value="all">All districts</option></select></div>
             <div class="eseg"><button onclick="estRpPreset('month')">This month</button><button onclick="estRpPreset('last')">Last month</button><button onclick="estRpPreset('quarter')">Quarter</button><button onclick="estRpPreset('year')">Year to date</button></div>
           </div>
-          <div class="eseg" id="rp-tabs" style="margin-bottom:12px"><button class="on" onclick="estRpTab('larval',this)">Larval density (Aedes · An./Cx. dipping)</button><button onclick="estRpTab('adult',this)">Adult vector density (Anopheles)</button></div>
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><b id="rp-title" style="color:var(--e-head);font-size:13px"></b><span class="esub" id="rp-count"></span></div>
+          <div class="eseg" id="rp-tabs" style="margin-bottom:12px"><button class="on" onclick="estRpTab('larval',this)">Annexure 2 · Aedes larval density</button><button onclick="estRpTab('adult',this)">Annexure 1 · Adult vector density</button></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2px"><b id="rp-title" style="color:var(--e-head);font-size:13px"></b><span class="esub" id="rp-count"></span></div><div class="esub" id="rp-sub" style="margin-bottom:8px"></div>
           <div class="etbl-wrap" id="rp-table"></div>
           <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center"><span class="esub">Existing Excel exports (NVBDCP, period from the risk card):</span><button class="ebtn ebtn-sm" onclick="exportMonthlyLarval()">Aedes larval density — Annexure 2</button><button class="ebtn ebtn-sm" onclick="exportMonthlyAdult()">Adult vector density — Annexure 1</button></div>
         </section>
@@ -150,5 +150,25 @@
           <section class="ecard"><div class="ecard-head" style="padding:14px 16px 6px"><div class="eh2" style="margin:0">Entered data</div></div>
             <div class="etbl-wrap"><table class="etbl" id="md-table"><thead><tr><th>Month</th><th>District</th><th class="num">Dengue</th><th class="num">Malaria Pv</th><th class="num">Malaria Pf</th><th class="num">Rainfall mm</th><th></th></tr></thead><tbody></tbody></table></div>
           </section>
+        </div>
+      </div>
+
+      <!-- ═══ Data explorer (preview) ═══ -->
+      <div class="panel" id="panel-explore">
+        <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
+          <div><h1 class="eh1" style="margin:0">Data explorer</h1><div class="esub">Choose a period, district, PHC / zone, locality and species; the tables and charts below show exactly that selection.</div></div>
+          <section class="ecard ecard-p">
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end">
+              <div><label class="elab">From</label><input class="ein" type="date" id="ex-from" onchange="estExRender()"></div>
+              <div><label class="elab">To</label><input class="ein" type="date" id="ex-to" onchange="estExRender()"></div>
+              <div><label class="elab">District</label><select class="ein" id="ex-dist" onchange="estExRender()"></select></div>
+              <div><label class="elab">PHC / zone</label><select class="ein" id="ex-zone" onchange="estExRender()"></select></div>
+              <div><label class="elab">Locality</label><input class="ein" id="ex-loc" list="ex-loc-list" placeholder="type to filter" oninput="estExRender()"><datalist id="ex-loc-list"></datalist></div>
+              <div><label class="elab">Species</label><select class="ein" id="ex-species" onchange="estExRender()"></select></div>
+              <div><label class="elab">Data</label><select class="ein" id="ex-mod" onchange="estExRender()"><option value="all">All surveys</option><option value="larval">Larval (field app)</option><option value="adult">Adult (field app)</option><option value="manual">Manual entries</option></select></div>
+              <button class="ebtn" onclick="estExReset()">Reset</button>
+            </div>
+          </section>
+          <div id="ex-out"></div>
         </div>
       </div>
