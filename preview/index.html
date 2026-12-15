@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EST v3 preview</title>
+<link rel="stylesheet" href="ui/est.css">
+<script src="ui/est.js" defer></script>
+<style>
+  body{margin:0;background:var(--e-bg);font-family:var(--e-font);color:var(--e-txt);}
+  .wrap{max-width:760px;margin:0 auto;padding:40px 16px 60px;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:18px 0 26px;}
+  a.tile{text-decoration:none;}
+  ul{padding-left:18px;line-height:1.7;font-size:13.5px;} li b{color:var(--e-head);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px"><div class="eside-logo" style="width:40px;height:40px"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:22px;height:22px"><ellipse cx="12" cy="13" rx="2.2" ry="5"/><path d="M12 8V5M10 5l-2-2M14 5l2-2M10 11L4 8M14 11l6-3M10 15l-6 3M14 15l6 3"/></svg></div><div><div class="ekicker" style="margin:0">Entomological Surveillance Tool</div><h1 class="eh1" style="margin:0">EST v3 preview</h1></div><span style="flex:1"></span><button class="eib" data-theme-toggle data-theme-ic aria-label="Switch theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button></div>
+  <p class="esub" style="font-size:14px;max-width:60ch">A test copy of the redesigned console and field app. It reads and writes the <b>same live database</b> as the current app, so sign in with your usual EST account. Nothing here changes the live app at <code>/EST-v2.0/</code>.</p>
+  <div class="grid">
+    <a class="etile tile" href="signin.html"><div class="etile-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></div><b>Operations Console</b><span class="s">Sign in, create account, reset password</span></a>
+    <a class="etile tile" href="dashboard.html"><div class="etile-ic teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h8V3H3zM13 21h8V3h-8zM3 21h8v-6H3z"/></svg></div><b>Admin dashboard</b><span class="s">Alerts, interventions, reports, settings</span></a>
+    <a class="etile tile" href="app.html"><div class="etile-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></div><b>Field app</b><span class="s">Best viewed on a phone</span></a>
+  </div>
+  <div class="ecard ecard-p">
+    <div class="eh2" style="margin-top:0">What is new in this preview</div>
+    <ul>
+      <li><b>One look everywhere</b> — grey background, white cards and sidebar, indigo accent, Inter, dark mode, ⌘K / Ctrl-K search on the dashboard.</li>
+      <li><b>Dashboard menu</b> — Overview (Dashboard, Alerts, Risk map, Analytics) · Surveillance (Larval, Adult, Manual entries, Interventions) · Reports (Monthly formats, Exports) · Admin (Users, Field activity, Settings &amp; thresholds).</li>
+      <li><b>Alerts</b> — every locality graded on HI, CI, BI and PMHD against the thresholds you set; one tap schedules a re-survey (7 days after a high alert, 14 after moderate, both adjustable).</li>
+      <li><b>Interventions</b> — log source reduction, larvicide, fogging, Gambusia or IRS and see HI / CI / BI 30 days before and after.</li>
+      <li><b>Field app</b> — home with today's plan (re-surveys assigned to you, drafts), four survey tiles, a three-step survey with live HI · CI · BI · PI, pupae per container type, a weak-GPS warning, a bottom menu with the "to sync" count and an offline map of saved points.</li>
+      <li><b>Unchanged</b> — survey forms, saving, offline storage and sync work exactly as before.</li>
+    </ul>
+    <p class="esub" style="margin-bottom:0">Admin: run <code>supabase-schema-v6-preview.sql</code> once in the Supabase SQL editor so thresholds, re-surveys and interventions are shared across devices. Until then those screens work on this browser only.</p>
+  </div>
+</div>
+<script>document.addEventListener('DOMContentLoaded',function(){try{EST.init({pages:[]});}catch(e){}});</script>
+</body>
+</html>

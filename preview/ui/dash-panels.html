@@ -1,0 +1,100 @@
+    <!-- ═══ v3 preview panels (injected by preview/build.mjs) ═══ -->
+    <div class="panel" id="panel-alerts">
+      <div class="econtent" style="padding:0;gap:20px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;">
+          <div style="flex:1;min-width:260px;"><h1 class="eh1" id="al-headline">Alert levels by locality</h1><div class="esub" id="al-sub">Latest indices per locality against the action thresholds in Settings.</div></div>
+          <div class="eseg" id="al-window"><button class="on" data-days="30" onclick="estAlertWindow(30,this)">30 days</button><button data-days="90" onclick="estAlertWindow(90,this)">90 days</button><button data-days="365" onclick="estAlertWindow(365,this)">Year</button><button data-days="3650" onclick="estAlertWindow(3650,this)">All</button></div>
+          <button class="ebtn" onclick="estGo('settings',document.getElementById('nav-settings'))">Thresholds</button>
+        </div>
+        <div id="al-notice"></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:20px;" id="al-kpis"></div>
+        <section class="ecard ecard-p">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;"><h2 class="eh2" style="flex:1">Localities above the action level</h2><span class="pl pl-grey" id="al-count"></span></div>
+          <div class="etbl-wrap"><table class="etbl" id="al-table"><thead><tr><th>Locality</th><th>Last survey</th><th class="num">HI</th><th class="num">CI</th><th class="num">BI</th><th class="num">PMHD</th><th>Level</th><th>Next step</th></tr></thead><tbody></tbody></table></div>
+        </section>
+        <section class="ecard ecard-p">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;"><h2 class="eh2" style="flex:1">Scheduled re-surveys</h2><button class="ebtn ebtn-sm" onclick="estLoadResurveys()">↻ Refresh</button></div>
+          <div class="etbl-wrap"><table class="etbl" id="rs-table"><thead><tr><th>Locality</th><th>Due</th><th>Reason</th><th>Assigned to</th><th>Status</th><th></th></tr></thead><tbody></tbody></table></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-interventions">
+      <div class="econtent" style="padding:0;gap:20px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;">
+          <div style="flex:1;min-width:260px;"><h1 class="eh1">Interventions</h1><div class="esub">Source reduction, larvicide, fogging and Gambusia releases, with the indices before and after each one.</div></div>
+          <button class="ebtn ebtn-primary" onclick="estToggleIvForm(true)">+ Log intervention</button>
+        </div>
+        <div id="iv-notice"></div>
+        <section class="ecard ecard-p" id="iv-form" style="display:none;">
+          <h2 class="eh2" style="margin-bottom:14px;">New intervention</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;">
+            <div><label class="elab" for="iv-type">Type</label><select class="ein" id="iv-type"><option value="source_reduction">Source reduction</option><option value="larvicide">Larvicide (Temephos / Bti)</option><option value="fogging">Fogging / space spray</option><option value="gambusia">Gambusia release</option><option value="irs">Indoor residual spray</option><option value="other">Other</option></select></div>
+            <div><label class="elab" for="iv-date">Date</label><input class="ein" id="iv-date" type="date"></div>
+            <div><label class="elab" for="iv-district">District</label><select class="ein" id="iv-district"></select></div>
+            <div><label class="elab" for="iv-locality">Locality</label><input class="ein" id="iv-locality" list="iv-loc-list" placeholder="Start typing…"><datalist id="iv-loc-list"></datalist></div>
+            <div><label class="elab" for="iv-by">Done by (team / agency)</label><input class="ein" id="iv-by" placeholder="Team 2 / Municipal council"></div>
+            <div><label class="elab" for="iv-qty">Quantity / coverage</label><input class="ein" id="iv-qty" placeholder="e.g. 120 houses, 4 kg Temephos"></div>
+          </div>
+          <div style="margin-top:14px;"><label class="elab" for="iv-notes">Details</label><textarea class="ein" id="iv-notes" style="height:76px;padding:10px 12px;" placeholder="Containers emptied, chemical and dose, wards covered…"></textarea></div>
+          <div style="display:flex;gap:10px;margin-top:14px;"><button class="ebtn ebtn-primary" onclick="estSaveIntervention()">Save</button><button class="ebtn" onclick="estToggleIvForm(false)">Cancel</button></div>
+        </section>
+        <section class="ecard ecard-p">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;"><h2 class="eh2" style="flex:1">Log</h2><span class="esub">Before = 30 days up to the date · After = 30 days following</span></div>
+          <div class="etbl-wrap"><table class="etbl" id="iv-table"><thead><tr><th>Date</th><th>Locality</th><th>Type</th><th>By</th><th class="num">HI before → after</th><th class="num">CI before → after</th><th class="num">BI before → after</th><th>Effect</th></tr></thead><tbody></tbody></table></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-reports">
+      <div class="econtent" style="padding:0;gap:20px;">
+        <div><h1 class="eh1">Reports</h1><div class="esub">Official monthly formats and data exports, built from the period and data source chosen on the Analytics → Risk card.</div></div>
+        <section class="ecard ecard-p" id="rp-monthly">
+          <h2 class="eh2" style="margin-bottom:6px;">Monthly formats (NVBDCP)</h2>
+          <div class="esub" style="margin-bottom:14px;">One click each. The period is the one selected on the risk card (This Week / Month / Year / Custom).</div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <button class="ebtn ebtn-primary" onclick="exportMonthlyLarval()">Aedes larval density — Annexure 2</button>
+            <button class="ebtn ebtn-primary" onclick="exportMonthlyAdult()">Adult vector density — Annexure 1</button>
+            <button class="ebtn" onclick="_goRisk()">Change period / source</button>
+          </div>
+        </section>
+        <section class="ecard ecard-p" id="rp-exports">
+          <h2 class="eh2" style="margin-bottom:6px;">Exports</h2>
+          <div class="esub" style="margin-bottom:14px;">Risk assessment and full data dumps.</div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <button class="ebtn" onclick="exportRiskPDF()">Aedes risk assessment — PDF</button>
+            <button class="ebtn" onclick="exportRiskExcel()">Aedes risk assessment — Excel</button>
+            <button class="ebtn" onclick="exportAllCSV()">All surveys — CSV</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-settings">
+      <div class="econtent" style="padding:0;gap:20px;">
+        <div><h1 class="eh1">Settings &amp; thresholds</h1><div class="esub">Action levels used for alert colours across the console and the field app. WHO / NVBDCP defaults are pre-filled.</div></div>
+        <div id="st-notice"></div>
+        <section class="ecard ecard-p">
+          <h2 class="eh2" style="margin-bottom:14px;">Alert thresholds</h2>
+          <div class="etbl-wrap"><table class="etbl" style="max-width:560px;"><thead><tr><th>Index</th><th class="num">Moderate from</th><th class="num">High from</th></tr></thead><tbody id="st-rows"></tbody></table></div>
+          <div style="display:flex;gap:10px;margin-top:16px;"><button class="ebtn ebtn-primary" onclick="estSaveThresholds()">Save thresholds</button><button class="ebtn" onclick="estResetThresholds()">Reset to defaults</button></div>
+        </section>
+        <section class="ecard ecard-p">
+          <h2 class="eh2" style="margin-bottom:6px;">Re-survey rule</h2>
+          <div class="esub" style="margin-bottom:12px;">When a locality crosses a level, an alert can schedule a re-survey after this many days.</div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:end;">
+            <div><label class="elab" for="st-rs-high">High → re-survey after (days)</label><input class="ein" id="st-rs-high" type="number" min="1" value="7" style="width:160px;"></div>
+            <div><label class="elab" for="st-rs-mod">Moderate → re-survey after (days)</label><input class="ein" id="st-rs-mod" type="number" min="1" value="14" style="width:160px;"></div>
+          </div>
+        </section>
+        <section class="ecard ecard-p">
+          <h2 class="eh2" style="margin-bottom:6px;">Maintenance</h2>
+          <div class="esub" style="margin-bottom:12px;">Account contacts, backups and the legacy tools live here.</div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <button class="ebtn" onclick="syncAuthContacts()">Sync contacts for sign-in codes</button>
+            <button class="ebtn" onclick="switchSection('backup',document.getElementById('nav-settings'))">Backup &amp; restore</button>
+            <button class="ebtn" onclick="estGo('settings',document.getElementById('nav-settings'))">Back to settings</button>
+          </div>
+        </section>
+      </div>
+    </div>
