@@ -101,9 +101,9 @@
     autoWindow(); const stats = localityStats(alertDays);
     const above = stats.filter(o => o.level === 'high' || o.level === 'moderate');
     const high = above.filter(o => o.level === 'high').length;
-    const badge = $('#nav-alert-count'); if (badge){ badge.textContent = above.length; badge.style.display = above.length ? '' : 'none'; badge.className = 'pl ' + (high ? 'pl-err' : 'pl-warn'); }
+    const badge = $('#nav-alert-count'); if (badge){ badge.textContent = above.length; badge.style.display = above.length ? '' : 'none'; badge.className = 'pl ' + (high ? 'pl-err' : 'pl-mod'); }
     const hl = $('#al-headline'); if (hl) hl.textContent = above.length ? `${high} high and ${above.length - high} moderate localities, ${winLabel()}` : `No locality above the action level, ${winLabel()}`;
-    const kp = $('#al-kpis'); if (kp){ const tot = stats.length; kp.innerHTML = [['Localities surveyed', tot, winLabel()], ['High', high, 'need source reduction now'], ['Moderate', above.length - high, 'schedule a re-survey'], ['Low / nil', tot - above.length, 'routine']].map(([l, v, s], i) => `<div class="ecard ecard-p ekpi"><div class="ekpi-lab">${l}</div><div class="ekpi-val" style="color:${i===1?'var(--e-err)':i===2?'var(--e-warn)':'var(--e-head)'}">${v}</div><div class="ekpi-sub">${s}</div></div>`).join(''); }
+    const kp = $('#al-kpis'); if (kp){ const tot = stats.length; kp.innerHTML = [['Localities surveyed', tot, winLabel()], ['High', high, 'need source reduction now'], ['Moderate', above.length - high, 'schedule a re-survey'], ['Low / nil', tot - above.length, 'routine']].map(([l, v, s], i) => `<div class="ecard ecard-p ekpi"><div class="ekpi-lab">${l}</div><div class="ekpi-val" style="color:${i===1?'var(--e-err)':i===2?'var(--e-mod)':'var(--e-head)'}">${v}</div><div class="ekpi-sub">${s}</div></div>`).join(''); }
     const cnt = $('#al-count'); if (cnt) cnt.textContent = above.length + ' of ' + stats.length;
     tb.innerHTML = above.length ? above.map(o => { const key = esc(o.locality) + '|' + esc(o.district); const f = v => v == null ? '—' : v.toFixed(1);
       const step = o.level === 'high' ? `<button class="ebtn ebtn-sm ebtn-primary" onclick="estScheduleResurvey('${key}','high')">Source reduction + re-survey in ${rsRule.high} d</button>` : `<button class="ebtn ebtn-sm" onclick="estScheduleResurvey('${key}','moderate')">Re-survey in ${rsRule.mod} d</button>`;
@@ -221,7 +221,7 @@
     const sub = $('#kp-sub'); if (sub) sub.textContent = from.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }) + ' – ' + to.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }) + (dist === 'all' ? ' · all districts' : ' · ' + dist);
     kp.innerHTML = card('Surveys', c.surveys, delta(c.surveys, p.surveys) || 'in the period')
       + card('Households inspected', c.hEx.toLocaleString(), delta(c.hEx, p.hEx) || 'in the period')
-      + card('Breteau index', bi == null ? '—' : bi.toFixed(1) + (c.hEx < 100 ? '*' : ''), bi == null ? 'no larval survey in the period' : (delta(bi, biP) || 'positive containers per 100 houses') + (c.hEx < 100 ? ' · * under 100 houses' : ''), bi == null ? '' : bi >= thresholds.BI.high ? 'var(--e-err)' : bi >= thresholds.BI.mod ? 'var(--e-warn)' : 'var(--e-ok)')
+      + card('Breteau index', bi == null ? '—' : bi.toFixed(1) + (c.hEx < 100 ? '*' : ''), bi == null ? 'no larval survey in the period' : (delta(bi, biP) || 'positive containers per 100 houses') + (c.hEx < 100 ? ' · * under 100 houses' : ''), bi == null ? '' : bi >= thresholds.BI.high ? 'var(--e-err)' : bi >= thresholds.BI.mod ? 'var(--e-mod)' : 'var(--e-ok)')
       + card('Mosquito density', pm == null ? '—' : pm.toFixed(1), pm == null ? 'no adult collection in the period' : (delta(pm, pmP) || 'per man-hour') + ' · PMHD', pm == null ? '' : pm >= thresholds.PMHD.high ? 'var(--e-err)' : 'var(--e-head)');
   };
 

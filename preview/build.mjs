@@ -1,15 +1,15 @@
-// EST v3 preview — builds preview/dashboard.html FROM the live dashboard (dashboard only; the
-// field app and the Operations Console keep their current look).
+// EST v3 — builds BOTH preview/dashboard.html and the live dashboard.html FROM dashboard-base.html
+// (the untouched v2.9.22 page). Edit dashboard-base.html or the ui/ files, then run: node preview/build.mjs
 // The live pages are never edited: each transform below is an exact-string replacement that
 // must match once (a mismatch stops the build), so the preview can be regenerated whenever the
 // live page changes.   Run:  node preview/build.mjs
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, cpSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(here, '..');
 const V = Date.now().toString(36); // cache-busting stamp: the live service worker caches non-HTML files cache-first
-const stamp = html => html.replace(/ui\/(est\.css|est\.js|dash-fixes\.js|dash-preview\.js|dash-v3\.js)"/g, 'ui/$1?v=' + V + '"').replace(/href="signin\.html/g, 'href="../signin.html');
+const stamp = (html, live) => { html = html.replace(/ui\/(est\.css|est\.js|dash-fixes\.js|dash-preview\.js|dash-v3\.js)"/g, 'ui/$1?v=' + V + '"'); return live ? html : html.replace(/href="signin\.html/g, 'href="../signin.html'); };
 
 function transform(name, src, steps){
   let s = src;
@@ -45,8 +45,8 @@ const ic = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 }[name]}</svg>`;
 
 /* ═══════════════════════ DASHBOARD ═══════════════════════ */
-function buildDashboard(){
-  const src = readFileSync(join(ROOT, 'dashboard.html'), 'utf8');
+function buildDashboard(live){
+  const src = readFileSync(join(ROOT, 'dashboard-base.html'), 'utf8');
   const sideStart = src.indexOf('<div class="sidebar" id="sidebar">');
   const sideEnd = src.indexOf('<div class="main-wrapper">');
   if (sideStart < 0 || sideEnd < 0) throw new Error('dashboard: sidebar block not found');
@@ -57,7 +57,7 @@ function buildDashboard(){
   const nav = (id, label, icon, go, extra = '') =>
     `    <button class="nav-item eni${id==='overview'?' active':''}" id="nav-${id}" onclick="${go}">${ic(icon)}<span style="flex:1">${label}</span>${extra}</button>\n`;
   const sidebar = `<div class="sidebar eside" id="sidebar">
-  <div class="eside-brand"><div class="eside-logo">${ic('mosquito')}</div><div style="min-width:0"><div class="eside-name">EST Console</div><span class="eside-ver">v3.0 preview</span></div></div>
+  <div class="eside-brand"><div class="eside-logo">${ic('mosquito')}</div><div style="min-width:0"><div class="eside-name">EST Console</div><span class="eside-ver">${live ? 'v3.0' : 'v3.0 preview'}</span></div></div>
   <nav class="sb-nav enav">
     <div class="eng">Overview</div>
 ${nav('overview','Dashboard','dashboard',"switchSection('overview',this)")}${nav('alerts','Alerts','bell',"estGo('alerts',this)",'<span class="pl pl-err" id="nav-alert-count" style="display:none">0</span>')}${nav('maps','Risk map','map',"switchSection('maps',this)")}    <div class="eng">Surveillance</div>
@@ -89,7 +89,7 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
 
   const panels = readFileSync(join(here, 'ui', 'dash-panels.html'), 'utf8');
   out = transform('dashboard', out, [
-    ['title', '<title>EST v2.0 — Database Dashboard</title>', '<title>EST Console — v3 preview</title>'],
+    ['title', '<title>EST v2.0 — Database Dashboard</title>', live ? '<title>EST Console — Dashboard</title>' : '<title>EST Console — v3 preview</title>'],
     ['head: kit', '</head>\n<body', `<link rel="stylesheet" href="ui/est.css">
 <style>
   /* preview-only adjustments to the live page's shell classes */
@@ -204,7 +204,7 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
     ['manual adult location search', '<select class="pt-select" id="f-manadult-loc" onchange="filterManual(\'adult\')"><option value="">🏘 All Locations</option></select>', '<input class="pt-search" id="f-manadult-loc" list="f-manadult-loc-list" placeholder="🏘 Location — type to search" oninput="filterManual(\'adult\')"><datalist id="f-manadult-loc-list"></datalist>'],
     ['manual larval location search', '<select class="pt-select" id="f-manlarval-loc" onchange="filterManual(\'larval\')"><option value="">🏘 All Locations</option></select>', '<input class="pt-search" id="f-manlarval-loc" list="f-manlarval-loc-list" placeholder="🏘 Location — type to search" oninput="filterManual(\'larval\')"><datalist id="f-manlarval-loc-list"></datalist>'],
     ['panels', '<div class="main-content">\n', '<div class="main-content">\n' + panels],
-    ['no service worker', "  navigator.serviceWorker.register('./sw.js',{scope:'./'})", "  return; // preview: no service worker\n  navigator.serviceWorker.register('./sw.js',{scope:'./'})"],
+    ['no service worker', "  navigator.serviceWorker.register('./sw.js',{scope:'./'})", live ? "  navigator.serviceWorker.register('./sw.js',{scope:'./'})" : "  return; // preview: no service worker\n  navigator.serviceWorker.register('./sw.js',{scope:'./'})"],
     // ── review fixes applied to the live code (dashboard only) ──
     ['paged load 1', "let r=await fetch(SB_URL+'/rest/v1/'+t+'?select=data,username,survey_date,location,zone,district&order=created_at.desc',{headers:sbH()});", "let r=await _estPagedFetch(t,'select=data,username,survey_date,location,zone,district&order=created_at.desc');"],
     ['paged load 2', "if(!r.ok)r=await fetch(SB_URL+'/rest/v1/'+t+'?select=data,username&order=created_at.desc',{headers:sbH()});", "if(!r.ok)r=await _estPagedFetch(t,'select=data,username&order=created_at.desc');"],
@@ -233,9 +233,15 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
   // every risk classification reads the settings thresholds instead of the hard-coded 5/10/50
   let nThr = 0; out = out.replace(/\b(rLvl|rClr|riskLvl)\((\w[\w.]*),5,(10|50)\)/g, (m, f, v, hi) => { nThr++; const k = hi === '50' ? 'BI' : /ci/i.test(v.split('.').pop()) ? 'CI' : 'HI'; return `${f}(${v},_estT.${k}.mod,_estT.${k}.high)`; });
   if (nThr < 20) throw new Error('dashboard: expected many threshold call sites, patched ' + nThr);
-  writeFileSync(join(here, 'dashboard.html'), stamp(out));
-  console.log('preview/dashboard.html built:', (out.length/1024).toFixed(0), 'KB');
+  const target = live ? join(ROOT, 'dashboard.html') : join(here, 'dashboard.html');
+  writeFileSync(target, stamp(out, live));
+  console.log((live ? 'dashboard.html (live)' : 'preview/dashboard.html') + ' built:', (out.length/1024).toFixed(0), 'KB');
 }
 
 
-buildDashboard();
+buildDashboard(false);
+buildDashboard(true);
+// the live dashboard loads the same kit from /ui
+mkdirSync(join(ROOT, 'ui'), { recursive: true });
+cpSync(join(here, 'ui'), join(ROOT, 'ui'), { recursive: true });
+console.log('ui/ copied for the live dashboard');

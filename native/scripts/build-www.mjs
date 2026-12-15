@@ -17,7 +17,7 @@ const PAGES = ['app.html', 'signin.html', 'dashboard.html'];
 const STATIC = ['manifest.json', 'dashboard-manifest.json', 'offline-helper.js', 'offline-styles.css', 'config.json', 'privacy.html', 'terms.html', 'LICENSE'];
 // NOTE: the root data/ folder is the legacy survey archive (real field records) — it is
 // deliberately NOT bundled into the app; the app reads live data from Supabase.
-const DIRS = [];
+const DIRS = ['ui'];
 
 rmSync(WWW, { recursive: true, force: true });
 mkdirSync(WWW, { recursive: true });

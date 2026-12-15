@@ -11,7 +11,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EST v2.0 — Database Dashboard</title>
+<title>EST Console — Dashboard</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E %3Crect width='100' height='100' rx='18' fill='%230d2018'/%3E %3Cg stroke='rgba(130,200,165,.4)' fill='none' stroke-linecap='round'%3E %3Cpolyline points='50,47 26,18' stroke-width='0.85'/%3E %3Cpolyline points='57,49 82,22 92,16' stroke-width='0.8'/%3E %3Cpolyline points='62,54 88,36 96,44' stroke-width='0.8'/%3E %3C/g%3E %3Cpath d='M50,44 Q44,22 64,13 Q78,7 87,18 Q91,27 85,35 Q76,41 63,44 Q57,44 51,44Z' fill='rgba(180,240,218,.11)' stroke='rgba(200,240,225,.8)' stroke-width='0.7'/%3E %3Cellipse cx='54' cy='46' rx='10' ry='9.5' fill='%236dbd9e' stroke='%239ed0b8' stroke-width='0.75'/%3E %3Ccircle cx='42' cy='50' r='6.2' fill='%236dbd9e' stroke='%239ed0b8' stroke-width='0.75'/%3E %3Cellipse cx='76' cy='63' rx='18' ry='6.5' transform='rotate(26 76 63)' fill='%236dbd9e' stroke='%239ed0b8' stroke-width='0.65'/%3E %3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -772,6 +772,57 @@ tr:hover td{background:var(--teal-lt);}
   .breadcrumb{font-size:13px;}
 }
 </style>
+<link rel="stylesheet" href="ui/est.css?v=mxolvjfw">
+<style>
+  /* preview-only adjustments to the live page's shell classes */
+  .topbar.etop{height:auto!important;box-shadow:none!important;padding:0 30px!important;}
+  .sidebar.eside{width:var(--e-side)!important;position:sticky!important;top:0;height:100vh;}
+  .sidebar .nav-item.eni.active{background:var(--e-sf3)!important;color:var(--e-ink)!important;box-shadow:none!important;transform:none!important;}
+  .sidebar .nav-item.eni{color:var(--e-head)!important;border-radius:5px!important;margin:0 0 3px!important;}
+  .sidebar .nav-item.eni:hover{background:var(--e-sf2)!important;color:var(--e-head)!important;}
+  .sidebar .nav-item.eni svg{width:18px;height:18px;}
+  .main-content{max-width:1240px;}
+  #login-screen{background:var(--e-bg)!important;background-image:none!important;}
+  #login-screen::before{display:none;}
+  .lc{background:var(--e-sf)!important;border:1px solid var(--e-bdr)!important;border-radius:var(--e-r)!important;box-shadow:var(--e-shadow)!important;}
+  .ll h1,.li-title,.li-feat h3{color:var(--e-head)!important;} .ll p,.li-sub,.li-feat p,.lf-label{color:var(--e-mut)!important;}
+  .ll-icon,.li-icon{background:var(--e-acc)!important;border-color:var(--e-acc)!important;box-shadow:none!important;} .ll-icon svg,.li-icon svg{fill:#fff!important;}
+  .ll-icon svg line{stroke:#fff!important;}
+  .lf-input{background:var(--e-sf2)!important;border-color:var(--e-bdr)!important;color:var(--e-head)!important;border-radius:var(--e-r-sm)!important;font-family:var(--e-font)!important;}
+  .lf-rem label{color:var(--e-mut)!important;}
+  .login-btn{background:var(--e-acc)!important;color:#fff!important;border-radius:var(--e-r-xs)!important;box-shadow:none!important;text-transform:uppercase;letter-spacing:.05em;font-size:12px!important;}
+  .li-fi{background:var(--e-acc-soft)!important;border-color:var(--e-bdr)!important;} .li-chips span{color:var(--e-mut)!important;border-color:var(--e-bdr)!important;}
+  #login-screen .ll h1 em,#login-screen .ll h1 span,#login-screen a{color:var(--e-acc)!important;} #login-screen .li-fi svg{stroke:var(--e-acc)!important;fill:none!important;}
+  #login-screen button:not(.login-btn){background:var(--e-sf)!important;color:var(--e-head)!important;border:1px solid var(--e-bdr)!important;border-radius:var(--e-r-xs)!important;box-shadow:none!important;}
+  #login-screen .li-chips span{font-family:var(--e-font)!important;}
+  #an-seasonal{display:none!important;} #risk-card{display:none!important;} #an-risk{display:block!important;}
+  #panel-overview .overview-grid{display:none!important;}
+  /* one type scale for the whole dashboard */
+  .main-content h1,.main-content .eh1,.overview-title,.section-head h2,.risk-card-title{font-family:var(--e-font)!important;font-size:20px!important;font-weight:700!important;letter-spacing:-.01em!important;color:var(--e-head)!important;line-height:1.25!important;}
+  .main-content h2,.main-content .eh2,.an-chart-hdr span,.ecard-head .eh2,.hs-sidebar-hdr,.pt-title{font-family:var(--e-font)!important;font-size:15px!important;font-weight:700!important;letter-spacing:0!important;color:var(--e-head)!important;line-height:1.3!important;}
+  .main-content h3,.main-content .eh3{font-size:14px!important;font-weight:700!important;color:var(--e-head)!important;}
+  .esub,.overview-sub,.kpi-sub,.ekpi-sub,.main-content p,.pt-select,.pt-search,.ein,.ebtn,.pt-btn,.tb-btn,.sf-btn,.alert-item{font-family:var(--e-font)!important;font-size:13px!important;line-height:1.5!important;}
+  .ekicker,.kpi-label,.ekpi-lab,.eng,.etbl th,.main-content thead th,.elab{font-family:var(--e-font)!important;font-size:11px!important;font-weight:700!important;letter-spacing:.06em!important;text-transform:uppercase!important;}
+  .ekpi-val,.kpi-value{font-family:var(--e-font)!important;font-size:26px!important;font-weight:700!important;line-height:1.1!important;}
+  .kpi-value.sm{font-size:15px!important;font-weight:600!important;}
+  .etbl td,.main-content tbody td,.pl{font-family:var(--e-font)!important;font-size:12.5px!important;}
+  .etbl td .esub,.etbl td .pl,.alert-item,.pl{font-size:12px!important;}
+  .ebtn,.pt-btn,.tb-btn,.sf-btn,.eseg button{font-size:12px!important;}
+  .main-content .section-head h2,.main-content .overview-title{font-size:20px!important;}
+  .rp-tbl.ann th{text-align:center;vertical-align:middle;border-right:1px solid var(--e-bdr);white-space:normal;min-width:54px;} .rp-tbl.ann td{border-right:1px solid var(--e-row);}
+  .leaflet-container{font-family:var(--e-font);} .leaflet-popup-content{font-size:12.5px;line-height:1.5;}
+  .rp-tbl th,.rp-tbl td{white-space:nowrap;font-size:12px;padding:7px 9px!important;}
+  .rp-tbl td:nth-child(2){white-space:normal;min-width:160px;max-width:260px;} .rp-tbl td:nth-child(4),.rp-tbl td:nth-child(5){white-space:normal;max-width:190px;}
+  .efilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 12px;align-items:end;} .efilters .ein{width:100%;box-sizing:border-box;}
+  .etrk-list{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 6px;margin-top:4px;scroll-snap-type:x proximity;} .etrk{flex:0 0 220px;scroll-snap-align:start;text-align:left;background:var(--e-sf);border:1px solid var(--e-bdr);border-radius:6px;padding:8px 10px;cursor:pointer;font-family:var(--e-font);display:flex;flex-direction:column;gap:2px;} .etrk b{font-size:12.5px;color:var(--e-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .etrk span{font-size:11px;color:var(--e-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .etrk.on{border-color:var(--e-acc);background:var(--e-acc-soft);}
+  .est-lbl{background:rgba(255,255,255,.85);border:0;box-shadow:none;font-size:10px;font-weight:700;padding:1px 4px;}
+  @media(max-width:1100px){.map-grid{grid-template-columns:1fr!important;}}
+  @media(max-width:900px){.sidebar.eside{position:fixed!important;}}
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin=""></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js" crossorigin=""></script>
+<script src="ui/est.js?v=mxolvjfw" defer></script>
 </head>
 <body>
 
@@ -860,100 +911,44 @@ tr:hover td{background:var(--teal-lt);}
 
 <!-- ═══════════════ APP ═══════════════ -->
 <div id="app">
-<div class="sidebar" id="sidebar">
-  <!-- Brand -->
-  <div class="sb-brand">
-    <div class="sb-logo">
-      <svg width="20" height="20" viewBox="0 0 100 100" fill="rgba(255,255,255,.9)">
-        <ellipse cx="50" cy="56" rx="7" ry="19"/>
-        <circle cx="50" cy="33" r="7"/>
-        <line x1="50" y1="40" x2="50" y2="88" stroke="rgba(255,255,255,.9)" stroke-width="3"/>
-        <ellipse cx="28" cy="46" rx="19" ry="7" transform="rotate(-18 28 46)" opacity=".75"/>
-        <ellipse cx="72" cy="46" rx="19" ry="7" transform="rotate(18 72 46)" opacity=".75"/>
-        <line x1="43" y1="60" x2="18" y2="74" stroke="rgba(255,255,255,.9)" stroke-width="2"/>
-        <line x1="57" y1="60" x2="82" y2="74" stroke="rgba(255,255,255,.9)" stroke-width="2"/>
-        <line x1="45" y1="27" x2="34" y2="14" stroke="rgba(255,255,255,.9)" stroke-width="2"/>
-        <line x1="55" y1="27" x2="66" y2="14" stroke="rgba(255,255,255,.9)" stroke-width="2"/>
-      </svg>
-    </div>
-    <div class="sb-title"><h2>EST Database</h2><p>v2.9.22 · A&amp;N Entomological Surveillance</p></div>
-  </div>
-  <!-- Nav -->
-  <nav class="sb-nav">
-    <div class="nav-section">Dashboard</div>
-    <button class="nav-item active" id="nav-overview" onclick="switchSection('overview',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-      <span class="nav-item-label">Overview</span>
-    </button>
-    <div class="nav-section">Surveillance</div>
-    <button class="nav-item" id="nav-adult" onclick="switchSection('adult',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/><path d="M18 8l2-2m0 0l1-1m-1 1l1 1"/></svg>
-      <span class="nav-item-label">Adult Surveillance</span>
-    </button>
-    <button class="nav-item" id="nav-larval" onclick="switchSection('larval',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3C9 3 5 5 5 10c0 3 2 5 4 6"/><path d="M15 3c0 0 4 2 4 7c0 3-2 5-4 6"/><ellipse cx="12" cy="17" rx="4" ry="3"/><line x1="12" y1="20" x2="12" y2="23"/></svg>
-      <span class="nav-item-label">Larval Surveillance</span>
-    </button>
-    <button class="nav-item" id="nav-maps" onclick="switchSection('maps',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
-      <span class="nav-item-label">Survey Maps</span>
-    </button>
-    <button class="nav-item" id="nav-manual" onclick="switchSection('manual',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-      <span class="nav-item-label">Manual Data</span>
-    </button>
-    <div class="nav-section">Insights</div>
-    <button class="nav-item" id="nav-analytics" onclick="switchSection('analytics',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-      <span class="nav-item-label">Analytics</span>
-    </button>
-    <div class="nav-subs">
-      <button class="nav-sub" id="nsub-seasonal" onclick="_goAnalytics('seasonal',this)">Seasonal Trends</button>
-      <button class="nav-sub" id="nsub-risk" onclick="_goAnalytics('risk',this)">Aedes Risk Assessment</button>
-    </div>
-    <div class="nav-section">Administration</div>
-    <button class="nav-item" id="nav-users" onclick="switchSection('users',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="4"/><path d="M3 20c0-3.3 2.7-6 6-6h1"/><circle cx="17" cy="17" r="3"/><path d="M17 14v2l1.5 1.5"/></svg>
-      <span class="nav-item-label">Manage Users</span>
-    </button>
-    <div class="nav-subs">
-      <button class="nav-sub" id="nsub-cred" onclick="_goUsers('admin',this)">Credentials</button>
-      <button class="nav-sub" id="nsub-signup" onclick="_goUsers('signup',this)">Sign-up Requests <span id="nav-signup-dot" style="display:none;width:7px;height:7px;border-radius:50%;background:#f59e0b;margin-left:auto;flex-shrink:0;"></span></button>
-    </div>
-    <button class="nav-item" id="nav-activity" onclick="switchSection('activity',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="23" y1="21" x2="23" y2="19"/><line x1="19" y1="21" x2="19" y2="15"/><line x1="15" y1="21" x2="15" y2="17"/></svg>
-      <span class="nav-item-label">Activity Log</span>
-    </button>
-    <button class="nav-item" id="nav-backup" onclick="switchSection('backup',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      <span class="nav-item-label">Backup &amp; Restore</span>
-    </button>
+<div class="sidebar eside" id="sidebar">
+  <div class="eside-brand"><div class="eside-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="13" rx="2.2" ry="5"/><path d="M12 8V5M10 5l-2-2M14 5l2-2M10 11L4 8M14 11l6-3M10 15l-6 3M14 15l6 3"/></svg></div><div style="min-width:0"><div class="eside-name">EST Console</div><span class="eside-ver">v3.0</span></div></div>
+  <nav class="sb-nav enav">
+    <div class="eng">Overview</div>
+    <button class="nav-item eni active" id="nav-overview" onclick="switchSection('overview',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h8V3H3zM13 21h8V3h-8zM3 21h8v-6H3z"/></svg><span style="flex:1">Dashboard</span></button>
+    <button class="nav-item eni" id="nav-alerts" onclick="estGo('alerts',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><span style="flex:1">Alerts</span><span class="pl pl-err" id="nav-alert-count" style="display:none">0</span></button>
+    <button class="nav-item eni" id="nav-maps" onclick="switchSection('maps',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3L3 6v15l6-3 6 3 6-3V3l-6 3zM9 3v15M15 6v15"/></svg><span style="flex:1">Risk map</span></button>
+    <div class="eng">Surveillance</div>
+    <button class="nav-item eni" id="nav-larval" onclick="switchSection('larval',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 5 7 5 10a5 5 0 0 1-10 0c0-3 2-6 5-10z"/></svg><span style="flex:1">Larval surveys</span></button>
+    <button class="nav-item eni" id="nav-adult" onclick="switchSection('adult',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="13" rx="2.2" ry="5"/><path d="M12 8V5M10 5l-2-2M14 5l2-2M10 11L4 8M14 11l6-3M10 15l-6 3M14 15l6 3"/></svg><span style="flex:1">Adult surveys</span></button>
+    <button class="nav-item eni" id="nav-manual" onclick="switchSection('manual',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg><span style="flex:1">Manual entries</span></button>
+    <button class="nav-item eni" id="nav-interventions" onclick="estGo('interventions',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span style="flex:1">Interventions</span></button>
+    <div class="eng">Reports</div>
+    <button class="nav-item eni" id="nav-monthly" onclick="estGo('reports',this,'monthly')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v18H3zM3 9h18M8 2v4M16 2v4"/></svg><span style="flex:1">Monthly formats</span></button>
+    <button class="nav-item eni" id="nav-risk" onclick="estGo('risk',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M7 14l4-4 3 3 5-6"/></svg><span style="flex:1">Aedes risk report</span></button>
+    <div class="eng">Admin</div>
+    <button class="nav-item eni" id="nav-users" onclick="switchSection('users',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span style="flex:1">Users & approvals</span><span class="pl pl-warn" id="signup-badge" style="display:none">0</span></button>
+    <button class="nav-item eni" id="nav-activity" onclick="switchSection('activity',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span style="flex:1">Field activity</span></button>
+    <button class="nav-item eni" id="nav-data" onclick="estGo('data',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg><span style="flex:1">Case & rainfall data</span></button>
+    <button class="nav-item eni" id="nav-localities" onclick="estGo('localities',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-7.5 7-13a7 7 0 1 0-14 0c0 5.5 7 13 7 13z"/><circle cx="12" cy="9" r="2.5"/></svg><span style="flex:1">Localities</span></button>
+    <button class="nav-item eni" id="nav-audit" onclick="estGo('audit',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span style="flex:1">Audit log</span></button>
+    <button class="nav-item eni" id="nav-settings" onclick="estGo('settings',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 0 1-4 0 1.6 1.6 0 0 0-2.6-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 13.6H3a2 2 0 0 1 0-4 1.6 1.6 0 0 0 1.5-2.6l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 10 3.1V3a2 2 0 0 1 4 0 1.6 1.6 0 0 0 2.6 1.5l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.6 1.6 0 0 0 21 10h0a2 2 0 0 1 0 4z"/></svg><span style="flex:1">Settings & thresholds</span></button>
   </nav>
-  <!-- Footer -->
-  <div class="sb-footer">
-    <span id="conn-pill">Not connected</span>
-  </div>
+  <div class="eside-foot"><div class="eavatar" id="est-avatar">A</div><div style="min-width:0"><div id="est-user-name" style="font-size:13px;font-weight:600;color:var(--e-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Administrator</div><div id="conn-pill" style="font-size:12px;color:var(--e-mut)">Not connected</div></div></div>
 </div>
+<div class="escrim"></div>
 
 <div class="main-wrapper">
   <!-- Topbar -->
-  <div class="topbar">
-    <div class="topbar-left">
-      <button class="sb-toggle" onclick="toggleSidebar()" title="Toggle sidebar">☰</button>
-      <div class="breadcrumb"><span id="bc-main">Overview</span></div>
-    </div>
-    <div class="topbar-right">
-      <span id="tb-ver" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--txt2);background:var(--teal-lt);border:1px solid var(--bdr2);border-radius:99px;padding:4px 11px;white-space:nowrap;">v2.9.22</span>
-      <button class="tb-icon-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle theme">☀</button>
-      <button class="install-btn" id="install-btn" onclick="installDashApp()" title="Install EST Dashboard as app">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Install App
-      </button>
-      <button class="tb-btn ghost" onclick="toggleSetup()">⚙ <span class="tb-lbl">Setup</span></button>
-      <button class="tb-btn primary" onclick="loadAll()">↻ <span class="tb-lbl">Refresh</span></button>
-      <button class="tb-btn ghost" onclick="exportAllCSV()">⬇ <span class="tb-lbl">Export All</span></button>
-      <button class="tb-btn danger-ghost" onclick="doLogout()">⎋ <span class="tb-lbl">Sign Out</span></button>
-    </div>
+  <div class="topbar etop">
+    <button class="eib ehamb" data-side-toggle aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    <div class="ecrumb"><span id="bc-group">Overview</span><b id="bc-main">Dashboard</b></div>
+    <span class="pl pl-ok" id="est-sync-pill" style="margin-right:8px;display:none"></span>
+    <button class="esearch" data-cmdk type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Search surveys, localities, surveyors…</span><kbd>⌘K</kbd></button>
+    <button class="eib" onclick="estGo('alerts',document.getElementById('nav-alerts'))" aria-label="Alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg></button>
+    <button class="eib" data-theme-toggle data-theme-ic aria-label="Switch theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    <button class="eib" onclick="loadAll()" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></button>
+    <button class="eib" onclick="doLogout()" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
   </div>
 
   <!-- Setup Banner -->
@@ -967,6 +962,183 @@ tr:hover td{background:var(--teal-lt);}
 
   <!-- ═══ MAIN CONTENT ═══ -->
   <div class="main-content">
+    <!-- ═══ v3 preview panels (injected by preview/build.mjs) ═══ -->
+    <div class="panel" id="panel-alerts">
+      <div class="econtent" style="padding:0;gap:20px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;">
+          <div style="flex:1;min-width:260px;"><h1 class="eh1" id="al-headline">Alert levels by locality</h1><div class="esub" id="al-sub">Latest indices per locality against the action thresholds in Settings.</div></div>
+          <div class="eseg" id="al-window"><button class="on" data-days="30" onclick="estAlertWindow(30,this)">30 days</button><button data-days="90" onclick="estAlertWindow(90,this)">90 days</button><button data-days="365" onclick="estAlertWindow(365,this)">Year</button><button data-days="3650" onclick="estAlertWindow(3650,this)">All</button></div>
+          <button class="ebtn" onclick="estGo('settings',document.getElementById('nav-settings'))">Thresholds</button>
+        </div>
+        <div id="al-notice"></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:20px;" id="al-kpis"></div>
+        <section class="ecard ecard-p">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;"><h2 class="eh2" style="flex:1">Localities above the action level</h2><span class="pl pl-grey" id="al-count"></span></div>
+          <div class="etbl-wrap"><table class="etbl" id="al-table"><thead><tr><th>Locality</th><th>Last survey</th><th class="num">HI</th><th class="num">CI</th><th class="num">BI</th><th class="num">PMHD</th><th>Level</th><th>Next step</th></tr></thead><tbody></tbody></table></div>
+        </section>
+        <section class="ecard ecard-p">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;"><h2 class="eh2" style="flex:1">Scheduled re-surveys</h2><button class="ebtn ebtn-sm" onclick="estLoadResurveys()">↻ Refresh</button></div>
+          <div class="etbl-wrap"><table class="etbl" id="rs-table"><thead><tr><th>Locality</th><th>Due</th><th>Reason</th><th>Assigned to</th><th>Status</th><th></th></tr></thead><tbody></tbody></table></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-interventions">
+      <div class="econtent" style="padding:0;gap:20px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;">
+          <div style="flex:1;min-width:260px;"><h1 class="eh1">Interventions</h1><div class="esub">Source reduction, larvicide, fogging and Gambusia releases, with the indices before and after each one.</div></div>
+          <button class="ebtn ebtn-primary" onclick="estToggleIvForm(true)">+ Log intervention</button>
+        </div>
+        <div id="iv-notice"></div>
+        <section class="ecard ecard-p" id="iv-form" style="display:none;">
+          <h2 class="eh2" style="margin-bottom:14px;">New intervention</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;">
+            <div><label class="elab" for="iv-type">Type</label><select class="ein" id="iv-type"><option value="source_reduction">Source reduction</option><option value="larvicide">Larvicide (Temephos / Bti)</option><option value="fogging">Fogging / space spray</option><option value="gambusia">Gambusia release</option><option value="irs">Indoor residual spray</option><option value="other">Other</option></select></div>
+            <div><label class="elab" for="iv-date">Date</label><input class="ein" id="iv-date" type="date"></div>
+            <div><label class="elab" for="iv-district">District</label><select class="ein" id="iv-district"></select></div>
+            <div><label class="elab" for="iv-locality">Locality</label><input class="ein" id="iv-locality" list="iv-loc-list" placeholder="Start typing…"><datalist id="iv-loc-list"></datalist></div>
+            <div><label class="elab" for="iv-by">Done by (team / agency)</label><input class="ein" id="iv-by" placeholder="Team 2 / Municipal council"></div>
+            <div><label class="elab" for="iv-qty">Quantity / coverage</label><input class="ein" id="iv-qty" placeholder="e.g. 120 houses, 4 kg Temephos"></div>
+          </div>
+          <div style="margin-top:14px;"><label class="elab" for="iv-notes">Details</label><textarea class="ein" id="iv-notes" style="height:76px;padding:10px 12px;" placeholder="Containers emptied, chemical and dose, wards covered…"></textarea></div>
+          <div style="display:flex;gap:10px;margin-top:14px;"><button class="ebtn ebtn-primary" onclick="estSaveIntervention()">Save</button><button class="ebtn" onclick="estToggleIvForm(false)">Cancel</button></div>
+        </section>
+        <section class="ecard ecard-p">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;"><h2 class="eh2" style="flex:1">Log</h2><span class="esub">Before = 30 days up to the date · After = 30 days following</span></div>
+          <div class="etbl-wrap"><table class="etbl" id="iv-table"><thead><tr><th>Date</th><th>Locality</th><th>Type</th><th>By</th><th class="num">HI before → after</th><th class="num">CI before → after</th><th class="num">BI before → after</th><th>Effect</th></tr></thead><tbody></tbody></table></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-reports">
+      <div class="econtent" style="padding:0;gap:20px;">
+        <div><h1 class="eh1">Reports</h1><div class="esub">Official monthly formats and data exports, built from the period and data source chosen on the Analytics → Risk card.</div></div>
+        <section class="ecard ecard-p" id="rp-monthly">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+            <div><h2 class="eh2" style="margin:0 0 4px;">Monthly formats</h2><div class="esub">Pick the period and district. The tables follow the official Annexure 2 (Aedes larval density) and Annexure 1 (adult vector density) layouts, ready to print or export.</div></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ebtn" onclick="estRpPrint()">Print / PDF</button><button class="ebtn" onclick="estRpCsv()">Download CSV</button></div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px">
+            <div><label class="elab">From</label><input class="ein" type="date" id="rp-from" onchange="estRpRender()"></div>
+            <div><label class="elab">To</label><input class="ein" type="date" id="rp-to" onchange="estRpRender()"></div>
+            <div><label class="elab">District</label><select class="ein" id="rp-dist" onchange="estRpRender()"><option value="all">All districts</option></select></div>
+            <div class="eseg"><button onclick="estRpPreset('month')">This month</button><button onclick="estRpPreset('last')">Last month</button><button onclick="estRpPreset('quarter')">Quarter</button><button onclick="estRpPreset('year')">Year to date</button></div>
+          </div>
+          <div class="eseg" id="rp-tabs" style="margin-bottom:12px"><button class="on" onclick="estRpTab('larval',this)">Annexure 2 · Aedes larval density</button><button onclick="estRpTab('adult',this)">Annexure 1 · Adult vector density</button></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2px"><b id="rp-title" style="color:var(--e-head);font-size:13px"></b><span class="esub" id="rp-count"></span></div><div class="esub" id="rp-sub" style="margin-bottom:8px"></div>
+          <div class="etbl-wrap" id="rp-table"></div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center"><span class="esub">Also:</span><button class="ebtn ebtn-sm" onclick="exportMonthlyLarval()">Annexure 2 as Excel (NVBDCP)</button><button class="ebtn ebtn-sm" onclick="exportMonthlyAdult()">Annexure 1 as Excel (NVBDCP)</button><button class="ebtn ebtn-sm" onclick="exportAllCSV()">Export every survey with all fields (CSV)</button><span class="esub">· the Aedes risk PDF and Excel are on the dashboard under Analytics → Aedes risk report</span></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-settings">
+      <div class="econtent" style="padding:0;gap:20px;">
+        <div><h1 class="eh1">Settings &amp; thresholds</h1><div class="esub">Action levels used for alert colours across the console and the field app. WHO / NVBDCP defaults are pre-filled.</div></div>
+        <div id="st-notice"></div>
+        <section class="ecard ecard-p">
+          <h2 class="eh2" style="margin-bottom:14px;">Alert thresholds</h2>
+          <div class="etbl-wrap"><table class="etbl" style="max-width:560px;"><thead><tr><th>Index</th><th class="num">Moderate from</th><th class="num">High from</th></tr></thead><tbody id="st-rows"></tbody></table></div>
+          <div style="display:flex;gap:10px;margin-top:16px;"><button class="ebtn ebtn-primary" onclick="estSaveThresholds()">Save thresholds</button><button class="ebtn" onclick="estResetThresholds()">Reset to defaults</button></div>
+        </section>
+        <section class="ecard ecard-p">
+          <h2 class="eh2" style="margin-bottom:6px;">Re-survey rule</h2>
+          <div class="esub" style="margin-bottom:12px;">When a locality crosses a level, an alert can schedule a re-survey after this many days.</div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:end;">
+            <div><label class="elab" for="st-rs-high">High → re-survey after (days)</label><input class="ein" id="st-rs-high" type="number" min="1" value="7" style="width:160px;"></div>
+            <div><label class="elab" for="st-rs-mod">Moderate → re-survey after (days)</label><input class="ein" id="st-rs-mod" type="number" min="1" value="14" style="width:160px;"></div>
+          </div>
+        </section>
+        <section class="ecard ecard-p">
+          <h2 class="eh2" style="margin-bottom:6px;">Maintenance</h2>
+          <div class="esub" style="margin-bottom:12px;">Account contacts, backups and the legacy tools live here.</div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <button class="ebtn" onclick="syncAuthContacts()">Sync contacts for sign-in codes</button>
+            <button class="ebtn" onclick="switchSection('backup',document.getElementById('nav-settings'))">Backup &amp; restore</button>
+            <button class="ebtn" onclick="estGo('settings',document.getElementById('nav-settings'))">Back to settings</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+      <!-- ═══ Maps (preview) ═══ -->
+      <div class="panel" id="panel-maps">
+        <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div><h1 class="eh1" style="margin:0">Maps</h1><div class="esub">Risk by locality, survey coverage and individual survey tracks.</div></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <div class="eseg" id="map-tabs"><button class="on" onclick="estMapTab('risk',this)">Risk map</button><button onclick="estMapTab('coverage',this)">Coverage</button><button onclick="estMapTab('tracks',this)">Survey tracks</button></div>
+              <div class="eseg" id="map-vec"><button class="on" onclick="estMapVector('dengue',this)">Dengue · Aedes</button><button onclick="estMapVector('malaria',this)">Malaria · Anopheles</button></div>
+              <div class="eseg" id="map-base"><button class="on" onclick="estMapBase('google',this)">Google satellite</button><button onclick="estMapBase('esri',this)">Esri</button><button onclick="estMapBase('topo',this)">Topo</button></div>
+              <div class="eseg" id="map-heat"><button class="on" onclick="estMapHeat(false,this)">Points</button><button onclick="estMapHeat(true,this)">Heat</button></div>
+              <button class="ebtn ebtn-sm" onclick="exportGeoJSON()" title="All GPS points for QGIS / ArcGIS">GeoJSON</button><button class="ebtn ebtn-sm" onclick="exportKML()" title="All GPS points for Google Earth">KML</button>
+            </div>
+          </div>
+          <div id="map-track-bar" style="display:none">
+            <div class="efilters"><div><label class="elab">Search</label><input class="ein" id="map-track-q" placeholder="locality, surveyor, date…" oninput="estTrackFilter()"></div><div><label class="elab">From</label><input class="ein" type="date" id="map-track-from" onchange="estTrackFilter()"></div><div><label class="elab">To</label><input class="ein" type="date" id="map-track-to" onchange="estTrackFilter()"></div><div style="align-self:end" class="esub" id="map-track-count"></div></div>
+            <div id="map-track-list" class="etrk-list"></div>
+          </div>
+          <div id="map-head" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px"></div>
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px" class="map-grid">
+            <div class="ecard" style="padding:6px"><div id="est-map" style="height:520px;position:relative;border-radius:6px;overflow:hidden;background:var(--e-map)"></div></div>
+            <div id="map-side"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Case & rainfall data (preview) ═══ -->
+      <div class="panel" id="panel-data">
+        <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
+          <div><h1 class="eh1" style="margin:0">Case &amp; rainfall data</h1><div class="esub">Monthly dengue and malaria cases and rainfall by district. They are shown beside the vector indices in Analytics. Enter one month at a time or paste a CSV.</div></div>
+          <div id="md-notice"></div>
+          <section class="ecard ecard-p">
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end">
+              <div><label class="elab">Month</label><input class="ein" type="month" id="md-month"></div>
+              <div><label class="elab">District</label><select class="ein" id="md-district"></select></div>
+              <div><label class="elab">Dengue cases</label><input class="ein" type="number" min="0" id="md-dengue" style="width:120px"></div>
+              <div><label class="elab">Malaria Pv</label><input class="ein" type="number" min="0" id="md-pv" style="width:110px"></div>
+              <div><label class="elab">Malaria Pf</label><input class="ein" type="number" min="0" id="md-pf" style="width:110px"></div>
+              <div><label class="elab">Rainfall (mm)</label><input class="ein" type="number" min="0" step="0.1" id="md-rain" style="width:120px"></div>
+              <button class="ebtn ebtn-primary" onclick="estMdSave()">Save month</button>
+            </div>
+          </section>
+          <section class="ecard ecard-p">
+            <div class="eh2" style="margin:0 0 4px">Paste CSV</div><div class="esub" style="margin-bottom:8px">One row per month and district: <code>YYYY-MM, district, dengue cases, malaria Pv, malaria Pf, rainfall mm</code>. Leave a value blank if unknown.</div>
+            <textarea class="ein" id="md-csv" rows="4" style="width:100%;font-family:ui-monospace,Menlo,monospace;font-size:12px" placeholder="example only — 2026-11, South Andaman, 42, 3, 1, 310.5"></textarea>
+            <div style="margin-top:8px"><button class="ebtn" onclick="estMdImport()">Import rows</button></div>
+          </section>
+          <section class="ecard"><div class="ecard-head" style="padding:14px 16px 6px"><div class="eh2" style="margin:0">Entered data</div></div>
+            <div class="etbl-wrap"><table class="etbl" id="md-table"><thead><tr><th>Month</th><th>District</th><th class="num">Dengue</th><th class="num">Malaria Pv</th><th class="num">Malaria Pf</th><th class="num">Rainfall mm</th><th></th></tr></thead><tbody></tbody></table></div>
+          </section>
+        </div>
+      </div>
+
+
+      <!-- ═══ Localities (preview) ═══ -->
+      <div class="panel" id="panel-localities">
+        <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0">Localities</h1><div class="esub">Every place name as typed in the field, grouped by district. Where one place has several spellings, merge them into one name; the dashboard then groups all of its surveys together (the records themselves are not changed).</div></div><input class="ein" id="loc-q" placeholder="search…" oninput="estRenderLocalities()" style="width:220px"></div>
+          <div id="loc-summary" class="esub"></div>
+          <section class="ecard"><div class="etbl-wrap"><table class="etbl" id="loc-table"><thead><tr><th>District</th><th>Locality (as grouped)</th><th class="num">Surveys</th><th>Merge into</th></tr></thead><tbody></tbody></table></div></section>
+          <datalist id="loc-canon-list"></datalist>
+        </div>
+      </div>
+
+      <!-- ═══ Audit log (preview) ═══ -->
+      <div class="panel" id="panel-audit">
+        <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
+          <div><h1 class="eh1" style="margin:0">Audit log</h1><div class="esub">Every edit and deletion made from this dashboard, with who did it, when, and the values before and after. A deleted survey's full record is kept here.</div></div>
+          <div id="audit-notice"></div>
+          <section class="ecard"><div class="etbl-wrap"><table class="etbl" id="audit-table"><thead><tr><th>When</th><th>By</th><th>Action</th><th>Record</th><th>Changes</th></tr></thead><tbody></tbody></table></div></section>
+        </div>
+      </div>
+
+      <!-- ═══ Aedes risk report (preview) — the live risk-card and the on-screen report are moved in here ═══ -->
+      <div class="panel" id="panel-risk">
+        <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column" id="risk-host">
+          <div><h1 class="eh1" style="margin:0">Aedes breeding risk assessment</h1><div class="esub">The same figures and tables as the PDF report, drawn live for the selected period and data source. Export PDF / Excel use exactly this selection.</div></div>
+        </div>
+      </div>
 
     <!-- Overview Panel -->
     <div class="panel active" id="panel-overview">
@@ -1015,9 +1187,9 @@ tr:hover td{background:var(--teal-lt);}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
           </div>
           <div class="kpi-body">
-            <div class="kpi-label">Avg House Index</div>
+            <div class="kpi-label">House Index (all data)</div>
             <div class="kpi-value red" id="st-hi">—</div>
-            <div class="kpi-sub">Aedes HI% across surveys</div>
+            <div class="kpi-sub">positive houses ÷ houses, all data</div>
           </div>
         </div>
         <div class="kpi-card teal-acc">
@@ -1045,6 +1217,37 @@ tr:hover td{background:var(--teal-lt);}
 
 
       <div style="height:16px;"></div>
+      <!-- preview: summary cards and results (data explorer) -->
+      <section class="ecard ecard-p" style="margin:4px 0 14px">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+          <div><div class="eh2" style="margin:0 0 2px">Summary</div><div class="esub" id="kp-sub"></div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <div class="eseg" id="kp-presets"><button onclick="estKpPreset('week',this)">Last 7 days</button><button class="on" onclick="estKpPreset('month',this)">This month</button><button onclick="estKpPreset('30',this)">Last 30 days</button><button onclick="estKpPreset('year',this)">Year to date</button></div>
+            <input class="ein" type="date" id="kp-from" style="width:150px" onchange="estRenderOverview()"><input class="ein" type="date" id="kp-to" style="width:150px" onchange="estRenderOverview()">
+            <select class="ein" id="kp-dist" style="width:190px" onchange="estRenderOverview()"></select>
+          </div>
+        </div>
+        <div class="ov-kpis" id="ov-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px"></div>
+      </section>
+      <div id="ov-analytics" style="margin-bottom:18px"></div>
+      <section class="ecard ecard-p" style="margin-bottom:14px">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+          <div><div class="eh2" style="margin:0 0 2px">Results — pick any selection</div><div class="esub" id="ex-sub">Last 7 days</div></div>
+          <div class="eseg" id="ex-presets"><button class="on" onclick="estExPreset('week',this)">Last 7 days</button><button onclick="estExPreset('30',this)">Last 30 days</button><button onclick="estExPreset('month',this)">This month</button><button onclick="estExPreset('year',this)">Year to date</button><button onclick="estExPreset('custom',this)">Custom</button></div>
+        </div>
+        <div class="efilters">
+          <div><label class="elab">From</label><input class="ein" type="date" id="ex-from" onchange="estExRender()"></div>
+          <div><label class="elab">To</label><input class="ein" type="date" id="ex-to" onchange="estExRender()"></div>
+          <div><label class="elab">District</label><select class="ein" id="ex-dist" onchange="estExRender()"></select></div>
+          <div><label class="elab">PHC / zone</label><select class="ein" id="ex-zone" onchange="estExRender()"></select></div>
+          <div><label class="elab">Locality</label><input class="ein" id="ex-loc" list="ex-loc-list" placeholder="type to filter" oninput="estExRender()"><datalist id="ex-loc-list"></datalist></div>
+          <div><label class="elab">Species</label><select class="ein" id="ex-species" onchange="estExRender()"></select></div>
+          <div><label class="elab">Data</label><select class="ein" id="ex-mod" onchange="estExRender()"><option value="all">All surveys</option><option value="larval">Larval (field app)</option><option value="adult">Adult (field app)</option><option value="manual">Manual entries</option></select></div>
+          <div style="align-self:end"><button class="ebtn" onclick="estExReset()">Reset</button></div>
+        </div>
+      </section>
+      <div id="ex-out" style="margin-bottom:18px"></div>
+      <div id="ov-checks" style="margin-bottom:18px"></div>
       <div id="alert-section">
         <div class="alert-hdr">
           <h3>Intelligence Alerts</h3>
@@ -1273,14 +1476,34 @@ tr:hover td{background:var(--teal-lt);}
 
     <!-- Analytics Panel -->
     <div class="panel" id="panel-analytics">
-      <div class="an-tabs">
-        <button class="an-tab active" id="antab-seasonal" onclick="switchAnalyticsTab('seasonal')">📈 Seasonal Trends</button>
-        <button class="an-tab" id="antab-risk" onclick="switchAnalyticsTab('risk')">🦟 Aedes Risk Assessment</button>
+      <div id="an-head" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 14px">
+        <div><h2 class="eh2" style="margin:0">Analytics</h2><div class="esub">Vector indices against WHO / NVBDCP action levels, with cases and rainfall where entered.</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <div class="eseg"><button onclick="estAnSet('preset','month')">This month</button><button onclick="estAnSet('preset','90')">90 days</button><button class="on" onclick="estAnSet('preset','year')">Year to date</button><button onclick="estAnSet('preset','all')">All</button></div>
+          <input class="ein" type="date" id="an-from" style="width:150px" onchange="estAnSet('from',this.value)" title="From"><input class="ein" type="date" id="an-to" style="width:150px" onchange="estAnSet('to',this.value)" title="To">
+          <select class="ein" id="an-dist" style="width:190px" onchange="estAnSet('dist',this.value)"></select>
+        </div>
       </div>
+      <div id="an-v3" class="an-section"></div>
 
       <!-- Tab: Aedes Risk Assessment -->
       <div id="an-risk" class="an-section" style="display:none;">
-      <!-- Aedes Risk Assessment Card -->
+      <div id="rk-simple">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+          <div><div class="eh2" style="margin:0 0 2px" id="rk-title">Aedes breeding risk by locality</div><div class="esub" id="rk-period-label"></div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <div class="eseg" id="rk-vec"><button class="on" onclick="estRiskVector('dengue',this)">Dengue · Aedes</button><button onclick="estRiskVector('malaria',this)">Malaria · Anopheles</button></div>
+            <div class="eseg" id="rk-period"><button onclick="estRiskPeriod('week',this)">This week</button><button class="on" onclick="estRiskPeriod('month',this)">This month</button><button onclick="estRiskPeriod('year',this)">This year</button><button onclick="estRiskPeriod('custom',this)">Custom</button></div>
+            <span id="rk-exports"><button class="ebtn ebtn-sm ebtn-primary" onclick="exportRiskPDF()">Export PDF</button> <button class="ebtn ebtn-sm" onclick="exportRiskExcel()">Export Excel</button></span><button class="ebtn ebtn-sm" onclick="switchSection('maps',document.getElementById('nav-maps'))">Open risk map</button>
+          </div>
+        </div>
+        <div id="rk-custom" style="display:none;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:10px"><div><label class="elab">From</label><input class="ein" type="date" id="rk-from"></div><div><label class="elab">To</label><input class="ein" type="date" id="rk-to"></div><button class="ebtn ebtn-sm" onclick="estRiskPeriod('custom',document.querySelector('#rk-period button:last-child'))">Apply</button></div>
+        <div id="rk-summary" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:13px"></div>
+        <div id="rk-charts"></div>
+        <div class="ecard"><div class="etbl-wrap"><table class="etbl"><thead id="rk-head"></thead><tbody id="rk-list"></tbody></table></div></div>
+        <div id="rk-legend" class="esub" style="margin:10px 0 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px"></div>
+      </div>
+      <!-- Aedes Risk Assessment Card (kept for the PDF / Excel exports; hidden in the preview) -->
       <div class="risk-card" id="risk-card" style="display:none;">
         <div class="risk-card-hdr">
           <div>
@@ -1306,7 +1529,7 @@ tr:hover td{background:var(--teal-lt);}
             <span style="font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);">Data source</span>
             <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="risk-src-larval" checked onchange="updateRiskCard(_riskPeriod)"> Larval Surveillance <span style="font-weight:400;color:var(--muted);">(Ento. team)</span></label>
             <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="risk-src-manual" checked onchange="updateRiskCard(_riskPeriod)"> Manual Entries <span style="font-weight:400;color:var(--muted);">(Stations)</span></label>
-            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;" title="Entries whose survey date cannot be read have no place in any period. Ticked: they are counted in every period. Unticked: they are left out whenever a period is selected."><input type="checkbox" id="risk-inc-undated" checked onchange="updateRiskCard(_riskPeriod)"> Include undated entries</label>
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;" title="Entries whose survey date cannot be read have no place in any period. Ticked: they are counted in every period. Unticked: they are left out whenever a period is selected."><input type="checkbox" id="risk-inc-undated" onchange="updateRiskCard(_riskPeriod)"> Include undated entries</label>
           </div>
         </div>
         <div id="risk-period-label" style="padding:5px 16px;font-size:11px;color:var(--teal);font-weight:600;background:var(--sf2);border-bottom:1px solid var(--bdr);"></div>
@@ -1403,151 +1626,6 @@ tr:hover td{background:var(--teal-lt);}
     </div>
 
     <!-- Maps Panel -->
-    <div class="panel" id="panel-maps">
-      <div class="section-head">
-        <h2 title="Survey Maps">Survey Maps</h2>
-        <div class="section-head-actions" id="map-track-actions">
-          <span id="map-carousel-pos" style="font-size:12px;color:var(--muted);align-self:center;"></span>
-          <button class="tb-btn ghost" onclick="mapCarouselNav(-1)">◀ Prev</button>
-          <button class="tb-btn ghost" onclick="mapCarouselNav(1)">Next ▶</button>
-          <button class="tb-btn blue" onclick="downloadCurrentMap()">⬇ Download Map</button>
-          <button class="tb-btn ghost" onclick="exportGeoJSON()" title="Download all GPS survey points as GeoJSON for QGIS/ArcGIS">⬇ GeoJSON</button>
-          <button class="tb-btn ghost" onclick="exportKML()" title="Download all GPS survey points as KML for Google Earth">⬇ KML</button>
-        </div>
-      </div>
-      <div class="map-subtabs">
-        <button class="map-subtab active" id="maptab-tracks" onclick="switchMapTab('tracks')">Survey Tracks</button>
-        <button class="map-subtab" id="maptab-hotspot" onclick="switchMapTab('hotspot')">🔥 Breeding Hotspot Map</button>
-      </div>
-
-      <!-- Survey Tracks Section -->
-      <div id="map-tracks-section">
-        <div style="padding:12px 20px 8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <select id="map-type-filter" class="pt-select" onchange="buildMapCarousel()" style="width:160px;">
-            <option value="all">All Surveys</option>
-            <option value="adult">Adult Only</option>
-            <option value="larval">Larval Only</option>
-          </select>
-          <div style="margin-left:auto;display:inline-flex;border:1px solid var(--bdr);border-radius:9px;overflow:hidden;">
-            <button id="mapview-grid" class="mapview-tg on" onclick="setMapView('grid')" title="Grid view">▦</button>
-            <button id="mapview-list" class="mapview-tg" onclick="setMapView('list')" title="List view">☰</button>
-          </div>
-          <span id="map-no-data" style="color:var(--muted);font-size:13px;display:none;">No surveys with GPS tracks found.</span>
-        </div>
-        <div style="padding:0 20px 18px;">
-          <div id="map-carousel-wrap" style="width:100%;height:400px;border-radius:18px;overflow:hidden;border:1px solid var(--bdr2);background:var(--sf2);position:relative;box-shadow:0 16px 40px rgba(0,0,0,.22);">
-            <div id="map-carousel-body" style="width:100%;height:100%;"></div>
-            <div id="map-carousel-info" style="position:absolute;bottom:14px;left:14px;max-width:72%;background:rgba(8,14,11,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 16px;color:#fff;font-size:12px;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.35);">
-              <div id="map-carousel-title" style="font-family:'Sora','Manrope',sans-serif;font-weight:700;font-size:14px;margin-bottom:3px;letter-spacing:-.01em;">—</div>
-              <div id="map-carousel-sub" style="color:rgba(255,255,255,.72);font-size:11.5px;">—</div>
-            </div>
-          </div>
-          <div id="map-thumbs" style="display:flex;gap:10px;margin-top:12px;overflow-x:auto;padding:4px 2px 8px;"></div>
-        </div>
-      </div>
-
-      <!-- Breeding Hotspot Map Section -->
-      <div id="map-hotspot-section" style="display:none;">
-        <!-- Toolbar -->
-        <div class="hs-toolbar">
-          <span class="hs-toolbar-label">Module:</span>
-          <select class="hs-basemap-sel" id="hs-module-sel" onchange="hsSetModule(this.value)" style="width:130px;">
-            <option value="all">All Modules</option>
-            <option value="adult">Adult Surveillance</option>
-            <option value="larval">Larval Surveillance</option>
-            <option value="manual">Manual Entries</option>
-          </select>
-          <span class="hs-toolbar-label">Metric:</span>
-          <select class="hs-basemap-sel" id="hs-metric-sel" onchange="hsSetMetric(this.value)" style="width:180px;">
-            <option value="aedes">Aedes Larval Breeding (HI)</option>
-            <option value="anopheles">Anopheles / Culex Larval (Density)</option>
-            <option value="pmhd">Adult Density — PMHD</option>
-            <option value="tmhd">Adult Density — TMHD</option>
-            <option value="species">Species Distribution</option>
-          </select>
-          <div class="hs-toolbar-sep"></div>
-          <span class="hs-toolbar-label">Layer:</span>
-          <div class="hs-layer-btns">
-            <button class="hs-tool-btn active" id="hslayer-heatmap" onclick="hsSetLayer('heatmap')">🌡 Heatmap</button>
-            <button class="hs-tool-btn" id="hslayer-points" onclick="hsSetLayer('points')">● Points</button>
-            <button class="hs-tool-btn" id="hslayer-clusters" onclick="hsSetLayer('clusters')">⬡ Clusters</button>
-          </div>
-          <div class="hs-toolbar-sep"></div>
-          <span class="hs-toolbar-label">Period:</span>
-          <div class="hs-period-btns">
-            <button class="hs-tool-btn active" id="hsperiod-all" onclick="hsSetPeriod('all')">All Time</button>
-            <button class="hs-tool-btn" id="hsperiod-year" onclick="hsSetPeriod('year')">This Year</button>
-            <button class="hs-tool-btn" id="hsperiod-month" onclick="hsSetPeriod('month')">This Month</button>
-            <button class="hs-tool-btn" id="hsperiod-custom" onclick="hsSetPeriod('custom')">Custom</button>
-          </div>
-          <div class="hs-custom-range" id="hs-custom-range">
-            <label style="font-size:10px;color:var(--muted);">From</label>
-            <input type="date" id="hs-from-date">
-            <label style="font-size:10px;color:var(--muted);">To</label>
-            <input type="date" id="hs-to-date">
-            <button onclick="hsApplyCustomRange()">Apply</button>
-          </div>
-          <div style="margin-left:auto;display:flex;gap:6px;align-items:center;">
-            <select class="hs-basemap-sel" id="hs-basemap-sel" onchange="hsChangeBasemap(this.value)">
-              <option value="topo">Topo Map</option>
-              <option value="satellite">Satellite</option>
-              <option value="light">Light Canvas</option>
-              <option value="dark">Dark Canvas</option>
-            </select>
-            <button class="tb-btn blue" style="height:30px;padding:0 10px;font-size:11px;" onclick="hsExport()">⬇ Export</button>
-          </div>
-        </div>
-        <!-- Body -->
-        <div class="hs-body">
-          <!-- Region sidebar -->
-          <div class="hs-sidebar">
-            <div class="hs-sidebar-hdr">
-              <input class="hs-search" id="hs-region-search" placeholder="Search district, zone…" oninput="_deb(hsFilterRegions,150)()">
-            </div>
-            <div class="hs-region-actions">
-              <button onclick="hsSelectAllRegions(true)">☑ All</button>
-              <button onclick="hsSelectAllRegions(false)">☐ Clear</button>
-              <span id="hs-sel-count"></span>
-            </div>
-            <div class="hs-region-tree" id="hs-region-tree">
-              <div style="padding:20px;text-align:center;color:var(--muted);font-size:11px;">Loading regions…</div>
-            </div>
-          </div>
-          <!-- Map area -->
-          <div class="hs-map-wrap">
-            <div id="hotspot-map"></div>
-            <div class="hs-north-arrow">↑<br><span style="font-size:8px;font-weight:700;letter-spacing:0;">N</span></div>
-            <div class="hs-legend" id="hs-legend"></div>
-            <div class="hs-stats-bar">
-              <div class="hs-stat"><span>Surveys:</span><span class="hs-stat-val" id="hs-s-total">—</span></div>
-              <div class="hs-stat"><span>Positive:</span><span class="hs-stat-val" id="hs-s-pos">—</span></div>
-              <div class="hs-stat"><span>Avg HI:</span><span class="hs-stat-val" id="hs-s-hi">—</span></div>
-              <div class="hs-stat"><span>Avg CI:</span><span class="hs-stat-val" id="hs-s-ci">—</span></div>
-              <div class="hs-stat" style="margin-left:auto;"><span>GPS sites:</span><span class="hs-stat-val" id="hs-s-gps">—</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Export Modal -->
-      <div class="hs-export-modal" id="hs-export-modal">
-        <div class="hs-export-box">
-          <h3>Export Hotspot Map</h3>
-          <div class="hs-export-opts">
-            <label class="hs-export-opt"><input type="radio" name="hs-dpi" value="300" checked> 300 DPI — Standard Publication</label>
-            <label class="hs-export-opt"><input type="radio" name="hs-dpi" value="600"> 600 DPI — High-Resolution Journal</label>
-            <label class="hs-export-opt"><input type="radio" name="hs-dpi" value="screen"> Screen Resolution — Quick Export</label>
-          </div>
-          <label class="hs-export-meta"><input type="checkbox" id="hs-exp-legend" checked> Include title, north arrow, scale bar &amp; metadata</label>
-          <div class="hs-export-btns">
-            <button class="tb-btn ghost" onclick="document.getElementById('hs-export-modal').classList.remove('show')">Cancel</button>
-            <button class="tb-btn blue" onclick="hsExportExecute()">Export PNG</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Manual Data Panel -->
     <div class="panel" id="panel-manual">
       <div class="man-subtabs">
         <button class="man-subtab active-larval" id="man-stab-larval" onclick="switchManualTab('larval')">Larval Survey Entries</button>
@@ -1574,7 +1652,7 @@ tr:hover td{background:var(--teal-lt);}
           <label>To</label><input type="date" class="pt-select" id="filter-manadult-to" onchange="filterManual('adult')">
           <button class="pt-btn ghost" onclick="resetManualFilter('adult')" title="Clear all filters" style="height:34px;padding:0 10px;font-size:13px;">✕</button>
         </div>
-        <select class="pt-select" id="f-manadult-loc" onchange="filterManual('adult')"><option value="">🏘 All Locations</option></select>
+        <input class="pt-search" id="f-manadult-loc" list="f-manadult-loc-list" placeholder="🏘 Location — type to search" oninput="filterManual('adult')"><datalist id="f-manadult-loc-list"></datalist>
       </div>
       <div class="tbl-outer">
         <div class="tbl-wrap">
@@ -1612,7 +1690,7 @@ tr:hover td{background:var(--teal-lt);}
           <label>To</label><input type="date" class="pt-select" id="filter-manlarval-to" onchange="filterManual('larval')">
           <button class="pt-btn ghost" onclick="resetManualFilter('larval')" title="Clear all filters" style="height:34px;padding:0 10px;font-size:13px;">✕</button>
         </div>
-        <select class="pt-select" id="f-manlarval-loc" onchange="filterManual('larval')"><option value="">🏘 All Locations</option></select>
+        <input class="pt-search" id="f-manlarval-loc" list="f-manlarval-loc-list" placeholder="🏘 Location — type to search" oninput="filterManual('larval')"><datalist id="f-manlarval-loc-list"></datalist>
       </div>
       <div class="tbl-outer">
         <div class="tbl-wrap">
@@ -2012,24 +2090,24 @@ async function loadAll(){
       window._sbDiag=[];
       const q=async t=>{
         try{
-          let r=await fetch(SB_URL+'/rest/v1/'+t+'?select=data,username,survey_date,location,zone,district&order=created_at.desc',{headers:sbH()});
-          if(!r.ok)r=await fetch(SB_URL+'/rest/v1/'+t+'?select=data,username&order=created_at.desc',{headers:sbH()});
+          let r=await _estPagedFetch(t,'select=data,username,survey_date,location,zone,district&order=created_at.desc');
+          if(!r.ok)r=await _estPagedFetch(t,'select=data,username&order=created_at.desc');
           let body=[];if(r.ok){body=await r.json();}else{try{window._sbDiag.push(t+': HTTP '+r.status+' '+(await r.text()).slice(0,80));}catch(e3){window._sbDiag.push(t+': HTTP '+r.status);}}
           return body;
         }catch(e){
           window._sbDiag.push(t+': '+(e.message||'network error'));
-          try{const r2=await fetch(SB_URL+'/rest/v1/'+t+'?select=data,username&order=created_at.desc',{headers:sbH()});return r2.ok?await r2.json():[];}catch(e2){return [];}
+          try{const r2=await _estPagedFetch(t,'select=data,username&order=created_at.desc');return r2.ok?await r2.json():[];}catch(e2){return [];}
         }
       };
       const [ra,rl,rma,rml]=await Promise.all([q('adult_surveys'),q('larval_surveys'),q('manual_adult_surveys'),q('manual_larval_surveys')]);
-      const mapRow=r=>{const d=r.data||{};return {...d,
+      const mapRow=r=>{const d=r.data||{};return _estFixRecord({...d,_locRaw:(d.location||r.location||''),
         savedBy:(d.savedBy||r.username||''),
         _sbUsername:r.username,
         date:(d.date||r.survey_date||''),
-        location:(d.location||r.location||''),
+        location:_estNormLoc((d.location||r.location||''),(d.district||r.district||'')),
         zone:(d.zone||r.zone||''),
         district:(d.district||r.district||'')
-      };};
+      });};
       sbA=ra.map(mapRow);sbL=rl.map(mapRow);sbMA=rma.map(mapRow);sbML=rml.map(mapRow);
     }catch(e){}
 
@@ -2511,7 +2589,7 @@ function _riskDateRange(period){
   if(period==='custom'){
     const fv=document.getElementById('risk-from')?.value;
     const tv=document.getElementById('risk-to')?.value;
-    const fromD=fv?new Date(fv):null;
+    const fromD=fv?new Date(fv+'T00:00:00'):null;
     const toD=tv?new Date(tv+'T23:59:59'):now;
     return{from:fromD,to:toD,label:'Custom: '+(fromD?_fmtD(fromD):'All')+' – '+_fmtD(toD)};
   }
@@ -2607,10 +2685,10 @@ function updateRiskCard(period){
     box.innerHTML=h;
   })();
   // Thresholds: HI Low <1 · Moderate 1–10 · High >10; CI Low <1 · Moderate 1–10 · High >10; BI Low <1 · Moderate 1–50 · High >50
-  const riskLvl=(v,mod,hiT)=>v>=hiT?'high':v>=1?'moderate':v>0?'low':'nodata';
-  const avgIdx=(key)=>{const v=src.map(s=>parseFloat(s[key])).filter(x=>!isNaN(x)&&x>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;};
+  const riskLvl=(v,mod,hiT)=>v>=hiT?'high':v>=mod?'moderate':v>0?'low':'nodata';
+  const avgIdx=(key)=>{const hEx=src.reduce((a,s)=>a+_hEx(s),0),hPos=src.reduce((a,s)=>a+_hPos(s),0),tC=src.reduce((a,s)=>a+_tCont(s),0),tP=src.reduce((a,s)=>a+_tPos(s),0);return key==='HI'?(hEx?hPos/hEx*100:0):key==='CI'?(tC?tP/tC*100:0):(hEx>=100?tP/hEx*100:0);};
   const hi=avgIdx('HI'),ci=avgIdx('CI'),bi=avgIdx('BI');
-  const hiR=riskLvl(hi,5,10),ciR=riskLvl(ci,5,10),biR=riskLvl(bi,5,50);
+  const hiR=riskLvl(hi,_estT.HI.mod,_estT.HI.high),ciR=riskLvl(ci,_estT.CI.mod,_estT.CI.high),biR=riskLvl(bi,_estT.BI.mod,_estT.BI.high);
   const overall=[hiR,ciR,biR].includes('high')?'high':[hiR,ciR,biR].includes('moderate')?'moderate':(hi>0||ci>0||bi>0)?'low':'nodata';
   const lblMap={high:'HIGH RISK',moderate:'MODERATE',low:'LOW RISK',nodata:'No Data'};
   const badge=document.getElementById('risk-overall-badge');
@@ -2680,7 +2758,7 @@ function updateRiskCard(period){
         <div class="rdc-leg" style="margin-left:auto;color:var(--muted);">HI &amp; CI: High &gt;10% · BI: High &gt;50</div>
       </div>
       ${sorted.map(d=>{
-        const hiR=riskLvl(d.hi,5,10),ciR=riskLvl(d.ci,5,10),biR=d.bi!=null?riskLvl(d.bi,5,50):'nodata';
+        const hiR=riskLvl(d.hi,_estT.HI.mod,_estT.HI.high),ciR=riskLvl(d.ci,_estT.CI.mod,_estT.CI.high),biR=d.bi!=null?riskLvl(d.bi,_estT.BI.mod,_estT.BI.high):'nodata';
         const hiW=d.hi>0?Math.min(100,d.hi/maxHI*100).toFixed(1):0;
         const ciW=d.ci>0?Math.min(100,d.ci/maxCI*100).toFixed(1):0;
         const biW=d.bi!=null?Math.min(100,d.bi/maxBI*100).toFixed(1):0;
@@ -2737,7 +2815,7 @@ function updateRiskCard(period){
     const rTxt2=r=>r==='high'?'#ef5350':r==='moderate'?'#2196f3':r==='low'?'var(--teal)':'var(--muted)';
     const tick2=pct=>`<div class="rdc-tick" style="left:${pct}%"></div>`;
     zSec.innerHTML='<div class="risk-zone-hdr">Region-wise Indices</div>'+zoneEntries.map(z=>{
-      const zhR=riskLvl(z.hi,5,10),zcR=riskLvl(z.ci,5,10),zbR=z.bi!=null?riskLvl(z.bi,5,50):'nodata';
+      const zhR=riskLvl(z.hi,_estT.HI.mod,_estT.HI.high),zcR=riskLvl(z.ci,_estT.CI.mod,_estT.CI.high),zbR=z.bi!=null?riskLvl(z.bi,_estT.BI.mod,_estT.BI.high):'nodata';
       const zhW=z.hi>0?Math.min(100,z.hi/maxZHI*100).toFixed(1):0;
       const zcW=z.ci>0?Math.min(100,z.ci/maxZCI*100).toFixed(1):0;
       const zbW=z.bi!=null?Math.min(100,z.bi/maxZBI*100).toFixed(1):0;
@@ -2764,10 +2842,10 @@ function updateRiskCard(period){
     else{
       locSec.innerHTML='<div style="padding:10px 16px 4px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);">Location-level Indices by District</div>'+
       [...distEntries].sort((a,b)=>b.hi-a.hi).filter(e=>Object.keys(e.locs).length>0).map(de=>{
-        const dr=riskLvl(de.hi,5,10);
+        const dr=riskLvl(de.hi,_estT.HI.mod,_estT.HI.high);
         const locRows=Object.entries(de.locs).sort((a,b)=>calcHI(b[1].housePos,b[1].housesEx)-calcHI(a[1].housePos,a[1].housesEx)).map(([lname,lv])=>{
           const lhi=calcHI(lv.housePos,lv.housesEx),lci=calcCI(lv.posCont,lv.totalCont),lbi=calcBI(lv.housesEx,lv.posCont);
-          const lr=riskLvl(lhi,5,10),lcr=riskLvl(lci,5,10),lbr=lbi!=null?riskLvl(lbi,5,50):'nodata';
+          const lr=riskLvl(lhi,_estT.HI.mod,_estT.HI.high),lcr=riskLvl(lci,_estT.CI.mod,_estT.CI.high),lbr=lbi!=null?riskLvl(lbi,_estT.BI.mod,_estT.BI.high):'nodata';
           const biDisp=lbi!=null?lbi.toFixed(1):'N/A';
           const topZone=Object.entries(lv.zones||{}).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
           const zoneTag=topZone?`<span style="font-size:9px;font-weight:700;color:var(--teal);letter-spacing:.04em;opacity:.85;">(${topZone.toUpperCase()})</span>`:'';
@@ -2813,11 +2891,11 @@ function exportRiskPDF(){
   }
   if(!src.length)src=allL;
   const avgArr=(arr)=>arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:0;
-  const avgIdx=(key)=>{const v=src.map(s=>parseFloat(s[key])).filter(x=>!isNaN(x)&&x>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;};
+  const avgIdx=(key)=>{const hEx=src.reduce((a,s)=>a+_hEx(s),0),hPos=src.reduce((a,s)=>a+_hPos(s),0),tC=src.reduce((a,s)=>a+_tCont(s),0),tP=src.reduce((a,s)=>a+_tPos(s),0);return key==='HI'?(hEx?hPos/hEx*100:0):key==='CI'?(tC?tP/tC*100:0):(hEx>=100?tP/hEx*100:0);};
   const hi=avgIdx('HI'),ci=avgIdx('CI'),bi=avgIdx('BI');
   // Thresholds: HI/CI moderate=5-10, BI moderate=5-50
-  const rLvl=(v,mod,hiT)=>v==null?'N/A':v>=hiT?'HIGH RISK':v>=1?'MODERATE':v>0?'LOW RISK':'LOW';
-  const rClr=(v,mod,hiT)=>v==null?'#999':v>=hiT?'#c62828':v>=1?'#1565c0':v>0?'#1b5e20':'#999';
+  const rLvl=(v,mod,hiT)=>v==null?'N/A':v>=hiT?'HIGH RISK':v>=mod?'MODERATE':v>0?'LOW RISK':'NIL';
+  const rClr=(v,mod,hiT)=>v==null?'#999':v>=hiT?'#c62828':v>=mod?'#1565c0':v>0?'#1b5e20':'#999';
   const calcBI2=(hEx,pCont)=>hEx>=100?(pCont/hEx*100):null;
   const byDist2={};const byDistCont2={};
   src.forEach(s=>{
@@ -2843,19 +2921,19 @@ function exportRiskPDF(){
     const dbi=calcBI2(v.housesEx,v.posCont);
     return{name,hi:dhi,ci:dci,bi:dbi,housesEx:v.housesEx,locs:v.locs};
   }).sort((a,b)=>b.hi-a.hi);
-  const overallR=[rLvl(hi,5,10),rLvl(ci,5,10),rLvl(bi,5,50)].includes('HIGH RISK')?'HIGH RISK':[rLvl(hi,5,10),rLvl(ci,5,10),rLvl(bi,5,50)].includes('MODERATE')?'MODERATE':hi>0||ci>0||bi>0?'LOW RISK':'No Data';
+  const overallR=[rLvl(hi,_estT.HI.mod,_estT.HI.high),rLvl(ci,_estT.CI.mod,_estT.CI.high),rLvl(bi,_estT.BI.mod,_estT.BI.high)].includes('HIGH RISK')?'HIGH RISK':[rLvl(hi,_estT.HI.mod,_estT.HI.high),rLvl(ci,_estT.CI.mod,_estT.CI.high),rLvl(bi,_estT.BI.mod,_estT.BI.high)].includes('MODERATE')?'MODERATE':hi>0||ci>0||bi>0?'LOW RISK':'No Data';
   const overallC=overallR==='HIGH RISK'?'#c62828':overallR==='MODERATE'?'#1565c0':hi>0||ci>0||bi>0?'#1b5e20':'#888';
   const todayFmt=new Date().getDate()+' '+_MN[new Date().getMonth()]+' '+new Date().getFullYear();
   const distTblRows=distEntries2.map(d=>{
     const dbi=d.bi;
-    return`<tr><td>${d.name}</td><td style="color:${rClr(d.hi,5,10)};font-weight:700;">${d.hi>0?d.hi.toFixed(1):'—'}</td><td style="background:${d.hi>0&&d.hi>=1&&d.hi<=10?'rgba(21,101,192,.12)':'transparent'};color:${rClr(d.hi,5,10)};font-size:10px;font-weight:600;">${d.hi>0?rLvl(d.hi,5,10):'—'}</td><td style="color:${rClr(d.ci,5,10)};font-weight:700;">${d.ci>0?d.ci.toFixed(1):'—'}</td><td style="background:${d.ci>0&&d.ci>=1&&d.ci<=10?'rgba(21,101,192,.12)':'transparent'};color:${rClr(d.ci,5,10)};font-size:10px;font-weight:600;">${d.ci>0?rLvl(d.ci,5,10):'—'}</td><td style="color:${rClr(dbi,5,50)};font-weight:700;">${dbi!=null?dbi.toFixed(1):'N/A'}</td><td style="background:${dbi!=null&&dbi>=1&&dbi<=50?'rgba(21,101,192,.12)':'transparent'};color:${rClr(dbi,5,50)};font-size:10px;font-weight:600;">${dbi!=null?rLvl(dbi,5,50):'<100 houses'}</td></tr>`;
+    return`<tr><td>${d.name}</td><td style="color:${rClr(d.hi,_estT.HI.mod,_estT.HI.high)};font-weight:700;">${d.hi>0?d.hi.toFixed(1):'—'}</td><td style="background:${d.hi>0&&d.hi>=1&&d.hi<=10?'rgba(21,101,192,.12)':'transparent'};color:${rClr(d.hi,_estT.HI.mod,_estT.HI.high)};font-size:10px;font-weight:600;">${d.hi>0?rLvl(d.hi,_estT.HI.mod,_estT.HI.high):'—'}</td><td style="color:${rClr(d.ci,_estT.CI.mod,_estT.CI.high)};font-weight:700;">${d.ci>0?d.ci.toFixed(1):'—'}</td><td style="background:${d.ci>0&&d.ci>=1&&d.ci<=10?'rgba(21,101,192,.12)':'transparent'};color:${rClr(d.ci,_estT.CI.mod,_estT.CI.high)};font-size:10px;font-weight:600;">${d.ci>0?rLvl(d.ci,_estT.CI.mod,_estT.CI.high):'—'}</td><td style="color:${rClr(dbi,_estT.BI.mod,_estT.BI.high)};font-weight:700;">${dbi!=null?dbi.toFixed(1):'N/A'}</td><td style="background:${dbi!=null&&dbi>=1&&dbi<=50?'rgba(21,101,192,.12)':'transparent'};color:${rClr(dbi,_estT.BI.mod,_estT.BI.high)};font-size:10px;font-weight:600;">${dbi!=null?rLvl(dbi,_estT.BI.mod,_estT.BI.high):'<100 houses'}</td></tr>`;
   }).join('');
   const locSections2=distEntries2.filter(d=>Object.keys(d.locs).length>0).map(d=>{
     const rows=Object.entries(d.locs).sort((a,b)=>(b[1].housesEx>0?b[1].housePos/b[1].housesEx:0)-(a[1].housesEx>0?a[1].housePos/a[1].housesEx:0)).map(([ln,lv])=>{
       const lhi=lv.housesEx>0?(lv.housePos/lv.housesEx*100):0,lci=lv.totalCont>0?(lv.posCont/lv.totalCont*100):0,lbi=calcBI2(lv.housesEx,lv.posCont);
       const topZ2=Object.entries(lv.zones||{}).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
       const zTag2=topZ2?` <span style="font-size:7.5px;font-weight:700;color:#1a7a4a;letter-spacing:.03em;">(${topZ2.toUpperCase()})</span>`:'';
-      return`<tr><td>${ln}${zTag2}</td><td style="color:${rClr(lhi,5,10)};font-weight:700;">${lhi>0?lhi.toFixed(1):'—'}</td><td style="color:${rClr(lci,5,10)};font-weight:700;">${lci>0?lci.toFixed(1):'—'}</td><td style="color:${rClr(lbi,5,50)};font-weight:700;">${lbi!=null?lbi.toFixed(1):'N/A'}</td></tr>`;
+      return`<tr><td>${ln}${zTag2}</td><td style="color:${rClr(lhi,_estT.HI.mod,_estT.HI.high)};font-weight:700;">${lhi>0?lhi.toFixed(1):'—'}</td><td style="color:${rClr(lci,_estT.CI.mod,_estT.CI.high)};font-weight:700;">${lci>0?lci.toFixed(1):'—'}</td><td style="color:${rClr(lbi,_estT.BI.mod,_estT.BI.high)};font-weight:700;">${lbi!=null?lbi.toFixed(1):'N/A'}</td></tr>`;
     }).join('');
     return`<h3>${d.name} — Location Breakdown</h3><table><thead><tr><th>Location / Area</th><th>HI</th><th>CI</th><th>BI †</th></tr></thead><tbody>${rows}</tbody></table>`;
   }).join('');
@@ -2872,7 +2950,7 @@ function exportRiskPDF(){
   });
   const zoneEntries2=Object.values(byZone2).map(v=>({district:v.district,name:v.zone,hi:v.housesEx>0?(v.housePos/v.housesEx*100):0,ci:v.totalCont>0?(v.posCont/v.totalCont*100):0,bi:calcBI2(v.housesEx,v.posCont)})).filter(z=>z.hi>0||z.ci>0||z.bi!=null).sort(_riskGroupSort);
   const zoneTblRows2=zoneEntries2.map(z=>{
-    return`<tr><td>${z.district}</td><td>${z.name}</td><td style="color:${rClr(z.hi,5,10)};font-weight:700;">${z.hi>0?z.hi.toFixed(1):'—'}</td><td style="color:${rClr(z.hi,5,10)};font-size:10px;font-weight:600;">${z.hi>0?rLvl(z.hi,5,10):'—'}</td><td style="color:${rClr(z.ci,5,10)};font-weight:700;">${z.ci>0?z.ci.toFixed(1):'—'}</td><td style="color:${rClr(z.ci,5,10)};font-size:10px;font-weight:600;">${z.ci>0?rLvl(z.ci,5,10):'—'}</td><td style="color:${rClr(z.bi,5,50)};font-weight:700;">${z.bi!=null?z.bi.toFixed(1):'N/A'}</td><td style="color:${rClr(z.bi,5,50)};font-size:10px;font-weight:600;">${z.bi!=null?rLvl(z.bi,5,50):'<100 houses'}</td></tr>`;
+    return`<tr><td>${z.district}</td><td>${z.name}</td><td style="color:${rClr(z.hi,_estT.HI.mod,_estT.HI.high)};font-weight:700;">${z.hi>0?z.hi.toFixed(1):'—'}</td><td style="color:${rClr(z.hi,_estT.HI.mod,_estT.HI.high)};font-size:10px;font-weight:600;">${z.hi>0?rLvl(z.hi,_estT.HI.mod,_estT.HI.high):'—'}</td><td style="color:${rClr(z.ci,_estT.CI.mod,_estT.CI.high)};font-weight:700;">${z.ci>0?z.ci.toFixed(1):'—'}</td><td style="color:${rClr(z.ci,_estT.CI.mod,_estT.CI.high)};font-size:10px;font-weight:600;">${z.ci>0?rLvl(z.ci,_estT.CI.mod,_estT.CI.high):'—'}</td><td style="color:${rClr(z.bi,_estT.BI.mod,_estT.BI.high)};font-weight:700;">${z.bi!=null?z.bi.toFixed(1):'N/A'}</td><td style="color:${rClr(z.bi,_estT.BI.mod,_estT.BI.high)};font-size:10px;font-weight:600;">${z.bi!=null?rLvl(z.bi,_estT.BI.mod,_estT.BI.high):'<100 houses'}</td></tr>`;
   }).join('');
   const contSections2=Object.entries(byDistCont2).filter(([,cc])=>Object.keys(cc).length>0).map(([dk,cc])=>{
     const sorted=Object.entries(cc).sort((a,b)=>b[1]-a[1]).slice(0,8);const mx=sorted[0][1];
@@ -2939,7 +3017,7 @@ function exportRiskPDF(){
   const _zoneItems=k=>zoneEntries2.map(z=>({label:z.name,district:z.district,value:k==='bi'?z.bi:z[k]}));
   const zoneMax=zoneEntries2.length?_figMax(zoneEntries2,10):10;
   const zoneChartHtml=zoneEntries2.length?`<div class="rstack">${svgHPanel('House Index (HI %)',_zoneItems('hi'),10,zoneMax)}${svgHPanel('Container Index (CI %)',_zoneItems('ci'),10,zoneMax)}${svgHPanel('Breteau Index (BI)',_zoneItems('bi'),50,zoneMax)}</div>`:'';
-  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Entomological Report — Aedes Risk Assessment</title><style>*{box-sizing:border-box;}body{font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;margin:0;padding:0;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}.page{max-width:820px;margin:0 auto;padding:32px 36px;}.super-heading{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#1a7a4a;margin-bottom:4px;}h1{font-size:22px;margin:0 0 16px;color:#00352a;font-weight:800;border-bottom:3px solid #1a7a4a;padding-bottom:8px;}h2{font-size:13px;font-weight:700;color:#00352a;margin:22px 0 8px;padding-bottom:5px;border-bottom:2px solid #cce8e3;}h3{font-size:11px;font-weight:700;color:#333;margin:16px 0 5px;padding-bottom:4px;border-bottom:1px solid #ddd;}.period{font-size:18px;font-weight:700;color:#1a7a4a;margin-bottom:6px;letter-spacing:.01em;}.cov{font-size:9.5px;color:#555;margin:0 0 10px;line-height:1.6;}.badge{display:inline-block;padding:5px 18px;border-radius:20px;font-size:12px;font-weight:700;margin-bottom:16px;background:${overallC}18;color:${overallC};border:2px solid ${overallC}55;}.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px;}.kpi-box{border:1.5px solid #ddd;border-radius:8px;padding:14px 10px;text-align:center;background:#fafafa;}.kpi-name{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#777;margin-bottom:7px;}.kpi-val{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1;}.kpi-risk{font-size:9px;font-weight:700;margin-top:5px;text-transform:uppercase;letter-spacing:.06em;}table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:8px;}th{padding:6px 8px;background:#e8f5f0;font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#445;text-align:left;border-bottom:2px solid #b2dfdb;}td{padding:5px 8px;border-bottom:1px solid #eee;}.legend{display:flex;gap:16px;margin-bottom:4px;flex-wrap:wrap;}.leg-item{display:flex;align-items:center;gap:5px;font-size:9.5px;color:#444;}.leg-dot{width:11px;height:11px;border-radius:3px;flex-shrink:0;}.note-box{margin-top:6px;padding:10px 14px;background:#fff8e1;border-left:3px solid #f9a825;font-size:13px;color:#555;font-style:italic;line-height:1.7;}.ref{margin-top:18px;padding:10px 14px;background:#e8f5f0;border-left:3px solid #1a7a4a;font-size:10px;color:#444;line-height:1.9;}.footer{margin-top:24px;padding-top:10px;border-top:1.5px solid #ccc;font-size:9.5px;color:#666;display:flex;justify-content:space-between;align-items:center;}.gc{margin:2px 0 6px;}.gc-item{margin-bottom:11px;page-break-inside:avoid;}.gc-name{font-size:10px;font-weight:700;color:#00352a;margin-bottom:4px;}.gc-bar{display:flex;align-items:center;gap:7px;margin-bottom:3px;}.gc-lbl{width:20px;font-size:8px;font-weight:700;color:#888;flex-shrink:0;}.gc-track{position:relative;flex:1;height:12px;background:#eef3f1;border-radius:3px;overflow:hidden;}.gc-fill{position:absolute;left:0;top:0;height:100%;border-radius:3px;}.gc-tick{position:absolute;top:0;height:100%;width:1px;background:rgba(0,0,0,.2);}.gc-val{width:56px;font-size:9px;font-weight:700;text-align:right;flex-shrink:0;}.cap{font-size:9.5px;color:#555;font-style:italic;margin:3px 0 14px;line-height:1.55;padding:4px 0 4px 9px;border-left:2px solid #cce8e3;}.rfacet{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;margin:4px 0 2px;}.rfacet svg{flex:0 1 auto;max-width:100%;height:auto;}.rstack{margin:4px 0 2px;}.rstack svg{display:block;width:100%;max-width:700px;height:auto;margin:0 auto 12px;}.rlegend{display:flex;gap:14px;flex-wrap:wrap;font-size:9px;color:#444;margin:4px 0 6px;}.rlegend .d{display:flex;align-items:center;gap:4px;}.rlegend .sw{width:11px;height:11px;border-radius:2px;display:inline-block;}@media print{.page{padding:16px 20px;}h1,h2,h3{break-after:avoid;page-break-after:avoid;}h2,h3{break-inside:avoid;page-break-inside:avoid;}table{break-inside:auto;page-break-inside:auto;}thead{display:table-header-group;}tr{break-inside:avoid;page-break-inside:avoid;}.kpi-grid,.cap,.legend,.rlegend,.rfacet,.rfacet svg,.rstack svg,.gc-item,.note-box,.ref{break-inside:avoid;page-break-inside:avoid;}h2{margin-top:16px;}}</style></head><body onload="setTimeout(function(){try{window.focus();window.print();}catch(e){}},500)"><div class="page"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;"><div><div class="super-heading">Entomological Report</div><h1>Aedes Breeding Risk Assessment</h1><div class="period">${(range.label||'All Data')+' · '+_riskModuleLabel()}</div><div class="note-box" style="margin-top:6px;margin-bottom:0;">Note: The indices are generated based on the larval surveillance and source reduction data of respective station.</div></div><div style="text-align:right;font-size:9.5px;color:#777;padding-top:4px;">Generated: ${todayFmt}</div></div><h2>Overall Entomological Indices — Aedes Breeding for Andaman &amp; Nicobar Islands</h2><div class="kpi-grid"><div class="kpi-box"><div class="kpi-name">House Index (HI)</div><div class="kpi-val" style="color:${rClr(hi,5,10)}">${hi>0?hi.toFixed(1):'—'}</div><div class="kpi-risk" style="color:${rClr(hi,5,10)}">${hi>0?rLvl(hi,5,10):'No data'}</div></div><div class="kpi-box"><div class="kpi-name">Container Index (CI)</div><div class="kpi-val" style="color:${rClr(ci,5,10)}">${ci>0?ci.toFixed(1):'—'}</div><div class="kpi-risk" style="color:${rClr(ci,5,10)}">${ci>0?rLvl(ci,5,10):'No data'}</div></div><div class="kpi-box"><div class="kpi-name">Breteau Index (BI)</div><div class="kpi-val" style="color:${rClr(bi,5,50)}">${bi>0?bi.toFixed(1):'—'}</div><div class="kpi-risk" style="color:${rClr(bi,5,50)}">${bi>0?rLvl(bi,5,50):'No data'}</div></div></div><h2>District-level Indices</h2><div class="legend"><div class="leg-item"><div class="leg-dot" style="background:#1b5e20;"></div>Low Risk (HI/CI &lt;1 · BI &lt;1)</div><div class="leg-item"><div class="leg-dot" style="background:#1565c0;border:1px solid #0d47a1;"></div><span style="color:#1565c0;">Moderate</span> (HI/CI 1–10 · BI 1–50)</div><div class="leg-item"><div class="leg-dot" style="background:#c62828;"></div>High Risk (HI/CI &gt;10 · BI &gt;50)</div></div><table><thead><tr><th>District</th><th>HI</th><th>HI Risk</th><th>CI</th><th>CI Risk</th><th>BI †</th><th>BI Risk</th></tr></thead><tbody>${distTblRows}</tbody></table><h3 style="border:none;margin-top:14px;">District-level Index Comparison</h3>${chartLegend}${distChartHtml}<div class="cap"><b>Fig 1. District-level comparison.</b> Bar charts of House (HI), Container (CI) and Breteau (BI) indices by district, all plotted on one common value axis with gridlines for direct comparison. The dashed red line marks the High-risk threshold (HI/CI = 10, BI = 50). Bar colour: green = Low, blue = Moderate, red = High.</div>${zoneEntries2.length?`<h2>Region-wise Indices</h2><table><thead><tr><th>District</th><th>Region</th><th>HI</th><th>HI Risk</th><th>CI</th><th>CI Risk</th><th>BI †</th><th>BI Risk</th></tr></thead><tbody>${zoneTblRows2}</tbody></table><h3 style="border:none;margin-top:14px;">Region-level Index Comparison</h3>${chartLegend}${zoneChartHtml}<div class="cap"><b>Fig 2. Region-level comparison.</b> Horizontal bar charts of each index by region, plotted on a common value axis with gridlines. Regions are grouped by district under labelled facet strips, so all regions of a district stay together. The dashed red line marks the High-risk threshold, highlighting the worst-affected regions within each district.</div>`:''}<h2>Location Breakdown by District</h2>${locSections2||'<p style="color:#888;font-size:11px;margin:4px 0 12px;">No location data available.</p>'}<p style="font-size:9px;color:#888;margin-top:-4px;">† BI is shown only when ≥100 houses are inspected; otherwise N/A.</p><h2>Breeding Preferred Containers by District</h2><div class="legend" style="margin-bottom:8px;"><div class="leg-item"><div class="leg-dot" style="background:#1a7a4a;"></div>Positive container count (bar = relative proportion)</div></div>${contSections2||'<p style="color:#888;font-size:11px;margin:4px 0 12px;">No container data available.</p>'}<div class="ref"><b>Risk Thresholds:</b><br>House Index (HI): Low &lt;1 · Moderate 1–10 · High &gt;10<br>Container Index (CI): Low &lt;1 · Moderate 1–10 · High &gt;10<br>Breteau Index (BI): Low &lt;1 · Moderate 1–50 · High &gt;50</div><div class="footer"><span>EST v2.9.22 · Developed by Dr. B. Sumit Kumar Rao, State Entomologist, NVBDCP-SHS, A &amp; N Islands</span><span>${todayFmt}</span></div></div></body></html>`;
+  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Entomological Report — Aedes Risk Assessment</title><style>*{box-sizing:border-box;}body{font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;margin:0;padding:0;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}.page{max-width:820px;margin:0 auto;padding:32px 36px;}.super-heading{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#1a7a4a;margin-bottom:4px;}h1{font-size:22px;margin:0 0 16px;color:#00352a;font-weight:800;border-bottom:3px solid #1a7a4a;padding-bottom:8px;}h2{font-size:13px;font-weight:700;color:#00352a;margin:22px 0 8px;padding-bottom:5px;border-bottom:2px solid #cce8e3;}h3{font-size:11px;font-weight:700;color:#333;margin:16px 0 5px;padding-bottom:4px;border-bottom:1px solid #ddd;}.period{font-size:18px;font-weight:700;color:#1a7a4a;margin-bottom:6px;letter-spacing:.01em;}.cov{font-size:9.5px;color:#555;margin:0 0 10px;line-height:1.6;}.badge{display:inline-block;padding:5px 18px;border-radius:20px;font-size:12px;font-weight:700;margin-bottom:16px;background:${overallC}18;color:${overallC};border:2px solid ${overallC}55;}.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px;}.kpi-box{border:1.5px solid #ddd;border-radius:8px;padding:14px 10px;text-align:center;background:#fafafa;}.kpi-name{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#777;margin-bottom:7px;}.kpi-val{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1;}.kpi-risk{font-size:9px;font-weight:700;margin-top:5px;text-transform:uppercase;letter-spacing:.06em;}table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:8px;}th{padding:6px 8px;background:#e8f5f0;font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#445;text-align:left;border-bottom:2px solid #b2dfdb;}td{padding:5px 8px;border-bottom:1px solid #eee;}.legend{display:flex;gap:16px;margin-bottom:4px;flex-wrap:wrap;}.leg-item{display:flex;align-items:center;gap:5px;font-size:9.5px;color:#444;}.leg-dot{width:11px;height:11px;border-radius:3px;flex-shrink:0;}.note-box{margin-top:6px;padding:10px 14px;background:#fff8e1;border-left:3px solid #f9a825;font-size:13px;color:#555;font-style:italic;line-height:1.7;}.ref{margin-top:18px;padding:10px 14px;background:#e8f5f0;border-left:3px solid #1a7a4a;font-size:10px;color:#444;line-height:1.9;}.footer{margin-top:24px;padding-top:10px;border-top:1.5px solid #ccc;font-size:9.5px;color:#666;display:flex;justify-content:space-between;align-items:center;}.gc{margin:2px 0 6px;}.gc-item{margin-bottom:11px;page-break-inside:avoid;}.gc-name{font-size:10px;font-weight:700;color:#00352a;margin-bottom:4px;}.gc-bar{display:flex;align-items:center;gap:7px;margin-bottom:3px;}.gc-lbl{width:20px;font-size:8px;font-weight:700;color:#888;flex-shrink:0;}.gc-track{position:relative;flex:1;height:12px;background:#eef3f1;border-radius:3px;overflow:hidden;}.gc-fill{position:absolute;left:0;top:0;height:100%;border-radius:3px;}.gc-tick{position:absolute;top:0;height:100%;width:1px;background:rgba(0,0,0,.2);}.gc-val{width:56px;font-size:9px;font-weight:700;text-align:right;flex-shrink:0;}.cap{font-size:9.5px;color:#555;font-style:italic;margin:3px 0 14px;line-height:1.55;padding:4px 0 4px 9px;border-left:2px solid #cce8e3;}.rfacet{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;margin:4px 0 2px;}.rfacet svg{flex:0 1 auto;max-width:100%;height:auto;}.rstack{margin:4px 0 2px;}.rstack svg{display:block;width:100%;max-width:700px;height:auto;margin:0 auto 12px;}.rlegend{display:flex;gap:14px;flex-wrap:wrap;font-size:9px;color:#444;margin:4px 0 6px;}.rlegend .d{display:flex;align-items:center;gap:4px;}.rlegend .sw{width:11px;height:11px;border-radius:2px;display:inline-block;}@media print{.page{padding:16px 20px;}h1,h2,h3{break-after:avoid;page-break-after:avoid;}h2,h3{break-inside:avoid;page-break-inside:avoid;}table{break-inside:auto;page-break-inside:auto;}thead{display:table-header-group;}tr{break-inside:avoid;page-break-inside:avoid;}.kpi-grid,.cap,.legend,.rlegend,.rfacet,.rfacet svg,.rstack svg,.gc-item,.note-box,.ref{break-inside:avoid;page-break-inside:avoid;}h2{margin-top:16px;}}</style></head><body onload="setTimeout(function(){try{window.focus();window.print();}catch(e){}},500)"><div class="page"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;"><div><div class="super-heading">Entomological Report</div><h1>Aedes Breeding Risk Assessment</h1><div class="period">${(range.label||'All Data')+' · '+_riskModuleLabel()}</div><div class="note-box" style="margin-top:6px;margin-bottom:0;">Note: The indices are generated based on the larval surveillance and source reduction data of respective station.</div></div><div style="text-align:right;font-size:9.5px;color:#777;padding-top:4px;">Generated: ${todayFmt}</div></div><h2>Overall Entomological Indices — Aedes Breeding for Andaman &amp; Nicobar Islands</h2><div class="kpi-grid"><div class="kpi-box"><div class="kpi-name">House Index (HI)</div><div class="kpi-val" style="color:${rClr(hi,_estT.HI.mod,_estT.HI.high)}">${hi>0?hi.toFixed(1):'—'}</div><div class="kpi-risk" style="color:${rClr(hi,_estT.HI.mod,_estT.HI.high)}">${hi>0?rLvl(hi,_estT.HI.mod,_estT.HI.high):'No data'}</div></div><div class="kpi-box"><div class="kpi-name">Container Index (CI)</div><div class="kpi-val" style="color:${rClr(ci,_estT.CI.mod,_estT.CI.high)}">${ci>0?ci.toFixed(1):'—'}</div><div class="kpi-risk" style="color:${rClr(ci,_estT.CI.mod,_estT.CI.high)}">${ci>0?rLvl(ci,_estT.CI.mod,_estT.CI.high):'No data'}</div></div><div class="kpi-box"><div class="kpi-name">Breteau Index (BI)</div><div class="kpi-val" style="color:${rClr(bi,_estT.BI.mod,_estT.BI.high)}">${bi>0?bi.toFixed(1):'—'}</div><div class="kpi-risk" style="color:${rClr(bi,_estT.BI.mod,_estT.BI.high)}">${bi>0?rLvl(bi,_estT.BI.mod,_estT.BI.high):'No data'}</div></div></div><h2>District-level Indices</h2><div class="legend"><div class="leg-item"><div class="leg-dot" style="background:#1b5e20;"></div>Low Risk (HI/CI &lt;${_estT.HI.mod} · BI &lt;${_estT.BI.mod})</div><div class="leg-item"><div class="leg-dot" style="background:#1565c0;border:1px solid #0d47a1;"></div><span style="color:#1565c0;">Moderate</span> (HI/CI ${_estT.HI.mod}–${_estT.HI.high} · BI ${_estT.BI.mod}–${_estT.BI.high})</div><div class="leg-item"><div class="leg-dot" style="background:#c62828;"></div>High Risk (HI/CI ≥${_estT.HI.high} · BI ≥${_estT.BI.high})</div></div><table><thead><tr><th>District</th><th>HI</th><th>HI Risk</th><th>CI</th><th>CI Risk</th><th>BI †</th><th>BI Risk</th></tr></thead><tbody>${distTblRows}</tbody></table><h3 style="border:none;margin-top:14px;">District-level Index Comparison</h3>${chartLegend}${distChartHtml}<div class="cap"><b>Fig 1. District-level comparison.</b> Bar charts of House (HI), Container (CI) and Breteau (BI) indices by district, all plotted on one common value axis with gridlines for direct comparison. The dashed red line marks the High-risk threshold (HI/CI = 10, BI = 50). Bar colour: green = Low, blue = Moderate, red = High.</div>${zoneEntries2.length?`<h2>Region-wise Indices</h2><table><thead><tr><th>District</th><th>Region</th><th>HI</th><th>HI Risk</th><th>CI</th><th>CI Risk</th><th>BI †</th><th>BI Risk</th></tr></thead><tbody>${zoneTblRows2}</tbody></table><h3 style="border:none;margin-top:14px;">Region-level Index Comparison</h3>${chartLegend}${zoneChartHtml}<div class="cap"><b>Fig 2. Region-level comparison.</b> Horizontal bar charts of each index by region, plotted on a common value axis with gridlines. Regions are grouped by district under labelled facet strips, so all regions of a district stay together. The dashed red line marks the High-risk threshold, highlighting the worst-affected regions within each district.</div>`:''}<h2>Location Breakdown by District</h2>${locSections2||'<p style="color:#888;font-size:11px;margin:4px 0 12px;">No location data available.</p>'}<p style="font-size:9px;color:#888;margin-top:-4px;">† BI is shown only when ≥100 houses are inspected; otherwise N/A.</p><h2>Breeding Preferred Containers by District</h2><div class="legend" style="margin-bottom:8px;"><div class="leg-item"><div class="leg-dot" style="background:#1a7a4a;"></div>Positive container count (bar = relative proportion)</div></div>${contSections2||'<p style="color:#888;font-size:11px;margin:4px 0 12px;">No container data available.</p>'}<div class="ref"><b>Risk Thresholds:</b><br>House Index (HI): Low &lt;1 · Moderate 1–10 · High &gt;10<br>Container Index (CI): Low &lt;1 · Moderate 1–10 · High &gt;10<br>Breteau Index (BI): Low &lt;1 · Moderate 1–50 · High &gt;50</div><div class="footer"><span>EST v2.9.22 · Developed by Dr. B. Sumit Kumar Rao, State Entomologist, NVBDCP-SHS, A &amp; N Islands</span><span>${todayFmt}</span></div></div></body></html>`;
   const win=window.open('','_blank','width=920,height=740');
   if(!win){alert('Could not open the report window. Please allow pop-ups for this site, then export again.');return;}
   win.document.write(html);win.document.close();
@@ -2954,13 +3032,12 @@ function exportRiskExcel(){
   if(range.from||range.to){
     src=allL.filter(s=>_inPeriod(s,range));
   }
-  if(!src.length)src=allL;
-  if(!src.length){alert('No risk data to export.');return;}
+  if(!src.length){alert('No larval surveys in the selected period — change the period before exporting.');return;}
   const H=v=>({v,s:1}),B=v=>({v,s:3}),C=v=>({v,s:2});
   const avgArr=(arr)=>arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:0;
-  const avgIdx=(key)=>{const v=src.map(s=>parseFloat(s[key])).filter(x=>!isNaN(x)&&x>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;};
+  const avgIdx=(key)=>{const hEx=src.reduce((a,s)=>a+_hEx(s),0),hPos=src.reduce((a,s)=>a+_hPos(s),0),tC=src.reduce((a,s)=>a+_tCont(s),0),tP=src.reduce((a,s)=>a+_tPos(s),0);return key==='HI'?(hEx?hPos/hEx*100:0):key==='CI'?(tC?tP/tC*100:0):(hEx>=100?tP/hEx*100:0);};
   const hi=avgIdx('HI'),ci=avgIdx('CI'),bi=avgIdx('BI');
-  const rLvl=(v,mod,hiT)=>v==null?'N/A (< 100 houses)':v>=hiT?'HIGH RISK':v>=1?'MODERATE':v>0?'LOW RISK':'Low';
+  const rLvl=(v,mod,hiT)=>v==null?'N/A (< 100 houses)':v>=hiT?'HIGH RISK':v>=mod?'MODERATE':v>0?'LOW RISK':'Nil';
   const calcBIx=(hEx,pCont)=>hEx>=100?(pCont/hEx*100):null;
   const ts=new Date().toLocaleString('en-IN');
   const dn=new Date().toISOString().slice(0,10);
@@ -2988,12 +3065,12 @@ function exportRiskExcel(){
   const sumRows=[
     [H('Entomological Report — Aedes Breeding Risk Assessment')],
     [B('Period:'),range.label||'All Data'],[B('Data source:'),_riskModuleLabel()],[''],
-    [B('Generated:'),ts],[B('Surveys included:'),src.length],[B('Overall Risk:'),[rLvl(hi,5,10),rLvl(ci,5,10),rLvl(bi,5,50)].includes('HIGH RISK')?'HIGH RISK':[rLvl(hi,5,10),rLvl(ci,5,10),rLvl(bi,5,50)].includes('MODERATE')?'MODERATE':hi>0||ci>0||bi>0?'LOW RISK':'No data'],
+    [B('Generated:'),ts],[B('Surveys included:'),src.length],[B('Overall Risk:'),[rLvl(hi,_estT.HI.mod,_estT.HI.high),rLvl(ci,_estT.CI.mod,_estT.CI.high),rLvl(bi,_estT.BI.mod,_estT.BI.high)].includes('HIGH RISK')?'HIGH RISK':[rLvl(hi,_estT.HI.mod,_estT.HI.high),rLvl(ci,_estT.CI.mod,_estT.CI.high),rLvl(bi,_estT.BI.mod,_estT.BI.high)].includes('MODERATE')?'MODERATE':hi>0||ci>0||bi>0?'LOW RISK':'No data'],
     [''],
     [H('Index'),H('Value'),H('Risk Level'),H('Threshold: Low'),H('Threshold: Moderate'),H('Threshold: High')],
-    ['House Index (HI)',hi>0?parseFloat(hi.toFixed(2)):0,rLvl(hi,5,10),'< 1','1 – 10','> 10'],
-    ['Container Index (CI)',ci>0?parseFloat(ci.toFixed(2)):0,rLvl(ci,5,10),'< 1','1 – 10','> 10'],
-    ['Breteau Index (BI)',bi>0?parseFloat(bi.toFixed(2)):0,rLvl(bi,5,50),'< 1','1 – 50','> 50'],
+    ['House Index (HI)',hi>0?parseFloat(hi.toFixed(2)):0,rLvl(hi,_estT.HI.mod,_estT.HI.high),'< 1','1 – 10','> 10'],
+    ['Container Index (CI)',ci>0?parseFloat(ci.toFixed(2)):0,rLvl(ci,_estT.CI.mod,_estT.CI.high),'< 1','1 – 10','> 10'],
+    ['Breteau Index (BI)',bi>0?parseFloat(bi.toFixed(2)):0,rLvl(bi,_estT.BI.mod,_estT.BI.high),'< 1','1 – 50','> 50'],
     [''],
     [B('Note:'),'The indices are generated based on the larval surveillance and source reduction data of respective station.'],
     [B('BI Rule:'),'BI is calculated as (positive containers ÷ houses inspected) × 100. Shown as N/A when < 100 houses inspected.'],
@@ -3003,14 +3080,14 @@ function exportRiskExcel(){
   const distRows=[[H('District'),H('HI Value'),H('HI Risk'),H('CI Value'),H('CI Risk'),H('BI Value'),H('BI Risk')]];
   distEntries3.forEach(d=>{
     const dbi=d.bi;
-    distRows.push([d.name,d.hi>0?parseFloat(d.hi.toFixed(2)):0,rLvl(d.hi,5,10),d.ci>0?parseFloat(d.ci.toFixed(2)):0,rLvl(d.ci,5,10),dbi!=null?parseFloat(dbi.toFixed(2)):'N/A',dbi!=null?rLvl(dbi,5,50):'<100 houses']);
+    distRows.push([d.name,d.hi>0?parseFloat(d.hi.toFixed(2)):0,rLvl(d.hi,_estT.HI.mod,_estT.HI.high),d.ci>0?parseFloat(d.ci.toFixed(2)):0,rLvl(d.ci,_estT.CI.mod,_estT.CI.high),dbi!=null?parseFloat(dbi.toFixed(2)):'N/A',dbi!=null?rLvl(dbi,_estT.BI.mod,_estT.BI.high):'<100 houses']);
   });
   // Sheet 3: Location Breakdown
   const locRows=[[H('District'),H('Location / Area'),H('Region'),H('HI Value'),H('HI Risk'),H('CI Value'),H('CI Risk'),H('BI Value'),H('BI Risk')]];
   distEntries3.forEach(de=>{
     Object.entries(de.locs).sort((a,b)=>(b[1].housesEx>0?b[1].housePos/b[1].housesEx:0)-(a[1].housesEx>0?a[1].housePos/a[1].housesEx:0)).forEach(([ln,lv])=>{
       const lhi=lv.housesEx>0?(lv.housePos/lv.housesEx*100):0,lci=lv.totalCont>0?(lv.posCont/lv.totalCont*100):0,lbi=calcBIx(lv.housesEx,lv.posCont);
-      locRows.push([de.name,ln,lv.zone||'',lhi>0?parseFloat(lhi.toFixed(2)):0,rLvl(lhi,5,10),lci>0?parseFloat(lci.toFixed(2)):0,rLvl(lci,5,10),lbi!=null?parseFloat(lbi.toFixed(2)):'N/A',lbi!=null?rLvl(lbi,5,50):'<100 houses']);
+      locRows.push([de.name,ln,lv.zone||'',lhi>0?parseFloat(lhi.toFixed(2)):0,rLvl(lhi,_estT.HI.mod,_estT.HI.high),lci>0?parseFloat(lci.toFixed(2)):0,rLvl(lci,_estT.CI.mod,_estT.CI.high),lbi!=null?parseFloat(lbi.toFixed(2)):'N/A',lbi!=null?rLvl(lbi,_estT.BI.mod,_estT.BI.high):'<100 houses']);
     });
   });
   // Sheet 4: Zone Indices
@@ -3027,7 +3104,7 @@ function exportRiskExcel(){
   });
   const zoneRows3=[[H('District'),H('Region'),H('HI Value'),H('HI Risk'),H('CI Value'),H('CI Risk'),H('BI Value'),H('BI Risk')]];
   Object.values(byZone3).map(v=>({district:v.district,name:v.zone,hi:v.housesEx>0?(v.housePos/v.housesEx*100):0,ci:v.totalCont>0?(v.posCont/v.totalCont*100):0,bi:calcBIx(v.housesEx,v.posCont)})).filter(z=>z.hi>0||z.ci>0||z.bi!=null).sort(_riskGroupSort).forEach(z=>{
-    zoneRows3.push([z.district,z.name,z.hi>0?parseFloat(z.hi.toFixed(2)):0,rLvl(z.hi,5,10),z.ci>0?parseFloat(z.ci.toFixed(2)):0,rLvl(z.ci,5,10),z.bi!=null?parseFloat(z.bi.toFixed(2)):'N/A',z.bi!=null?rLvl(z.bi,5,50):'<100 houses']);
+    zoneRows3.push([z.district,z.name,z.hi>0?parseFloat(z.hi.toFixed(2)):0,rLvl(z.hi,_estT.HI.mod,_estT.HI.high),z.ci>0?parseFloat(z.ci.toFixed(2)):0,rLvl(z.ci,_estT.CI.mod,_estT.CI.high),z.bi!=null?parseFloat(z.bi.toFixed(2)):'N/A',z.bi!=null?rLvl(z.bi,_estT.BI.mod,_estT.BI.high):'<100 houses']);
   });
   // Sheet 5: Breeding Containers
   const contRows=[[H('District'),H('Container Type'),H('Positive Count'),H('Rank in District')]];
@@ -3142,7 +3219,7 @@ function updateStats(){
   document.getElementById('st-larval').innerHTML=allLarval.length+(allManualLarval.length?'<span class="kpi-badge blue">+'+allManualLarval.length+' manual</span>':'');
   document.getElementById('st-mosq').textContent=([...allAdult,...allManualAdult]).reduce((s,a)=>s+(a.totalMosq||0),0).toLocaleString();
   const hiVals=allLarval.map(l=>parseFloat(l.HI)).filter(v=>!isNaN(v));
-  document.getElementById('st-hi').textContent=hiVals.length?(hiVals.reduce((a,b)=>a+b,0)/hiVals.length).toFixed(1)+'%':'—';
+  document.getElementById('st-hi').textContent=(function(){const L=[...allLarval,...allManualLarval];const h=L.reduce((a,s)=>a+_hEx(s),0),p=L.reduce((a,s)=>a+_hPos(s),0);return h?(p/h*100).toFixed(1)+'%':'—';})();
   document.getElementById('st-loc').textContent=new Set([...allAdult,...allManualAdult,...allLarval,...allManualLarval].map(a=>a.location).filter(Boolean)).size;
   updateRiskCard(_riskPeriod);
   updateActivityCard();
@@ -3737,6 +3814,7 @@ function _toDMY(d){
 }
 function normDate(d){
   if(!d)return '';
+  {const _p=_parseSDate(d);if(_p&&!isNaN(_p))return _p.getFullYear()+'-'+String(_p.getMonth()+1).padStart(2,'0')+'-'+String(_p.getDate()).padStart(2,'0');}
   d=String(d).trim();
   // YYYY-M-D / YYYY-MM-DD → pad to YYYY-MM-DD
   let m=d.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
@@ -4409,7 +4487,7 @@ function renderAlerts(){
   const unsynced=(allAdult.filter(s=>!s.synced).length)+(allLarval.filter(s=>!s.synced).length);
   const hiVals=allLarval.map(l=>parseFloat(l.HI)).filter(v=>!isNaN(v));
   const avgHI=hiVals.length?hiVals.reduce((a,b)=>a+b,0)/hiVals.length:0;
-  if(avgHI>5)alerts.push({t:'warn',m:`Elevated House Index: avg ${avgHI.toFixed(1)}% — Aedes breeding risk HIGH.`});
+  {const _L=[...allLarval,...allManualLarval];const _h=_L.reduce((a,s)=>a+_hEx(s),0),_p=_L.reduce((a,s)=>a+_hPos(s),0);const _hi=_h?_p/_h*100:0;if(_hi>=_estT.HI.high)alerts.push({t:'warn',m:`House Index ${_hi.toFixed(1)}% over all data — at or above the high level (${_estT.HI.high}%).`});}
   if(noGps>0)alerts.push({t:'info',m:`${noGps} survey${noGps>1?'s':''} missing GPS coordinates.`});
   if(unsynced>0)alerts.push({t:'warn',m:`${unsynced} survey${unsynced>1?'s':''} pending sync to GitHub.`});
   if(!alerts.length&&(allAdult.length||allLarval.length))alerts.push({t:'ok',m:`All ${allAdult.length+allLarval.length} surveys loaded. No critical issues detected.`});
@@ -6018,5 +6096,8 @@ function showDashUpdateBanner(ver){
 })();
 
 </script>
+<script src="ui/dash-fixes.js?v=mxolvjfw"></script>
+<script src="ui/dash-preview.js?v=mxolvjfw"></script>
+<script src="ui/dash-v3.js?v=mxolvjfw"></script>
 </body>
 </html>

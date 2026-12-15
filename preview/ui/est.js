@@ -51,7 +51,7 @@
   /* ── risk level helpers (WHO/NVBDCP; thresholds overridable from Settings) ── */
   EST.thresholds = { HI:{mod:1,high:10}, CI:{mod:1,high:10}, BI:{mod:1,high:50}, PI:{mod:1,high:5}, PMHD:{mod:1,high:5} };
   EST.level = (idx, v) => { if (v == null || isNaN(v)) return 'na'; const t = EST.thresholds[idx] || EST.thresholds.HI; return v >= t.high ? 'high' : v >= t.mod ? 'moderate' : v > 0 ? 'low' : 'none'; };
-  EST.pill = (level, text) => { const cls = { high:'pl-err', moderate:'pl-warn', low:'pl-ok', none:'pl-grey', na:'pl-grey' }[level] || 'pl-grey'; const lab = text || { high:'High', moderate:'Moderate', low:'Low', none:'Nil', na:'N/A' }[level]; return `<span class="pl ${cls}">${esc(lab)}</span>`; };
+  EST.pill = (level, text) => { const cls = { high:'pl-err', moderate:'pl-mod', low:'pl-ok', none:'pl-grey', na:'pl-grey' }[level] || 'pl-grey'; const lab = text || { high:'High', moderate:'Moderate', low:'Low', none:'Nil', na:'N/A' }[level]; return `<span class="pl ${cls}">${esc(lab)}</span>`; };
   EST.fmt1 = v => (v == null || isNaN(v)) ? '—' : (+v).toFixed(1);
 
   /* ── sidebar (mobile open/close) ── */
