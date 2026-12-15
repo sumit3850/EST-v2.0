@@ -4,8 +4,8 @@
    the sync code. New tables: thresholds, resurveys, interventions (supabase-schema-v6-preview.sql). */
 (function(){
   const $ = s => document.querySelector(s), esc = v => (window.EST ? EST.esc(v) : String(v == null ? '' : v));
-  const GROUPS = { overview:'Overview', alerts:'Overview', maps:'Overview', analytics:'Overview', larval:'Surveillance', adult:'Surveillance', manual:'Surveillance', interventions:'Surveillance', reports:'Reports', users:'Admin', activity:'Admin', settings:'Admin', data:'Admin', backup:'Admin' };
-  const LABELS = { overview:'Dashboard', alerts:'Alerts', maps:'Maps', analytics:'Analytics', larval:'Larval surveys', adult:'Adult surveys', manual:'Manual entries', interventions:'Interventions', reports:'Reports', users:'Users & approvals', activity:'Field activity', settings:'Settings & thresholds', data:'Case & rainfall data', backup:'Backup & restore' };
+  const GROUPS = { overview:'Overview', alerts:'Overview', maps:'Overview', analytics:'Overview', larval:'Surveillance', adult:'Surveillance', manual:'Surveillance', interventions:'Surveillance', reports:'Reports', users:'Admin', activity:'Admin', settings:'Admin', data:'Admin', localities:'Admin', audit:'Admin', backup:'Admin' };
+  const LABELS = { overview:'Dashboard', alerts:'Alerts', maps:'Maps', analytics:'Analytics', larval:'Larval surveys', adult:'Adult surveys', manual:'Manual entries', interventions:'Interventions', reports:'Reports', users:'Users & approvals', activity:'Field activity', settings:'Settings & thresholds', data:'Case & rainfall data', localities:'Localities', audit:'Audit log', backup:'Backup & restore' };
   const DEFAULT_T = { HI:{mod:1,high:10}, CI:{mod:1,high:10}, BI:{mod:1,high:50}, PI:{mod:1,high:5}, PMHD:{mod:1,high:5}, LD:{mod:1,high:5} };
   let thresholds = JSON.parse(JSON.stringify(DEFAULT_T)), rsRule = { high:7, mod:14 }, alertDays = 30, tablesOk = true;
 
@@ -27,6 +27,8 @@
     if (name === 'alerts') estRenderAlerts();
     if (name === 'interventions') estRenderInterventions();
     if (name === 'settings') estRenderSettings();
+    if (name === 'localities') try{ estRenderLocalities(); }catch(e){}
+    if (name === 'audit') try{ estRenderAudit(); }catch(e){}
     if (name === 'reports' && sub){ const el = document.getElementById(sub === 'exports' ? 'rp-exports' : 'rp-monthly'); if (el) setTimeout(() => el.scrollIntoView({ behavior:'smooth', block:'start' }), 50); }
     if (window.EST) EST.side.close();
     window.scrollTo({ top:0 });

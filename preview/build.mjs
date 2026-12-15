@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(here, '..');
 const V = Date.now().toString(36); // cache-busting stamp: the live service worker caches non-HTML files cache-first
-const stamp = html => html.replace(/ui\/(est\.css|est\.js|dash-preview\.js|dash-v3\.js)"/g, 'ui/$1?v=' + V + '"').replace(/href="signin\.html/g, 'href="../signin.html');
+const stamp = html => html.replace(/ui\/(est\.css|est\.js|dash-fixes\.js|dash-preview\.js|dash-v3\.js)"/g, 'ui/$1?v=' + V + '"').replace(/href="signin\.html/g, 'href="../signin.html');
 
 function transform(name, src, steps){
   let s = src;
@@ -63,7 +63,7 @@ function buildDashboard(){
 ${nav('overview','Dashboard','dashboard',"switchSection('overview',this)")}${nav('alerts','Alerts','bell',"estGo('alerts',this)",'<span class="pl pl-err" id="nav-alert-count" style="display:none">0</span>')}${nav('maps','Risk map','map',"switchSection('maps',this)")}    <div class="eng">Surveillance</div>
 ${nav('larval','Larval surveys','larva',"switchSection('larval',this)")}${nav('adult','Adult surveys','mosquito',"switchSection('adult',this)")}${nav('manual','Manual entries','file',"switchSection('manual',this)")}${nav('interventions','Interventions','check',"estGo('interventions',this)")}    <div class="eng">Reports</div>
 ${nav('monthly','Monthly formats','calendar',"estGo('reports',this,'monthly')")}    <div class="eng">Admin</div>
-${nav('users','Users & approvals','users',"switchSection('users',this)",'<span class="pl pl-warn" id="signup-badge" style="display:none">0</span>')}${nav('activity','Field activity','activity',"switchSection('activity',this)")}${nav('data','Case & rainfall data','file',"estGo('data',this)")}${nav('settings','Settings & thresholds','settings',"estGo('settings',this)")}  </nav>
+${nav('users','Users & approvals','users',"switchSection('users',this)",'<span class="pl pl-warn" id="signup-badge" style="display:none">0</span>')}${nav('activity','Field activity','activity',"switchSection('activity',this)")}${nav('data','Case & rainfall data','file',"estGo('data',this)")}${nav('localities','Localities','pin',"estGo('localities',this)")}${nav('audit','Audit log','activity',"estGo('audit',this)")}${nav('settings','Settings & thresholds','settings',"estGo('settings',this)")}  </nav>
   <div class="eside-foot"><div class="eavatar" id="est-avatar">A</div><div style="min-width:0"><div id="est-user-name" style="font-size:13px;font-weight:600;color:var(--e-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Administrator</div><div id="conn-pill" style="font-size:12px;color:var(--e-mut)">Not connected</div></div></div>
 </div>
 <div class="escrim"></div>
@@ -150,6 +150,7 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
       </section>
       <div id="ex-out" style="margin-bottom:18px"></div>
       <div id="ov-analytics" style="margin-bottom:18px"></div>
+      <div id="ov-checks" style="margin-bottom:18px"></div>
       <div id="alert-section">`],
     ['analytics v3', '      <div class="an-tabs">\n        <button class="an-tab active" id="antab-seasonal" onclick="switchAnalyticsTab(\'seasonal\')">📈 Seasonal Trends</button>\n        <button class="an-tab" id="antab-risk" onclick="switchAnalyticsTab(\'risk\')">🦟 Aedes Risk Assessment</button>\n      </div>', `      <div id="an-head" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 14px">
         <div><h2 class="eh2" style="margin:0">Analytics</h2><div class="esub">Vector indices against WHO / NVBDCP action levels, with cases and rainfall where entered.</div></div>
@@ -181,8 +182,34 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
     ['manual larval location search', '<select class="pt-select" id="f-manlarval-loc" onchange="filterManual(\'larval\')"><option value="">🏘 All Locations</option></select>', '<input class="pt-search" id="f-manlarval-loc" list="f-manlarval-loc-list" placeholder="🏘 Location — type to search" oninput="filterManual(\'larval\')"><datalist id="f-manlarval-loc-list"></datalist>'],
     ['panels', '<div class="main-content">\n', '<div class="main-content">\n' + panels],
     ['no service worker', "  navigator.serviceWorker.register('./sw.js',{scope:'./'})", "  return; // preview: no service worker\n  navigator.serviceWorker.register('./sw.js',{scope:'./'})"],
-    ['preview script', '</script>\n</body>\n</html>', '</script>\n<script src="ui/dash-preview.js"></script>\n<script src="ui/dash-v3.js"></script>\n</body>\n</html>'],
+    // ── review fixes applied to the live code (dashboard only) ──
+    ['paged load 1', "let r=await fetch(SB_URL+'/rest/v1/'+t+'?select=data,username,survey_date,location,zone,district&order=created_at.desc',{headers:sbH()});", "let r=await _estPagedFetch(t,'select=data,username,survey_date,location,zone,district&order=created_at.desc');"],
+    ['paged load 2', "if(!r.ok)r=await fetch(SB_URL+'/rest/v1/'+t+'?select=data,username&order=created_at.desc',{headers:sbH()});", "if(!r.ok)r=await _estPagedFetch(t,'select=data,username&order=created_at.desc');"],
+    ['paged load 3', "const r2=await fetch(SB_URL+'/rest/v1/'+t+'?select=data,username&order=created_at.desc',{headers:sbH()});", "const r2=await _estPagedFetch(t,'select=data,username&order=created_at.desc');"],
+    ['record fix + locality alias', "const mapRow=r=>{const d=r.data||{};return {...d,", "const mapRow=r=>{const d=r.data||{};return _estFixRecord({...d,_locRaw:(d.location||r.location||''),"],
+    ['record fix close', "        district:(d.district||r.district||'')\n      };};", "        district:(d.district||r.district||'')\n      });};"],
+    ['locality alias apply', "        location:(d.location||r.location||''),\n        zone:(d.zone||r.zone||''),", "        location:_estNormLoc((d.location||r.location||''),(d.district||r.district||'')),\n        zone:(d.zone||r.zone||''),"],
+    ['pooled headline', "const avgIdx=(key)=>{const v=src.map(s=>parseFloat(s[key])).filter(x=>!isNaN(x)&&x>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;};", "const avgIdx=(key)=>{const hEx=src.reduce((a,s)=>a+_hEx(s),0),hPos=src.reduce((a,s)=>a+_hPos(s),0),tC=src.reduce((a,s)=>a+_tCont(s),0),tP=src.reduce((a,s)=>a+_tPos(s),0);return key==='HI'?(hEx?hPos/hEx*100:0):key==='CI'?(tC?tP/tC*100:0):(hEx>=100?tP/hEx*100:0);};", 3],
+    ['threshold mod 1', "const riskLvl=(v,mod,hiT)=>v>=hiT?'high':v>=1?'moderate':v>0?'low':'nodata';", "const riskLvl=(v,mod,hiT)=>v>=hiT?'high':v>=mod?'moderate':v>0?'low':'nodata';"],
+    ['threshold mod 2', "const rLvl=(v,mod,hiT)=>v==null?'N/A':v>=hiT?'HIGH RISK':v>=1?'MODERATE':v>0?'LOW RISK':'LOW';", "const rLvl=(v,mod,hiT)=>v==null?'N/A':v>=hiT?'HIGH RISK':v>=mod?'MODERATE':v>0?'LOW RISK':'NIL';"],
+    ['threshold mod 3', "const rClr=(v,mod,hiT)=>v==null?'#999':v>=hiT?'#c62828':v>=1?'#1565c0':v>0?'#1b5e20':'#999';", "const rClr=(v,mod,hiT)=>v==null?'#999':v>=hiT?'#c62828':v>=mod?'#1565c0':v>0?'#1b5e20':'#999';"],
+    ['threshold mod 4', "const rLvl=(v,mod,hiT)=>v==null?'N/A (< 100 houses)':v>=hiT?'HIGH RISK':v>=1?'MODERATE':v>0?'LOW RISK':'Low';", "const rLvl=(v,mod,hiT)=>v==null?'N/A (< 100 houses)':v>=hiT?'HIGH RISK':v>=mod?'MODERATE':v>0?'LOW RISK':'Nil';"],
+    ['legend high', 'High Risk (HI/CI &gt;10 · BI &gt;50)', 'High Risk (HI/CI ≥${_estT.HI.high} · BI ≥${_estT.BI.high})'],
+    ['legend mod', 'Moderate</span> (HI/CI 1–10 · BI 1–50)', 'Moderate</span> (HI/CI ${_estT.HI.mod}–${_estT.HI.high} · BI ${_estT.BI.mod}–${_estT.BI.high})'],
+    ['legend low', 'Low Risk (HI/CI &lt;1 · BI &lt;1)', 'Low Risk (HI/CI &lt;${_estT.HI.mod} · BI &lt;${_estT.BI.mod})'],
+    ['pdf no silent fallback', "  if(!src.length)src=allL;\n  if(!src.length){alert('No risk data to export.');return;}", "  if(!src.length){alert('No larval surveys in the selected period — change the period before exporting.');return;}"],
+    ['custom from local', "const fromD=fv?new Date(fv):null;", "const fromD=fv?new Date(fv+'T00:00:00'):null;"],
+    ['undated off by default', 'id="risk-inc-undated" checked', 'id="risk-inc-undated"'],
+    ['normDate via parser', "function normDate(d){\n  if(!d)return '';", "function normDate(d){\n  if(!d)return '';\n  {const _p=_parseSDate(d);if(_p&&!isNaN(_p))return _p.getFullYear()+'-'+String(_p.getMonth()+1).padStart(2,'0')+'-'+String(_p.getDate()).padStart(2,'0');}"],
+    ['overview HI pooled', "document.getElementById('st-hi').textContent=hiVals.length?(hiVals.reduce((a,b)=>a+b,0)/hiVals.length).toFixed(1)+'%':'—';", "document.getElementById('st-hi').textContent=(function(){const L=[...allLarval,...allManualLarval];const h=L.reduce((a,s)=>a+_hEx(s),0),p=L.reduce((a,s)=>a+_hPos(s),0);return h?(p/h*100).toFixed(1)+'%':'—';})();"],
+    ['overview HI label', 'Aedes HI% across surveys', 'positive houses ÷ houses, all data'],
+    ['overview HI title', '<div class="kpi-label">Avg House Index</div>', '<div class="kpi-label">House Index (all data)</div>'],
+    ['alert pooled', "if(avgHI>5)alerts.push({t:'warn',m:`Elevated House Index: avg ${avgHI.toFixed(1)}% — Aedes breeding risk HIGH.`});", "{const _L=[...allLarval,...allManualLarval];const _h=_L.reduce((a,s)=>a+_hEx(s),0),_p=_L.reduce((a,s)=>a+_hPos(s),0);const _hi=_h?_p/_h*100:0;if(_hi>=_estT.HI.high)alerts.push({t:'warn',m:`House Index ${_hi.toFixed(1)}% over all data — at or above the high level (${_estT.HI.high}%).`});}"],
+    ['preview script', '</script>\n</body>\n</html>', '</script>\n<script src="ui/dash-fixes.js"></script>\n<script src="ui/dash-preview.js"></script>\n<script src="ui/dash-v3.js"></script>\n</body>\n</html>'],
   ]);
+  // every risk classification reads the settings thresholds instead of the hard-coded 5/10/50
+  let nThr = 0; out = out.replace(/\b(rLvl|rClr|riskLvl)\((\w[\w.]*),5,(10|50)\)/g, (m, f, v, hi) => { nThr++; const k = hi === '50' ? 'BI' : /ci/i.test(v.split('.').pop()) ? 'CI' : 'HI'; return `${f}(${v},_estT.${k}.mod,_estT.${k}.high)`; });
+  if (nThr < 20) throw new Error('dashboard: expected many threshold call sites, patched ' + nThr);
   writeFileSync(join(here, 'dashboard.html'), stamp(out));
   console.log('preview/dashboard.html built:', (out.length/1024).toFixed(0), 'KB');
 }

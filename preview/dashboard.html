@@ -772,7 +772,7 @@ tr:hover td{background:var(--teal-lt);}
   .breadcrumb{font-size:13px;}
 }
 </style>
-<link rel="stylesheet" href="ui/est.css?v=mxodxqo6">
+<link rel="stylesheet" href="ui/est.css?v=mxok7286">
 <style>
   /* preview-only adjustments to the live page's shell classes */
   .topbar.etop{height:auto!important;box-shadow:none!important;padding:0 30px!important;}
@@ -809,7 +809,7 @@ tr:hover td{background:var(--teal-lt);}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin=""></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js" crossorigin=""></script>
-<script src="ui/est.js?v=mxodxqo6" defer></script>
+<script src="ui/est.js?v=mxok7286" defer></script>
 </head>
 <body>
 
@@ -916,6 +916,8 @@ tr:hover td{background:var(--teal-lt);}
     <button class="nav-item eni" id="nav-users" onclick="switchSection('users',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span style="flex:1">Users & approvals</span><span class="pl pl-warn" id="signup-badge" style="display:none">0</span></button>
     <button class="nav-item eni" id="nav-activity" onclick="switchSection('activity',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span style="flex:1">Field activity</span></button>
     <button class="nav-item eni" id="nav-data" onclick="estGo('data',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg><span style="flex:1">Case & rainfall data</span></button>
+    <button class="nav-item eni" id="nav-localities" onclick="estGo('localities',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-7.5 7-13a7 7 0 1 0-14 0c0 5.5 7 13 7 13z"/><circle cx="12" cy="9" r="2.5"/></svg><span style="flex:1">Localities</span></button>
+    <button class="nav-item eni" id="nav-audit" onclick="estGo('audit',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span style="flex:1">Audit log</span></button>
     <button class="nav-item eni" id="nav-settings" onclick="estGo('settings',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 0 1-4 0 1.6 1.6 0 0 0-2.6-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 13.6H3a2 2 0 0 1 0-4 1.6 1.6 0 0 0 1.5-2.6l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 10 3.1V3a2 2 0 0 1 4 0 1.6 1.6 0 0 0 2.6 1.5l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.6 1.6 0 0 0 21 10h0a2 2 0 0 1 0 4z"/></svg><span style="flex:1">Settings & thresholds</span></button>
   </nav>
   <div class="eside-foot"><div class="eavatar" id="est-avatar">A</div><div style="min-width:0"><div id="est-user-name" style="font-size:13px;font-weight:600;color:var(--e-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Administrator</div><div id="conn-pill" style="font-size:12px;color:var(--e-mut)">Not connected</div></div></div>
@@ -1098,6 +1100,25 @@ tr:hover td{background:var(--teal-lt);}
       </div>
 
 
+      <!-- ═══ Localities (preview) ═══ -->
+      <div class="panel" id="panel-localities">
+        <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0">Localities</h1><div class="esub">Every place name as typed in the field, grouped by district. Where one place has several spellings, merge them into one name; the dashboard then groups all of its surveys together (the records themselves are not changed).</div></div><input class="ein" id="loc-q" placeholder="search…" oninput="estRenderLocalities()" style="width:220px"></div>
+          <div id="loc-summary" class="esub"></div>
+          <section class="ecard"><div class="etbl-wrap"><table class="etbl" id="loc-table"><thead><tr><th>District</th><th>Locality (as grouped)</th><th class="num">Surveys</th><th>Merge into</th></tr></thead><tbody></tbody></table></div></section>
+          <datalist id="loc-canon-list"></datalist>
+        </div>
+      </div>
+
+      <!-- ═══ Audit log (preview) ═══ -->
+      <div class="panel" id="panel-audit">
+        <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
+          <div><h1 class="eh1" style="margin:0">Audit log</h1><div class="esub">Every edit and deletion made from this dashboard, with who did it, when, and the values before and after. A deleted survey's full record is kept here.</div></div>
+          <div id="audit-notice"></div>
+          <section class="ecard"><div class="etbl-wrap"><table class="etbl" id="audit-table"><thead><tr><th>When</th><th>By</th><th>Action</th><th>Record</th><th>Changes</th></tr></thead><tbody></tbody></table></div></section>
+        </div>
+      </div>
+
     <!-- Overview Panel -->
     <div class="panel active" id="panel-overview">
       <div class="overview-hdr">
@@ -1145,9 +1166,9 @@ tr:hover td{background:var(--teal-lt);}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
           </div>
           <div class="kpi-body">
-            <div class="kpi-label">Avg House Index</div>
+            <div class="kpi-label">House Index (all data)</div>
             <div class="kpi-value red" id="st-hi">—</div>
-            <div class="kpi-sub">Aedes HI% across surveys</div>
+            <div class="kpi-sub">positive houses ÷ houses, all data</div>
           </div>
         </div>
         <div class="kpi-card teal-acc">
@@ -1195,6 +1216,7 @@ tr:hover td{background:var(--teal-lt);}
       </section>
       <div id="ex-out" style="margin-bottom:18px"></div>
       <div id="ov-analytics" style="margin-bottom:18px"></div>
+      <div id="ov-checks" style="margin-bottom:18px"></div>
       <div id="alert-section">
         <div class="alert-hdr">
           <h3>Intelligence Alerts</h3>
@@ -1476,7 +1498,7 @@ tr:hover td{background:var(--teal-lt);}
             <span style="font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);">Data source</span>
             <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="risk-src-larval" checked onchange="updateRiskCard(_riskPeriod)"> Larval Surveillance <span style="font-weight:400;color:var(--muted);">(Ento. team)</span></label>
             <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="risk-src-manual" checked onchange="updateRiskCard(_riskPeriod)"> Manual Entries <span style="font-weight:400;color:var(--muted);">(Stations)</span></label>
-            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;" title="Entries whose survey date cannot be read have no place in any period. Ticked: they are counted in every period. Unticked: they are left out whenever a period is selected."><input type="checkbox" id="risk-inc-undated" checked onchange="updateRiskCard(_riskPeriod)"> Include undated entries</label>
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;" title="Entries whose survey date cannot be read have no place in any period. Ticked: they are counted in every period. Unticked: they are left out whenever a period is selected."><input type="checkbox" id="risk-inc-undated" onchange="updateRiskCard(_riskPeriod)"> Include undated entries</label>
           </div>
         </div>
         <div id="risk-period-label" style="padding:5px 16px;font-size:11px;color:var(--teal);font-weight:600;background:var(--sf2);border-bottom:1px solid var(--bdr);"></div>
@@ -2037,24 +2059,24 @@ async function loadAll(){
       window._sbDiag=[];
       const q=async t=>{
         try{
-          let r=await fetch(SB_URL+'/rest/v1/'+t+'?select=data,username,survey_date,location,zone,district&order=created_at.desc',{headers:sbH()});
-          if(!r.ok)r=await fetch(SB_URL+'/rest/v1/'+t+'?select=data,username&order=created_at.desc',{headers:sbH()});
+          let r=await _estPagedFetch(t,'select=data,username,survey_date,location,zone,district&order=created_at.desc');
+          if(!r.ok)r=await _estPagedFetch(t,'select=data,username&order=created_at.desc');
           let body=[];if(r.ok){body=await r.json();}else{try{window._sbDiag.push(t+': HTTP '+r.status+' '+(await r.text()).slice(0,80));}catch(e3){window._sbDiag.push(t+': HTTP '+r.status);}}
           return body;
         }catch(e){
           window._sbDiag.push(t+': '+(e.message||'network error'));
-          try{const r2=await fetch(SB_URL+'/rest/v1/'+t+'?select=data,username&order=created_at.desc',{headers:sbH()});return r2.ok?await r2.json():[];}catch(e2){return [];}
+          try{const r2=await _estPagedFetch(t,'select=data,username&order=created_at.desc');return r2.ok?await r2.json():[];}catch(e2){return [];}
         }
       };
       const [ra,rl,rma,rml]=await Promise.all([q('adult_surveys'),q('larval_surveys'),q('manual_adult_surveys'),q('manual_larval_surveys')]);
-      const mapRow=r=>{const d=r.data||{};return {...d,
+      const mapRow=r=>{const d=r.data||{};return _estFixRecord({...d,_locRaw:(d.location||r.location||''),
         savedBy:(d.savedBy||r.username||''),
         _sbUsername:r.username,
         date:(d.date||r.survey_date||''),
-        location:(d.location||r.location||''),
+        location:_estNormLoc((d.location||r.location||''),(d.district||r.district||'')),
         zone:(d.zone||r.zone||''),
         district:(d.district||r.district||'')
-      };};
+      });};
       sbA=ra.map(mapRow);sbL=rl.map(mapRow);sbMA=rma.map(mapRow);sbML=rml.map(mapRow);
     }catch(e){}
 
@@ -2536,7 +2558,7 @@ function _riskDateRange(period){
   if(period==='custom'){
     const fv=document.getElementById('risk-from')?.value;
     const tv=document.getElementById('risk-to')?.value;
-    const fromD=fv?new Date(fv):null;
+    const fromD=fv?new Date(fv+'T00:00:00'):null;
     const toD=tv?new Date(tv+'T23:59:59'):now;
     return{from:fromD,to:toD,label:'Custom: '+(fromD?_fmtD(fromD):'All')+' – '+_fmtD(toD)};
   }
@@ -2632,10 +2654,10 @@ function updateRiskCard(period){
     box.innerHTML=h;
   })();
   // Thresholds: HI Low <1 · Moderate 1–10 · High >10; CI Low <1 · Moderate 1–10 · High >10; BI Low <1 · Moderate 1–50 · High >50
-  const riskLvl=(v,mod,hiT)=>v>=hiT?'high':v>=1?'moderate':v>0?'low':'nodata';
-  const avgIdx=(key)=>{const v=src.map(s=>parseFloat(s[key])).filter(x=>!isNaN(x)&&x>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;};
+  const riskLvl=(v,mod,hiT)=>v>=hiT?'high':v>=mod?'moderate':v>0?'low':'nodata';
+  const avgIdx=(key)=>{const hEx=src.reduce((a,s)=>a+_hEx(s),0),hPos=src.reduce((a,s)=>a+_hPos(s),0),tC=src.reduce((a,s)=>a+_tCont(s),0),tP=src.reduce((a,s)=>a+_tPos(s),0);return key==='HI'?(hEx?hPos/hEx*100:0):key==='CI'?(tC?tP/tC*100:0):(hEx>=100?tP/hEx*100:0);};
   const hi=avgIdx('HI'),ci=avgIdx('CI'),bi=avgIdx('BI');
-  const hiR=riskLvl(hi,5,10),ciR=riskLvl(ci,5,10),biR=riskLvl(bi,5,50);
+  const hiR=riskLvl(hi,_estT.HI.mod,_estT.HI.high),ciR=riskLvl(ci,_estT.CI.mod,_estT.CI.high),biR=riskLvl(bi,_estT.BI.mod,_estT.BI.high);
   const overall=[hiR,ciR,biR].includes('high')?'high':[hiR,ciR,biR].includes('moderate')?'moderate':(hi>0||ci>0||bi>0)?'low':'nodata';
   const lblMap={high:'HIGH RISK',moderate:'MODERATE',low:'LOW RISK',nodata:'No Data'};
   const badge=document.getElementById('risk-overall-badge');
@@ -2705,7 +2727,7 @@ function updateRiskCard(period){
         <div class="rdc-leg" style="margin-left:auto;color:var(--muted);">HI &amp; CI: High &gt;10% · BI: High &gt;50</div>
       </div>
       ${sorted.map(d=>{
-        const hiR=riskLvl(d.hi,5,10),ciR=riskLvl(d.ci,5,10),biR=d.bi!=null?riskLvl(d.bi,5,50):'nodata';
+        const hiR=riskLvl(d.hi,_estT.HI.mod,_estT.HI.high),ciR=riskLvl(d.ci,_estT.CI.mod,_estT.CI.high),biR=d.bi!=null?riskLvl(d.bi,_estT.BI.mod,_estT.BI.high):'nodata';
         const hiW=d.hi>0?Math.min(100,d.hi/maxHI*100).toFixed(1):0;
         const ciW=d.ci>0?Math.min(100,d.ci/maxCI*100).toFixed(1):0;
         const biW=d.bi!=null?Math.min(100,d.bi/maxBI*100).toFixed(1):0;
@@ -2762,7 +2784,7 @@ function updateRiskCard(period){
     const rTxt2=r=>r==='high'?'#ef5350':r==='moderate'?'#2196f3':r==='low'?'var(--teal)':'var(--muted)';
     const tick2=pct=>`<div class="rdc-tick" style="left:${pct}%"></div>`;
     zSec.innerHTML='<div class="risk-zone-hdr">Region-wise Indices</div>'+zoneEntries.map(z=>{
-      const zhR=riskLvl(z.hi,5,10),zcR=riskLvl(z.ci,5,10),zbR=z.bi!=null?riskLvl(z.bi,5,50):'nodata';
+      const zhR=riskLvl(z.hi,_estT.HI.mod,_estT.HI.high),zcR=riskLvl(z.ci,_estT.CI.mod,_estT.CI.high),zbR=z.bi!=null?riskLvl(z.bi,_estT.BI.mod,_estT.BI.high):'nodata';
       const zhW=z.hi>0?Math.min(100,z.hi/maxZHI*100).toFixed(1):0;
       const zcW=z.ci>0?Math.min(100,z.ci/maxZCI*100).toFixed(1):0;
       const zbW=z.bi!=null?Math.min(100,z.bi/maxZBI*100).toFixed(1):0;
@@ -2789,10 +2811,10 @@ function updateRiskCard(period){
     else{
       locSec.innerHTML='<div style="padding:10px 16px 4px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);">Location-level Indices by District</div>'+
       [...distEntries].sort((a,b)=>b.hi-a.hi).filter(e=>Object.keys(e.locs).length>0).map(de=>{
-        const dr=riskLvl(de.hi,5,10);
+        const dr=riskLvl(de.hi,_estT.HI.mod,_estT.HI.high);
         const locRows=Object.entries(de.locs).sort((a,b)=>calcHI(b[1].housePos,b[1].housesEx)-calcHI(a[1].housePos,a[1].housesEx)).map(([lname,lv])=>{
           const lhi=calcHI(lv.housePos,lv.housesEx),lci=calcCI(lv.posCont,lv.totalCont),lbi=calcBI(lv.housesEx,lv.posCont);
-          const lr=riskLvl(lhi,5,10),lcr=riskLvl(lci,5,10),lbr=lbi!=null?riskLvl(lbi,5,50):'nodata';
+          const lr=riskLvl(lhi,_estT.HI.mod,_estT.HI.high),lcr=riskLvl(lci,_estT.CI.mod,_estT.CI.high),lbr=lbi!=null?riskLvl(lbi,_estT.BI.mod,_estT.BI.high):'nodata';
           const biDisp=lbi!=null?lbi.toFixed(1):'N/A';
           const topZone=Object.entries(lv.zones||{}).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
           const zoneTag=topZone?`<span style="font-size:9px;font-weight:700;color:var(--teal);letter-spacing:.04em;opacity:.85;">(${topZone.toUpperCase()})</span>`:'';
@@ -2838,11 +2860,11 @@ function exportRiskPDF(){
   }
   if(!src.length)src=allL;
   const avgArr=(arr)=>arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:0;
-  const avgIdx=(key)=>{const v=src.map(s=>parseFloat(s[key])).filter(x=>!isNaN(x)&&x>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;};
+  const avgIdx=(key)=>{const hEx=src.reduce((a,s)=>a+_hEx(s),0),hPos=src.reduce((a,s)=>a+_hPos(s),0),tC=src.reduce((a,s)=>a+_tCont(s),0),tP=src.reduce((a,s)=>a+_tPos(s),0);return key==='HI'?(hEx?hPos/hEx*100:0):key==='CI'?(tC?tP/tC*100:0):(hEx>=100?tP/hEx*100:0);};
   const hi=avgIdx('HI'),ci=avgIdx('CI'),bi=avgIdx('BI');
   // Thresholds: HI/CI moderate=5-10, BI moderate=5-50
-  const rLvl=(v,mod,hiT)=>v==null?'N/A':v>=hiT?'HIGH RISK':v>=1?'MODERATE':v>0?'LOW RISK':'LOW';
-  const rClr=(v,mod,hiT)=>v==null?'#999':v>=hiT?'#c62828':v>=1?'#1565c0':v>0?'#1b5e20':'#999';
+  const rLvl=(v,mod,hiT)=>v==null?'N/A':v>=hiT?'HIGH RISK':v>=mod?'MODERATE':v>0?'LOW RISK':'NIL';
+  const rClr=(v,mod,hiT)=>v==null?'#999':v>=hiT?'#c62828':v>=mod?'#1565c0':v>0?'#1b5e20':'#999';
   const calcBI2=(hEx,pCont)=>hEx>=100?(pCont/hEx*100):null;
   const byDist2={};const byDistCont2={};
   src.forEach(s=>{
@@ -2868,19 +2890,19 @@ function exportRiskPDF(){
     const dbi=calcBI2(v.housesEx,v.posCont);
     return{name,hi:dhi,ci:dci,bi:dbi,housesEx:v.housesEx,locs:v.locs};
   }).sort((a,b)=>b.hi-a.hi);
-  const overallR=[rLvl(hi,5,10),rLvl(ci,5,10),rLvl(bi,5,50)].includes('HIGH RISK')?'HIGH RISK':[rLvl(hi,5,10),rLvl(ci,5,10),rLvl(bi,5,50)].includes('MODERATE')?'MODERATE':hi>0||ci>0||bi>0?'LOW RISK':'No Data';
+  const overallR=[rLvl(hi,_estT.HI.mod,_estT.HI.high),rLvl(ci,_estT.CI.mod,_estT.CI.high),rLvl(bi,_estT.BI.mod,_estT.BI.high)].includes('HIGH RISK')?'HIGH RISK':[rLvl(hi,_estT.HI.mod,_estT.HI.high),rLvl(ci,_estT.CI.mod,_estT.CI.high),rLvl(bi,_estT.BI.mod,_estT.BI.high)].includes('MODERATE')?'MODERATE':hi>0||ci>0||bi>0?'LOW RISK':'No Data';
   const overallC=overallR==='HIGH RISK'?'#c62828':overallR==='MODERATE'?'#1565c0':hi>0||ci>0||bi>0?'#1b5e20':'#888';
   const todayFmt=new Date().getDate()+' '+_MN[new Date().getMonth()]+' '+new Date().getFullYear();
   const distTblRows=distEntries2.map(d=>{
     const dbi=d.bi;
-    return`<tr><td>${d.name}</td><td style="color:${rClr(d.hi,5,10)};font-weight:700;">${d.hi>0?d.hi.toFixed(1):'—'}</td><td style="background:${d.hi>0&&d.hi>=1&&d.hi<=10?'rgba(21,101,192,.12)':'transparent'};color:${rClr(d.hi,5,10)};font-size:10px;font-weight:600;">${d.hi>0?rLvl(d.hi,5,10):'—'}</td><td style="color:${rClr(d.ci,5,10)};font-weight:700;">${d.ci>0?d.ci.toFixed(1):'—'}</td><td style="background:${d.ci>0&&d.ci>=1&&d.ci<=10?'rgba(21,101,192,.12)':'transparent'};color:${rClr(d.ci,5,10)};font-size:10px;font-weight:600;">${d.ci>0?rLvl(d.ci,5,10):'—'}</td><td style="color:${rClr(dbi,5,50)};font-weight:700;">${dbi!=null?dbi.toFixed(1):'N/A'}</td><td style="background:${dbi!=null&&dbi>=1&&dbi<=50?'rgba(21,101,192,.12)':'transparent'};color:${rClr(dbi,5,50)};font-size:10px;font-weight:600;">${dbi!=null?rLvl(dbi,5,50):'<100 houses'}</td></tr>`;
+    return`<tr><td>${d.name}</td><td style="color:${rClr(d.hi,_estT.HI.mod,_estT.HI.high)};font-weight:700;">${d.hi>0?d.hi.toFixed(1):'—'}</td><td style="background:${d.hi>0&&d.hi>=1&&d.hi<=10?'rgba(21,101,192,.12)':'transparent'};color:${rClr(d.hi,_estT.HI.mod,_estT.HI.high)};font-size:10px;font-weight:600;">${d.hi>0?rLvl(d.hi,_estT.HI.mod,_estT.HI.high):'—'}</td><td style="color:${rClr(d.ci,_estT.CI.mod,_estT.CI.high)};font-weight:700;">${d.ci>0?d.ci.toFixed(1):'—'}</td><td style="background:${d.ci>0&&d.ci>=1&&d.ci<=10?'rgba(21,101,192,.12)':'transparent'};color:${rClr(d.ci,_estT.CI.mod,_estT.CI.high)};font-size:10px;font-weight:600;">${d.ci>0?rLvl(d.ci,_estT.CI.mod,_estT.CI.high):'—'}</td><td style="color:${rClr(dbi,_estT.BI.mod,_estT.BI.high)};font-weight:700;">${dbi!=null?dbi.toFixed(1):'N/A'}</td><td style="background:${dbi!=null&&dbi>=1&&dbi<=50?'rgba(21,101,192,.12)':'transparent'};color:${rClr(dbi,_estT.BI.mod,_estT.BI.high)};font-size:10px;font-weight:600;">${dbi!=null?rLvl(dbi,_estT.BI.mod,_estT.BI.high):'<100 houses'}</td></tr>`;
   }).join('');
   const locSections2=distEntries2.filter(d=>Object.keys(d.locs).length>0).map(d=>{
     const rows=Object.entries(d.locs).sort((a,b)=>(b[1].housesEx>0?b[1].housePos/b[1].housesEx:0)-(a[1].housesEx>0?a[1].housePos/a[1].housesEx:0)).map(([ln,lv])=>{
       const lhi=lv.housesEx>0?(lv.housePos/lv.housesEx*100):0,lci=lv.totalCont>0?(lv.posCont/lv.totalCont*100):0,lbi=calcBI2(lv.housesEx,lv.posCont);
       const topZ2=Object.entries(lv.zones||{}).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
       const zTag2=topZ2?` <span style="font-size:7.5px;font-weight:700;color:#1a7a4a;letter-spacing:.03em;">(${topZ2.toUpperCase()})</span>`:'';
-      return`<tr><td>${ln}${zTag2}</td><td style="color:${rClr(lhi,5,10)};font-weight:700;">${lhi>0?lhi.toFixed(1):'—'}</td><td style="color:${rClr(lci,5,10)};font-weight:700;">${lci>0?lci.toFixed(1):'—'}</td><td style="color:${rClr(lbi,5,50)};font-weight:700;">${lbi!=null?lbi.toFixed(1):'N/A'}</td></tr>`;
+      return`<tr><td>${ln}${zTag2}</td><td style="color:${rClr(lhi,_estT.HI.mod,_estT.HI.high)};font-weight:700;">${lhi>0?lhi.toFixed(1):'—'}</td><td style="color:${rClr(lci,_estT.CI.mod,_estT.CI.high)};font-weight:700;">${lci>0?lci.toFixed(1):'—'}</td><td style="color:${rClr(lbi,_estT.BI.mod,_estT.BI.high)};font-weight:700;">${lbi!=null?lbi.toFixed(1):'N/A'}</td></tr>`;
     }).join('');
     return`<h3>${d.name} — Location Breakdown</h3><table><thead><tr><th>Location / Area</th><th>HI</th><th>CI</th><th>BI †</th></tr></thead><tbody>${rows}</tbody></table>`;
   }).join('');
@@ -2897,7 +2919,7 @@ function exportRiskPDF(){
   });
   const zoneEntries2=Object.values(byZone2).map(v=>({district:v.district,name:v.zone,hi:v.housesEx>0?(v.housePos/v.housesEx*100):0,ci:v.totalCont>0?(v.posCont/v.totalCont*100):0,bi:calcBI2(v.housesEx,v.posCont)})).filter(z=>z.hi>0||z.ci>0||z.bi!=null).sort(_riskGroupSort);
   const zoneTblRows2=zoneEntries2.map(z=>{
-    return`<tr><td>${z.district}</td><td>${z.name}</td><td style="color:${rClr(z.hi,5,10)};font-weight:700;">${z.hi>0?z.hi.toFixed(1):'—'}</td><td style="color:${rClr(z.hi,5,10)};font-size:10px;font-weight:600;">${z.hi>0?rLvl(z.hi,5,10):'—'}</td><td style="color:${rClr(z.ci,5,10)};font-weight:700;">${z.ci>0?z.ci.toFixed(1):'—'}</td><td style="color:${rClr(z.ci,5,10)};font-size:10px;font-weight:600;">${z.ci>0?rLvl(z.ci,5,10):'—'}</td><td style="color:${rClr(z.bi,5,50)};font-weight:700;">${z.bi!=null?z.bi.toFixed(1):'N/A'}</td><td style="color:${rClr(z.bi,5,50)};font-size:10px;font-weight:600;">${z.bi!=null?rLvl(z.bi,5,50):'<100 houses'}</td></tr>`;
+    return`<tr><td>${z.district}</td><td>${z.name}</td><td style="color:${rClr(z.hi,_estT.HI.mod,_estT.HI.high)};font-weight:700;">${z.hi>0?z.hi.toFixed(1):'—'}</td><td style="color:${rClr(z.hi,_estT.HI.mod,_estT.HI.high)};font-size:10px;font-weight:600;">${z.hi>0?rLvl(z.hi,_estT.HI.mod,_estT.HI.high):'—'}</td><td style="color:${rClr(z.ci,_estT.CI.mod,_estT.CI.high)};font-weight:700;">${z.ci>0?z.ci.toFixed(1):'—'}</td><td style="color:${rClr(z.ci,_estT.CI.mod,_estT.CI.high)};font-size:10px;font-weight:600;">${z.ci>0?rLvl(z.ci,_estT.CI.mod,_estT.CI.high):'—'}</td><td style="color:${rClr(z.bi,_estT.BI.mod,_estT.BI.high)};font-weight:700;">${z.bi!=null?z.bi.toFixed(1):'N/A'}</td><td style="color:${rClr(z.bi,_estT.BI.mod,_estT.BI.high)};font-size:10px;font-weight:600;">${z.bi!=null?rLvl(z.bi,_estT.BI.mod,_estT.BI.high):'<100 houses'}</td></tr>`;
   }).join('');
   const contSections2=Object.entries(byDistCont2).filter(([,cc])=>Object.keys(cc).length>0).map(([dk,cc])=>{
     const sorted=Object.entries(cc).sort((a,b)=>b[1]-a[1]).slice(0,8);const mx=sorted[0][1];
@@ -2964,7 +2986,7 @@ function exportRiskPDF(){
   const _zoneItems=k=>zoneEntries2.map(z=>({label:z.name,district:z.district,value:k==='bi'?z.bi:z[k]}));
   const zoneMax=zoneEntries2.length?_figMax(zoneEntries2,10):10;
   const zoneChartHtml=zoneEntries2.length?`<div class="rstack">${svgHPanel('House Index (HI %)',_zoneItems('hi'),10,zoneMax)}${svgHPanel('Container Index (CI %)',_zoneItems('ci'),10,zoneMax)}${svgHPanel('Breteau Index (BI)',_zoneItems('bi'),50,zoneMax)}</div>`:'';
-  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Entomological Report — Aedes Risk Assessment</title><style>*{box-sizing:border-box;}body{font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;margin:0;padding:0;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}.page{max-width:820px;margin:0 auto;padding:32px 36px;}.super-heading{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#1a7a4a;margin-bottom:4px;}h1{font-size:22px;margin:0 0 16px;color:#00352a;font-weight:800;border-bottom:3px solid #1a7a4a;padding-bottom:8px;}h2{font-size:13px;font-weight:700;color:#00352a;margin:22px 0 8px;padding-bottom:5px;border-bottom:2px solid #cce8e3;}h3{font-size:11px;font-weight:700;color:#333;margin:16px 0 5px;padding-bottom:4px;border-bottom:1px solid #ddd;}.period{font-size:18px;font-weight:700;color:#1a7a4a;margin-bottom:6px;letter-spacing:.01em;}.cov{font-size:9.5px;color:#555;margin:0 0 10px;line-height:1.6;}.badge{display:inline-block;padding:5px 18px;border-radius:20px;font-size:12px;font-weight:700;margin-bottom:16px;background:${overallC}18;color:${overallC};border:2px solid ${overallC}55;}.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px;}.kpi-box{border:1.5px solid #ddd;border-radius:8px;padding:14px 10px;text-align:center;background:#fafafa;}.kpi-name{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#777;margin-bottom:7px;}.kpi-val{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1;}.kpi-risk{font-size:9px;font-weight:700;margin-top:5px;text-transform:uppercase;letter-spacing:.06em;}table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:8px;}th{padding:6px 8px;background:#e8f5f0;font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#445;text-align:left;border-bottom:2px solid #b2dfdb;}td{padding:5px 8px;border-bottom:1px solid #eee;}.legend{display:flex;gap:16px;margin-bottom:4px;flex-wrap:wrap;}.leg-item{display:flex;align-items:center;gap:5px;font-size:9.5px;color:#444;}.leg-dot{width:11px;height:11px;border-radius:3px;flex-shrink:0;}.note-box{margin-top:6px;padding:10px 14px;background:#fff8e1;border-left:3px solid #f9a825;font-size:13px;color:#555;font-style:italic;line-height:1.7;}.ref{margin-top:18px;padding:10px 14px;background:#e8f5f0;border-left:3px solid #1a7a4a;font-size:10px;color:#444;line-height:1.9;}.footer{margin-top:24px;padding-top:10px;border-top:1.5px solid #ccc;font-size:9.5px;color:#666;display:flex;justify-content:space-between;align-items:center;}.gc{margin:2px 0 6px;}.gc-item{margin-bottom:11px;page-break-inside:avoid;}.gc-name{font-size:10px;font-weight:700;color:#00352a;margin-bottom:4px;}.gc-bar{display:flex;align-items:center;gap:7px;margin-bottom:3px;}.gc-lbl{width:20px;font-size:8px;font-weight:700;color:#888;flex-shrink:0;}.gc-track{position:relative;flex:1;height:12px;background:#eef3f1;border-radius:3px;overflow:hidden;}.gc-fill{position:absolute;left:0;top:0;height:100%;border-radius:3px;}.gc-tick{position:absolute;top:0;height:100%;width:1px;background:rgba(0,0,0,.2);}.gc-val{width:56px;font-size:9px;font-weight:700;text-align:right;flex-shrink:0;}.cap{font-size:9.5px;color:#555;font-style:italic;margin:3px 0 14px;line-height:1.55;padding:4px 0 4px 9px;border-left:2px solid #cce8e3;}.rfacet{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;margin:4px 0 2px;}.rfacet svg{flex:0 1 auto;max-width:100%;height:auto;}.rstack{margin:4px 0 2px;}.rstack svg{display:block;width:100%;max-width:700px;height:auto;margin:0 auto 12px;}.rlegend{display:flex;gap:14px;flex-wrap:wrap;font-size:9px;color:#444;margin:4px 0 6px;}.rlegend .d{display:flex;align-items:center;gap:4px;}.rlegend .sw{width:11px;height:11px;border-radius:2px;display:inline-block;}@media print{.page{padding:16px 20px;}h1,h2,h3{break-after:avoid;page-break-after:avoid;}h2,h3{break-inside:avoid;page-break-inside:avoid;}table{break-inside:auto;page-break-inside:auto;}thead{display:table-header-group;}tr{break-inside:avoid;page-break-inside:avoid;}.kpi-grid,.cap,.legend,.rlegend,.rfacet,.rfacet svg,.rstack svg,.gc-item,.note-box,.ref{break-inside:avoid;page-break-inside:avoid;}h2{margin-top:16px;}}</style></head><body onload="setTimeout(function(){try{window.focus();window.print();}catch(e){}},500)"><div class="page"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;"><div><div class="super-heading">Entomological Report</div><h1>Aedes Breeding Risk Assessment</h1><div class="period">${(range.label||'All Data')+' · '+_riskModuleLabel()}</div><div class="note-box" style="margin-top:6px;margin-bottom:0;">Note: The indices are generated based on the larval surveillance and source reduction data of respective station.</div></div><div style="text-align:right;font-size:9.5px;color:#777;padding-top:4px;">Generated: ${todayFmt}</div></div><h2>Overall Entomological Indices — Aedes Breeding for Andaman &amp; Nicobar Islands</h2><div class="kpi-grid"><div class="kpi-box"><div class="kpi-name">House Index (HI)</div><div class="kpi-val" style="color:${rClr(hi,5,10)}">${hi>0?hi.toFixed(1):'—'}</div><div class="kpi-risk" style="color:${rClr(hi,5,10)}">${hi>0?rLvl(hi,5,10):'No data'}</div></div><div class="kpi-box"><div class="kpi-name">Container Index (CI)</div><div class="kpi-val" style="color:${rClr(ci,5,10)}">${ci>0?ci.toFixed(1):'—'}</div><div class="kpi-risk" style="color:${rClr(ci,5,10)}">${ci>0?rLvl(ci,5,10):'No data'}</div></div><div class="kpi-box"><div class="kpi-name">Breteau Index (BI)</div><div class="kpi-val" style="color:${rClr(bi,5,50)}">${bi>0?bi.toFixed(1):'—'}</div><div class="kpi-risk" style="color:${rClr(bi,5,50)}">${bi>0?rLvl(bi,5,50):'No data'}</div></div></div><h2>District-level Indices</h2><div class="legend"><div class="leg-item"><div class="leg-dot" style="background:#1b5e20;"></div>Low Risk (HI/CI &lt;1 · BI &lt;1)</div><div class="leg-item"><div class="leg-dot" style="background:#1565c0;border:1px solid #0d47a1;"></div><span style="color:#1565c0;">Moderate</span> (HI/CI 1–10 · BI 1–50)</div><div class="leg-item"><div class="leg-dot" style="background:#c62828;"></div>High Risk (HI/CI &gt;10 · BI &gt;50)</div></div><table><thead><tr><th>District</th><th>HI</th><th>HI Risk</th><th>CI</th><th>CI Risk</th><th>BI †</th><th>BI Risk</th></tr></thead><tbody>${distTblRows}</tbody></table><h3 style="border:none;margin-top:14px;">District-level Index Comparison</h3>${chartLegend}${distChartHtml}<div class="cap"><b>Fig 1. District-level comparison.</b> Bar charts of House (HI), Container (CI) and Breteau (BI) indices by district, all plotted on one common value axis with gridlines for direct comparison. The dashed red line marks the High-risk threshold (HI/CI = 10, BI = 50). Bar colour: green = Low, blue = Moderate, red = High.</div>${zoneEntries2.length?`<h2>Region-wise Indices</h2><table><thead><tr><th>District</th><th>Region</th><th>HI</th><th>HI Risk</th><th>CI</th><th>CI Risk</th><th>BI †</th><th>BI Risk</th></tr></thead><tbody>${zoneTblRows2}</tbody></table><h3 style="border:none;margin-top:14px;">Region-level Index Comparison</h3>${chartLegend}${zoneChartHtml}<div class="cap"><b>Fig 2. Region-level comparison.</b> Horizontal bar charts of each index by region, plotted on a common value axis with gridlines. Regions are grouped by district under labelled facet strips, so all regions of a district stay together. The dashed red line marks the High-risk threshold, highlighting the worst-affected regions within each district.</div>`:''}<h2>Location Breakdown by District</h2>${locSections2||'<p style="color:#888;font-size:11px;margin:4px 0 12px;">No location data available.</p>'}<p style="font-size:9px;color:#888;margin-top:-4px;">† BI is shown only when ≥100 houses are inspected; otherwise N/A.</p><h2>Breeding Preferred Containers by District</h2><div class="legend" style="margin-bottom:8px;"><div class="leg-item"><div class="leg-dot" style="background:#1a7a4a;"></div>Positive container count (bar = relative proportion)</div></div>${contSections2||'<p style="color:#888;font-size:11px;margin:4px 0 12px;">No container data available.</p>'}<div class="ref"><b>Risk Thresholds:</b><br>House Index (HI): Low &lt;1 · Moderate 1–10 · High &gt;10<br>Container Index (CI): Low &lt;1 · Moderate 1–10 · High &gt;10<br>Breteau Index (BI): Low &lt;1 · Moderate 1–50 · High &gt;50</div><div class="footer"><span>EST v2.9.22 · Developed by Dr. B. Sumit Kumar Rao, State Entomologist, NVBDCP-SHS, A &amp; N Islands</span><span>${todayFmt}</span></div></div></body></html>`;
+  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Entomological Report — Aedes Risk Assessment</title><style>*{box-sizing:border-box;}body{font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;margin:0;padding:0;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}.page{max-width:820px;margin:0 auto;padding:32px 36px;}.super-heading{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#1a7a4a;margin-bottom:4px;}h1{font-size:22px;margin:0 0 16px;color:#00352a;font-weight:800;border-bottom:3px solid #1a7a4a;padding-bottom:8px;}h2{font-size:13px;font-weight:700;color:#00352a;margin:22px 0 8px;padding-bottom:5px;border-bottom:2px solid #cce8e3;}h3{font-size:11px;font-weight:700;color:#333;margin:16px 0 5px;padding-bottom:4px;border-bottom:1px solid #ddd;}.period{font-size:18px;font-weight:700;color:#1a7a4a;margin-bottom:6px;letter-spacing:.01em;}.cov{font-size:9.5px;color:#555;margin:0 0 10px;line-height:1.6;}.badge{display:inline-block;padding:5px 18px;border-radius:20px;font-size:12px;font-weight:700;margin-bottom:16px;background:${overallC}18;color:${overallC};border:2px solid ${overallC}55;}.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px;}.kpi-box{border:1.5px solid #ddd;border-radius:8px;padding:14px 10px;text-align:center;background:#fafafa;}.kpi-name{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#777;margin-bottom:7px;}.kpi-val{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1;}.kpi-risk{font-size:9px;font-weight:700;margin-top:5px;text-transform:uppercase;letter-spacing:.06em;}table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:8px;}th{padding:6px 8px;background:#e8f5f0;font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#445;text-align:left;border-bottom:2px solid #b2dfdb;}td{padding:5px 8px;border-bottom:1px solid #eee;}.legend{display:flex;gap:16px;margin-bottom:4px;flex-wrap:wrap;}.leg-item{display:flex;align-items:center;gap:5px;font-size:9.5px;color:#444;}.leg-dot{width:11px;height:11px;border-radius:3px;flex-shrink:0;}.note-box{margin-top:6px;padding:10px 14px;background:#fff8e1;border-left:3px solid #f9a825;font-size:13px;color:#555;font-style:italic;line-height:1.7;}.ref{margin-top:18px;padding:10px 14px;background:#e8f5f0;border-left:3px solid #1a7a4a;font-size:10px;color:#444;line-height:1.9;}.footer{margin-top:24px;padding-top:10px;border-top:1.5px solid #ccc;font-size:9.5px;color:#666;display:flex;justify-content:space-between;align-items:center;}.gc{margin:2px 0 6px;}.gc-item{margin-bottom:11px;page-break-inside:avoid;}.gc-name{font-size:10px;font-weight:700;color:#00352a;margin-bottom:4px;}.gc-bar{display:flex;align-items:center;gap:7px;margin-bottom:3px;}.gc-lbl{width:20px;font-size:8px;font-weight:700;color:#888;flex-shrink:0;}.gc-track{position:relative;flex:1;height:12px;background:#eef3f1;border-radius:3px;overflow:hidden;}.gc-fill{position:absolute;left:0;top:0;height:100%;border-radius:3px;}.gc-tick{position:absolute;top:0;height:100%;width:1px;background:rgba(0,0,0,.2);}.gc-val{width:56px;font-size:9px;font-weight:700;text-align:right;flex-shrink:0;}.cap{font-size:9.5px;color:#555;font-style:italic;margin:3px 0 14px;line-height:1.55;padding:4px 0 4px 9px;border-left:2px solid #cce8e3;}.rfacet{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;margin:4px 0 2px;}.rfacet svg{flex:0 1 auto;max-width:100%;height:auto;}.rstack{margin:4px 0 2px;}.rstack svg{display:block;width:100%;max-width:700px;height:auto;margin:0 auto 12px;}.rlegend{display:flex;gap:14px;flex-wrap:wrap;font-size:9px;color:#444;margin:4px 0 6px;}.rlegend .d{display:flex;align-items:center;gap:4px;}.rlegend .sw{width:11px;height:11px;border-radius:2px;display:inline-block;}@media print{.page{padding:16px 20px;}h1,h2,h3{break-after:avoid;page-break-after:avoid;}h2,h3{break-inside:avoid;page-break-inside:avoid;}table{break-inside:auto;page-break-inside:auto;}thead{display:table-header-group;}tr{break-inside:avoid;page-break-inside:avoid;}.kpi-grid,.cap,.legend,.rlegend,.rfacet,.rfacet svg,.rstack svg,.gc-item,.note-box,.ref{break-inside:avoid;page-break-inside:avoid;}h2{margin-top:16px;}}</style></head><body onload="setTimeout(function(){try{window.focus();window.print();}catch(e){}},500)"><div class="page"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;"><div><div class="super-heading">Entomological Report</div><h1>Aedes Breeding Risk Assessment</h1><div class="period">${(range.label||'All Data')+' · '+_riskModuleLabel()}</div><div class="note-box" style="margin-top:6px;margin-bottom:0;">Note: The indices are generated based on the larval surveillance and source reduction data of respective station.</div></div><div style="text-align:right;font-size:9.5px;color:#777;padding-top:4px;">Generated: ${todayFmt}</div></div><h2>Overall Entomological Indices — Aedes Breeding for Andaman &amp; Nicobar Islands</h2><div class="kpi-grid"><div class="kpi-box"><div class="kpi-name">House Index (HI)</div><div class="kpi-val" style="color:${rClr(hi,_estT.HI.mod,_estT.HI.high)}">${hi>0?hi.toFixed(1):'—'}</div><div class="kpi-risk" style="color:${rClr(hi,_estT.HI.mod,_estT.HI.high)}">${hi>0?rLvl(hi,_estT.HI.mod,_estT.HI.high):'No data'}</div></div><div class="kpi-box"><div class="kpi-name">Container Index (CI)</div><div class="kpi-val" style="color:${rClr(ci,_estT.CI.mod,_estT.CI.high)}">${ci>0?ci.toFixed(1):'—'}</div><div class="kpi-risk" style="color:${rClr(ci,_estT.CI.mod,_estT.CI.high)}">${ci>0?rLvl(ci,_estT.CI.mod,_estT.CI.high):'No data'}</div></div><div class="kpi-box"><div class="kpi-name">Breteau Index (BI)</div><div class="kpi-val" style="color:${rClr(bi,_estT.BI.mod,_estT.BI.high)}">${bi>0?bi.toFixed(1):'—'}</div><div class="kpi-risk" style="color:${rClr(bi,_estT.BI.mod,_estT.BI.high)}">${bi>0?rLvl(bi,_estT.BI.mod,_estT.BI.high):'No data'}</div></div></div><h2>District-level Indices</h2><div class="legend"><div class="leg-item"><div class="leg-dot" style="background:#1b5e20;"></div>Low Risk (HI/CI &lt;${_estT.HI.mod} · BI &lt;${_estT.BI.mod})</div><div class="leg-item"><div class="leg-dot" style="background:#1565c0;border:1px solid #0d47a1;"></div><span style="color:#1565c0;">Moderate</span> (HI/CI ${_estT.HI.mod}–${_estT.HI.high} · BI ${_estT.BI.mod}–${_estT.BI.high})</div><div class="leg-item"><div class="leg-dot" style="background:#c62828;"></div>High Risk (HI/CI ≥${_estT.HI.high} · BI ≥${_estT.BI.high})</div></div><table><thead><tr><th>District</th><th>HI</th><th>HI Risk</th><th>CI</th><th>CI Risk</th><th>BI †</th><th>BI Risk</th></tr></thead><tbody>${distTblRows}</tbody></table><h3 style="border:none;margin-top:14px;">District-level Index Comparison</h3>${chartLegend}${distChartHtml}<div class="cap"><b>Fig 1. District-level comparison.</b> Bar charts of House (HI), Container (CI) and Breteau (BI) indices by district, all plotted on one common value axis with gridlines for direct comparison. The dashed red line marks the High-risk threshold (HI/CI = 10, BI = 50). Bar colour: green = Low, blue = Moderate, red = High.</div>${zoneEntries2.length?`<h2>Region-wise Indices</h2><table><thead><tr><th>District</th><th>Region</th><th>HI</th><th>HI Risk</th><th>CI</th><th>CI Risk</th><th>BI †</th><th>BI Risk</th></tr></thead><tbody>${zoneTblRows2}</tbody></table><h3 style="border:none;margin-top:14px;">Region-level Index Comparison</h3>${chartLegend}${zoneChartHtml}<div class="cap"><b>Fig 2. Region-level comparison.</b> Horizontal bar charts of each index by region, plotted on a common value axis with gridlines. Regions are grouped by district under labelled facet strips, so all regions of a district stay together. The dashed red line marks the High-risk threshold, highlighting the worst-affected regions within each district.</div>`:''}<h2>Location Breakdown by District</h2>${locSections2||'<p style="color:#888;font-size:11px;margin:4px 0 12px;">No location data available.</p>'}<p style="font-size:9px;color:#888;margin-top:-4px;">† BI is shown only when ≥100 houses are inspected; otherwise N/A.</p><h2>Breeding Preferred Containers by District</h2><div class="legend" style="margin-bottom:8px;"><div class="leg-item"><div class="leg-dot" style="background:#1a7a4a;"></div>Positive container count (bar = relative proportion)</div></div>${contSections2||'<p style="color:#888;font-size:11px;margin:4px 0 12px;">No container data available.</p>'}<div class="ref"><b>Risk Thresholds:</b><br>House Index (HI): Low &lt;1 · Moderate 1–10 · High &gt;10<br>Container Index (CI): Low &lt;1 · Moderate 1–10 · High &gt;10<br>Breteau Index (BI): Low &lt;1 · Moderate 1–50 · High &gt;50</div><div class="footer"><span>EST v2.9.22 · Developed by Dr. B. Sumit Kumar Rao, State Entomologist, NVBDCP-SHS, A &amp; N Islands</span><span>${todayFmt}</span></div></div></body></html>`;
   const win=window.open('','_blank','width=920,height=740');
   if(!win){alert('Could not open the report window. Please allow pop-ups for this site, then export again.');return;}
   win.document.write(html);win.document.close();
@@ -2979,13 +3001,12 @@ function exportRiskExcel(){
   if(range.from||range.to){
     src=allL.filter(s=>_inPeriod(s,range));
   }
-  if(!src.length)src=allL;
-  if(!src.length){alert('No risk data to export.');return;}
+  if(!src.length){alert('No larval surveys in the selected period — change the period before exporting.');return;}
   const H=v=>({v,s:1}),B=v=>({v,s:3}),C=v=>({v,s:2});
   const avgArr=(arr)=>arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:0;
-  const avgIdx=(key)=>{const v=src.map(s=>parseFloat(s[key])).filter(x=>!isNaN(x)&&x>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;};
+  const avgIdx=(key)=>{const hEx=src.reduce((a,s)=>a+_hEx(s),0),hPos=src.reduce((a,s)=>a+_hPos(s),0),tC=src.reduce((a,s)=>a+_tCont(s),0),tP=src.reduce((a,s)=>a+_tPos(s),0);return key==='HI'?(hEx?hPos/hEx*100:0):key==='CI'?(tC?tP/tC*100:0):(hEx>=100?tP/hEx*100:0);};
   const hi=avgIdx('HI'),ci=avgIdx('CI'),bi=avgIdx('BI');
-  const rLvl=(v,mod,hiT)=>v==null?'N/A (< 100 houses)':v>=hiT?'HIGH RISK':v>=1?'MODERATE':v>0?'LOW RISK':'Low';
+  const rLvl=(v,mod,hiT)=>v==null?'N/A (< 100 houses)':v>=hiT?'HIGH RISK':v>=mod?'MODERATE':v>0?'LOW RISK':'Nil';
   const calcBIx=(hEx,pCont)=>hEx>=100?(pCont/hEx*100):null;
   const ts=new Date().toLocaleString('en-IN');
   const dn=new Date().toISOString().slice(0,10);
@@ -3013,12 +3034,12 @@ function exportRiskExcel(){
   const sumRows=[
     [H('Entomological Report — Aedes Breeding Risk Assessment')],
     [B('Period:'),range.label||'All Data'],[B('Data source:'),_riskModuleLabel()],[''],
-    [B('Generated:'),ts],[B('Surveys included:'),src.length],[B('Overall Risk:'),[rLvl(hi,5,10),rLvl(ci,5,10),rLvl(bi,5,50)].includes('HIGH RISK')?'HIGH RISK':[rLvl(hi,5,10),rLvl(ci,5,10),rLvl(bi,5,50)].includes('MODERATE')?'MODERATE':hi>0||ci>0||bi>0?'LOW RISK':'No data'],
+    [B('Generated:'),ts],[B('Surveys included:'),src.length],[B('Overall Risk:'),[rLvl(hi,_estT.HI.mod,_estT.HI.high),rLvl(ci,_estT.CI.mod,_estT.CI.high),rLvl(bi,_estT.BI.mod,_estT.BI.high)].includes('HIGH RISK')?'HIGH RISK':[rLvl(hi,_estT.HI.mod,_estT.HI.high),rLvl(ci,_estT.CI.mod,_estT.CI.high),rLvl(bi,_estT.BI.mod,_estT.BI.high)].includes('MODERATE')?'MODERATE':hi>0||ci>0||bi>0?'LOW RISK':'No data'],
     [''],
     [H('Index'),H('Value'),H('Risk Level'),H('Threshold: Low'),H('Threshold: Moderate'),H('Threshold: High')],
-    ['House Index (HI)',hi>0?parseFloat(hi.toFixed(2)):0,rLvl(hi,5,10),'< 1','1 – 10','> 10'],
-    ['Container Index (CI)',ci>0?parseFloat(ci.toFixed(2)):0,rLvl(ci,5,10),'< 1','1 – 10','> 10'],
-    ['Breteau Index (BI)',bi>0?parseFloat(bi.toFixed(2)):0,rLvl(bi,5,50),'< 1','1 – 50','> 50'],
+    ['House Index (HI)',hi>0?parseFloat(hi.toFixed(2)):0,rLvl(hi,_estT.HI.mod,_estT.HI.high),'< 1','1 – 10','> 10'],
+    ['Container Index (CI)',ci>0?parseFloat(ci.toFixed(2)):0,rLvl(ci,_estT.CI.mod,_estT.CI.high),'< 1','1 – 10','> 10'],
+    ['Breteau Index (BI)',bi>0?parseFloat(bi.toFixed(2)):0,rLvl(bi,_estT.BI.mod,_estT.BI.high),'< 1','1 – 50','> 50'],
     [''],
     [B('Note:'),'The indices are generated based on the larval surveillance and source reduction data of respective station.'],
     [B('BI Rule:'),'BI is calculated as (positive containers ÷ houses inspected) × 100. Shown as N/A when < 100 houses inspected.'],
@@ -3028,14 +3049,14 @@ function exportRiskExcel(){
   const distRows=[[H('District'),H('HI Value'),H('HI Risk'),H('CI Value'),H('CI Risk'),H('BI Value'),H('BI Risk')]];
   distEntries3.forEach(d=>{
     const dbi=d.bi;
-    distRows.push([d.name,d.hi>0?parseFloat(d.hi.toFixed(2)):0,rLvl(d.hi,5,10),d.ci>0?parseFloat(d.ci.toFixed(2)):0,rLvl(d.ci,5,10),dbi!=null?parseFloat(dbi.toFixed(2)):'N/A',dbi!=null?rLvl(dbi,5,50):'<100 houses']);
+    distRows.push([d.name,d.hi>0?parseFloat(d.hi.toFixed(2)):0,rLvl(d.hi,_estT.HI.mod,_estT.HI.high),d.ci>0?parseFloat(d.ci.toFixed(2)):0,rLvl(d.ci,_estT.CI.mod,_estT.CI.high),dbi!=null?parseFloat(dbi.toFixed(2)):'N/A',dbi!=null?rLvl(dbi,_estT.BI.mod,_estT.BI.high):'<100 houses']);
   });
   // Sheet 3: Location Breakdown
   const locRows=[[H('District'),H('Location / Area'),H('Region'),H('HI Value'),H('HI Risk'),H('CI Value'),H('CI Risk'),H('BI Value'),H('BI Risk')]];
   distEntries3.forEach(de=>{
     Object.entries(de.locs).sort((a,b)=>(b[1].housesEx>0?b[1].housePos/b[1].housesEx:0)-(a[1].housesEx>0?a[1].housePos/a[1].housesEx:0)).forEach(([ln,lv])=>{
       const lhi=lv.housesEx>0?(lv.housePos/lv.housesEx*100):0,lci=lv.totalCont>0?(lv.posCont/lv.totalCont*100):0,lbi=calcBIx(lv.housesEx,lv.posCont);
-      locRows.push([de.name,ln,lv.zone||'',lhi>0?parseFloat(lhi.toFixed(2)):0,rLvl(lhi,5,10),lci>0?parseFloat(lci.toFixed(2)):0,rLvl(lci,5,10),lbi!=null?parseFloat(lbi.toFixed(2)):'N/A',lbi!=null?rLvl(lbi,5,50):'<100 houses']);
+      locRows.push([de.name,ln,lv.zone||'',lhi>0?parseFloat(lhi.toFixed(2)):0,rLvl(lhi,_estT.HI.mod,_estT.HI.high),lci>0?parseFloat(lci.toFixed(2)):0,rLvl(lci,_estT.CI.mod,_estT.CI.high),lbi!=null?parseFloat(lbi.toFixed(2)):'N/A',lbi!=null?rLvl(lbi,_estT.BI.mod,_estT.BI.high):'<100 houses']);
     });
   });
   // Sheet 4: Zone Indices
@@ -3052,7 +3073,7 @@ function exportRiskExcel(){
   });
   const zoneRows3=[[H('District'),H('Region'),H('HI Value'),H('HI Risk'),H('CI Value'),H('CI Risk'),H('BI Value'),H('BI Risk')]];
   Object.values(byZone3).map(v=>({district:v.district,name:v.zone,hi:v.housesEx>0?(v.housePos/v.housesEx*100):0,ci:v.totalCont>0?(v.posCont/v.totalCont*100):0,bi:calcBIx(v.housesEx,v.posCont)})).filter(z=>z.hi>0||z.ci>0||z.bi!=null).sort(_riskGroupSort).forEach(z=>{
-    zoneRows3.push([z.district,z.name,z.hi>0?parseFloat(z.hi.toFixed(2)):0,rLvl(z.hi,5,10),z.ci>0?parseFloat(z.ci.toFixed(2)):0,rLvl(z.ci,5,10),z.bi!=null?parseFloat(z.bi.toFixed(2)):'N/A',z.bi!=null?rLvl(z.bi,5,50):'<100 houses']);
+    zoneRows3.push([z.district,z.name,z.hi>0?parseFloat(z.hi.toFixed(2)):0,rLvl(z.hi,_estT.HI.mod,_estT.HI.high),z.ci>0?parseFloat(z.ci.toFixed(2)):0,rLvl(z.ci,_estT.CI.mod,_estT.CI.high),z.bi!=null?parseFloat(z.bi.toFixed(2)):'N/A',z.bi!=null?rLvl(z.bi,_estT.BI.mod,_estT.BI.high):'<100 houses']);
   });
   // Sheet 5: Breeding Containers
   const contRows=[[H('District'),H('Container Type'),H('Positive Count'),H('Rank in District')]];
@@ -3167,7 +3188,7 @@ function updateStats(){
   document.getElementById('st-larval').innerHTML=allLarval.length+(allManualLarval.length?'<span class="kpi-badge blue">+'+allManualLarval.length+' manual</span>':'');
   document.getElementById('st-mosq').textContent=([...allAdult,...allManualAdult]).reduce((s,a)=>s+(a.totalMosq||0),0).toLocaleString();
   const hiVals=allLarval.map(l=>parseFloat(l.HI)).filter(v=>!isNaN(v));
-  document.getElementById('st-hi').textContent=hiVals.length?(hiVals.reduce((a,b)=>a+b,0)/hiVals.length).toFixed(1)+'%':'—';
+  document.getElementById('st-hi').textContent=(function(){const L=[...allLarval,...allManualLarval];const h=L.reduce((a,s)=>a+_hEx(s),0),p=L.reduce((a,s)=>a+_hPos(s),0);return h?(p/h*100).toFixed(1)+'%':'—';})();
   document.getElementById('st-loc').textContent=new Set([...allAdult,...allManualAdult,...allLarval,...allManualLarval].map(a=>a.location).filter(Boolean)).size;
   updateRiskCard(_riskPeriod);
   updateActivityCard();
@@ -3762,6 +3783,7 @@ function _toDMY(d){
 }
 function normDate(d){
   if(!d)return '';
+  {const _p=_parseSDate(d);if(_p&&!isNaN(_p))return _p.getFullYear()+'-'+String(_p.getMonth()+1).padStart(2,'0')+'-'+String(_p.getDate()).padStart(2,'0');}
   d=String(d).trim();
   // YYYY-M-D / YYYY-MM-DD → pad to YYYY-MM-DD
   let m=d.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
@@ -4434,7 +4456,7 @@ function renderAlerts(){
   const unsynced=(allAdult.filter(s=>!s.synced).length)+(allLarval.filter(s=>!s.synced).length);
   const hiVals=allLarval.map(l=>parseFloat(l.HI)).filter(v=>!isNaN(v));
   const avgHI=hiVals.length?hiVals.reduce((a,b)=>a+b,0)/hiVals.length:0;
-  if(avgHI>5)alerts.push({t:'warn',m:`Elevated House Index: avg ${avgHI.toFixed(1)}% — Aedes breeding risk HIGH.`});
+  {const _L=[...allLarval,...allManualLarval];const _h=_L.reduce((a,s)=>a+_hEx(s),0),_p=_L.reduce((a,s)=>a+_hPos(s),0);const _hi=_h?_p/_h*100:0;if(_hi>=_estT.HI.high)alerts.push({t:'warn',m:`House Index ${_hi.toFixed(1)}% over all data — at or above the high level (${_estT.HI.high}%).`});}
   if(noGps>0)alerts.push({t:'info',m:`${noGps} survey${noGps>1?'s':''} missing GPS coordinates.`});
   if(unsynced>0)alerts.push({t:'warn',m:`${unsynced} survey${unsynced>1?'s':''} pending sync to GitHub.`});
   if(!alerts.length&&(allAdult.length||allLarval.length))alerts.push({t:'ok',m:`All ${allAdult.length+allLarval.length} surveys loaded. No critical issues detected.`});
@@ -6044,7 +6066,8 @@ function showDashUpdateBanner(ver){
 })();
 
 </script>
-<script src="ui/dash-preview.js?v=mxodxqo6"></script>
-<script src="ui/dash-v3.js?v=mxodxqo6"></script>
+<script src="ui/dash-fixes.js?v=mxok7286"></script>
+<script src="ui/dash-preview.js?v=mxok7286"></script>
+<script src="ui/dash-v3.js?v=mxok7286"></script>
 </body>
 </html>

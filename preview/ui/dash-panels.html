@@ -149,3 +149,22 @@
         </div>
       </div>
 
+
+      <!-- ═══ Localities (preview) ═══ -->
+      <div class="panel" id="panel-localities">
+        <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0">Localities</h1><div class="esub">Every place name as typed in the field, grouped by district. Where one place has several spellings, merge them into one name; the dashboard then groups all of its surveys together (the records themselves are not changed).</div></div><input class="ein" id="loc-q" placeholder="search…" oninput="estRenderLocalities()" style="width:220px"></div>
+          <div id="loc-summary" class="esub"></div>
+          <section class="ecard"><div class="etbl-wrap"><table class="etbl" id="loc-table"><thead><tr><th>District</th><th>Locality (as grouped)</th><th class="num">Surveys</th><th>Merge into</th></tr></thead><tbody></tbody></table></div></section>
+          <datalist id="loc-canon-list"></datalist>
+        </div>
+      </div>
+
+      <!-- ═══ Audit log (preview) ═══ -->
+      <div class="panel" id="panel-audit">
+        <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
+          <div><h1 class="eh1" style="margin:0">Audit log</h1><div class="esub">Every edit and deletion made from this dashboard, with who did it, when, and the values before and after. A deleted survey's full record is kept here.</div></div>
+          <div id="audit-notice"></div>
+          <section class="ecard"><div class="etbl-wrap"><table class="etbl" id="audit-table"><thead><tr><th>When</th><th>By</th><th>Action</th><th>Record</th><th>Changes</th></tr></thead><tbody></tbody></table></div></section>
+        </div>
+      </div>
