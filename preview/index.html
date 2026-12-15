@@ -30,10 +30,14 @@
       <li><b>Ops Console look</b> — grey background, white sidebar and cards, indigo accent, Inter, dark mode, ⌘K / Ctrl-K search.</li>
       <li><b>Dashboard menu</b> — Overview (Dashboard, Alerts, Risk map, Analytics) · Surveillance (Larval, Adult, Manual entries, Interventions) · Reports (Monthly formats, Exports) · Admin (Users, Field activity, Settings &amp; thresholds).</li>
       <li><b>Alerts</b> — every locality graded on HI, CI, BI and PMHD against the thresholds you set; one tap schedules a re-survey (7 days after a high alert, 14 after moderate, both adjustable).</li>
+      <li><b>Analytics, rebuilt</b> — separate Dengue (Aedes: HI, CI, BI, PI, container productivity) and Malaria (Anopheles: density per man-hour, larvae per dip, species, positive breeding sites) views by year and district, with cases and rainfall overlaid when entered. No external chart library, so it works offline.</li>
+      <li><b>Maps, replaced</b> — Risk map that scores every locality on index level (WHO / NVBDCP thresholds), 30-day trend and time since the last survey, with a legend stating exactly what drives each colour; Coverage map of localities not surveyed in 30 / 60 days; Survey tracks with positive houses and dip sites. GeoJSON / KML export kept.</li>
+      <li><b>Monthly formats</b> — date range and district selection with clean larval-density and adult-vector-density tables, print / PDF and CSV. Column layout to be matched to the official annexure files when they arrive.</li>
+      <li><b>Case &amp; rainfall data</b> — monthly dengue / malaria (Pv, Pf) cases and rainfall by district, typed in or pasted as CSV (Admin menu).</li>
       <li><b>Interventions</b> — log source reduction, larvicide, fogging, Gambusia or IRS and see HI / CI / BI 30 days before and after.</li>
       <li><b>Carried over</b> — all existing dashboard panels (overview cards, surveys, risk map, analytics charts, users, field activity, backup) with the summary cards and monthly charts on the overview.</li>
     </ul>
-    <p class="esub" style="margin-bottom:0">Admin: run <code>supabase-schema-v6-preview.sql</code> once in the Supabase SQL editor so thresholds, re-surveys and interventions are shared across devices. Until then those screens work on this browser only.</p>
+    <p class="esub" style="margin-bottom:0">Admin: run <code>supabase-schema-v6-preview.sql</code> and <code>supabase-schema-v7-preview.sql</code> once in the Supabase SQL editor so thresholds, re-surveys, interventions and case data are shared across devices. Until then those screens work on this browser only.</p>
   </div>
 </div>
 <script>document.addEventListener('DOMContentLoaded',function(){try{EST.init({pages:[]});}catch(e){}});</script>

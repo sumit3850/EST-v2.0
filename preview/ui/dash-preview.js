@@ -4,9 +4,9 @@
    the sync code. New tables: thresholds, resurveys, interventions (supabase-schema-v6-preview.sql). */
 (function(){
   const $ = s => document.querySelector(s), esc = v => (window.EST ? EST.esc(v) : String(v == null ? '' : v));
-  const GROUPS = { overview:'Overview', alerts:'Overview', maps:'Overview', analytics:'Overview', larval:'Surveillance', adult:'Surveillance', manual:'Surveillance', interventions:'Surveillance', reports:'Reports', users:'Admin', activity:'Admin', settings:'Admin', backup:'Admin' };
-  const LABELS = { overview:'Dashboard', alerts:'Alerts', maps:'Risk map', analytics:'Analytics', larval:'Larval surveys', adult:'Adult surveys', manual:'Manual entries', interventions:'Interventions', reports:'Reports', users:'Users & approvals', activity:'Field activity', settings:'Settings & thresholds', backup:'Backup & restore' };
-  const DEFAULT_T = { HI:{mod:1,high:10}, CI:{mod:1,high:10}, BI:{mod:1,high:50}, PI:{mod:1,high:5}, PMHD:{mod:1,high:5} };
+  const GROUPS = { overview:'Overview', alerts:'Overview', maps:'Overview', analytics:'Overview', larval:'Surveillance', adult:'Surveillance', manual:'Surveillance', interventions:'Surveillance', reports:'Reports', users:'Admin', activity:'Admin', settings:'Admin', data:'Admin', backup:'Admin' };
+  const LABELS = { overview:'Dashboard', alerts:'Alerts', maps:'Maps', analytics:'Analytics', larval:'Larval surveys', adult:'Adult surveys', manual:'Manual entries', interventions:'Interventions', reports:'Reports', users:'Users & approvals', activity:'Field activity', settings:'Settings & thresholds', data:'Case & rainfall data', backup:'Backup & restore' };
+  const DEFAULT_T = { HI:{mod:1,high:10}, CI:{mod:1,high:10}, BI:{mod:1,high:50}, PI:{mod:1,high:5}, PMHD:{mod:1,high:5}, LD:{mod:1,high:5} };
   let thresholds = JSON.parse(JSON.stringify(DEFAULT_T)), rsRule = { high:7, mod:14 }, alertDays = 30, tablesOk = true;
 
   /* ── navigation: wrap the live switchSection so breadcrumbs carry the group ── */
@@ -45,13 +45,13 @@
 
   /* ── thresholds ── */
   async function estLoadThresholds(){
-    try{ const saved = JSON.parse(localStorage.getItem('est3_thresholds') || 'null'); if (saved) thresholds = saved; const rr = JSON.parse(localStorage.getItem('est3_rsrule') || 'null'); if (rr) rsRule = rr; }catch(e){}
+    try{ const saved = JSON.parse(localStorage.getItem('est3_thresholds') || 'null'); if (saved) thresholds = Object.assign(JSON.parse(JSON.stringify(DEFAULT_T)), saved); const rr = JSON.parse(localStorage.getItem('est3_rsrule') || 'null'); if (rr) rsRule = rr; }catch(e){}
     try{ const rows = await sb('thresholds?select=*'); if (rows && rows.length){ rows.forEach(r => { if (r.idx === 'RESURVEY'){ rsRule = { high:r.high, mod:r.moderate }; } else if (thresholds[r.idx]) thresholds[r.idx] = { mod:+r.moderate, high:+r.high }; }); localStorage.setItem('est3_thresholds', JSON.stringify(thresholds)); localStorage.setItem('est3_rsrule', JSON.stringify(rsRule)); } }catch(e){}
     if (window.EST) EST.thresholds = thresholds;
   }
   window.estRenderSettings = function(){
     const tb = document.getElementById('st-rows'); if (!tb) return;
-    tb.innerHTML = Object.keys(thresholds).map(k => `<tr><td class="strong">${k}${k==='PMHD'?' <span class="esub">(adult, per man-hour)</span>':''}</td><td class="num"><input class="ein" style="width:110px;text-align:right" type="number" step="0.1" id="st-${k}-mod" value="${thresholds[k].mod}"></td><td class="num"><input class="ein" style="width:110px;text-align:right" type="number" step="0.1" id="st-${k}-high" value="${thresholds[k].high}"></td></tr>`).join('');
+    tb.innerHTML = Object.keys(thresholds).map(k => `<tr><td class="strong">${({HI:'House index %',CI:'Container index %',BI:'Breteau index',PI:'Pupal index %',PMHD:'Anopheles per man-hour (PMHD)',LD:'Anopheles larvae per dip'})[k]||k} <span class="esub">${k}</span></td><td class="num"><input class="ein" style="width:110px;text-align:right" type="number" step="0.1" id="st-${k}-mod" value="${thresholds[k].mod}"></td><td class="num"><input class="ein" style="width:110px;text-align:right" type="number" step="0.1" id="st-${k}-high" value="${thresholds[k].high}"></td></tr>`).join('');
     const h = $('#st-rs-high'), m = $('#st-rs-mod'); if (h) h.value = rsRule.high; if (m) m.value = rsRule.mod;
     notice('st-notice', tablesOk ? '' : sqlNotice);
   };

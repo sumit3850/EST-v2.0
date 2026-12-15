@@ -772,7 +772,7 @@ tr:hover td{background:var(--teal-lt);}
   .breadcrumb{font-size:13px;}
 }
 </style>
-<link rel="stylesheet" href="ui/est.css?v=mxob8frq">
+<link rel="stylesheet" href="ui/est.css?v=mxoc3nkh">
 <style>
   /* preview-only adjustments to the live page's shell classes */
   .topbar.etop{height:auto!important;box-shadow:none!important;padding:0 30px!important;}
@@ -795,9 +795,16 @@ tr:hover td{background:var(--teal-lt);}
   #login-screen .ll h1 em,#login-screen .ll h1 span,#login-screen a{color:var(--e-acc)!important;} #login-screen .li-fi svg{stroke:var(--e-acc)!important;fill:none!important;}
   #login-screen button:not(.login-btn){background:var(--e-sf)!important;color:var(--e-head)!important;border:1px solid var(--e-bdr)!important;border-radius:var(--e-r-xs)!important;box-shadow:none!important;}
   #login-screen .li-chips span{font-family:var(--e-font)!important;}
+  #an-seasonal{display:none!important;} #an-risk{margin-top:8px;}
+  .leaflet-container{font-family:var(--e-font);} .leaflet-popup-content{font-size:12.5px;line-height:1.5;}
+  .rp-tbl th,.rp-tbl td{white-space:nowrap;font-size:12px;padding:7px 9px!important;}
+  .rp-tbl td:nth-child(2){white-space:normal;min-width:160px;max-width:260px;} .rp-tbl td:nth-child(4),.rp-tbl td:nth-child(5){white-space:normal;max-width:190px;}
+  @media(max-width:1100px){.map-grid{grid-template-columns:1fr!important;}}
   @media(max-width:900px){.sidebar.eside{position:fixed!important;}}
 </style>
-<script src="ui/est.js?v=mxob8frq" defer></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin=""></script>
+<script src="ui/est.js?v=mxoc3nkh" defer></script>
 </head>
 <body>
 
@@ -905,6 +912,7 @@ tr:hover td{background:var(--teal-lt);}
     <div class="eng">Admin</div>
     <button class="nav-item eni" id="nav-users" onclick="switchSection('users',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span style="flex:1">Users & approvals</span><span class="pl pl-warn" id="signup-badge" style="display:none">0</span></button>
     <button class="nav-item eni" id="nav-activity" onclick="switchSection('activity',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span style="flex:1">Field activity</span></button>
+    <button class="nav-item eni" id="nav-data" onclick="estGo('data',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg><span style="flex:1">Case & rainfall data</span></button>
     <button class="nav-item eni" id="nav-settings" onclick="estGo('settings',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 0 1-4 0 1.6 1.6 0 0 0-2.6-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 13.6H3a2 2 0 0 1 0-4 1.6 1.6 0 0 0 1.5-2.6l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 10 3.1V3a2 2 0 0 1 4 0 1.6 1.6 0 0 0 2.6 1.5l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.6 1.6 0 0 0 21 10h0a2 2 0 0 1 0 4z"/></svg><span style="flex:1">Settings & thresholds</span></button>
   </nav>
   <div class="eside-foot"><div class="eavatar" id="est-avatar">A</div><div style="min-width:0"><div id="est-user-name" style="font-size:13px;font-weight:600;color:var(--e-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Administrator</div><div id="conn-pill" style="font-size:12px;color:var(--e-mut)">Not connected</div></div></div>
@@ -987,13 +995,20 @@ tr:hover td{background:var(--teal-lt);}
       <div class="econtent" style="padding:0;gap:20px;">
         <div><h1 class="eh1">Reports</h1><div class="esub">Official monthly formats and data exports, built from the period and data source chosen on the Analytics → Risk card.</div></div>
         <section class="ecard ecard-p" id="rp-monthly">
-          <h2 class="eh2" style="margin-bottom:6px;">Monthly formats (NVBDCP)</h2>
-          <div class="esub" style="margin-bottom:14px;">One click each. The period is the one selected on the risk card (This Week / Month / Year / Custom).</div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;">
-            <button class="ebtn ebtn-primary" onclick="exportMonthlyLarval()">Aedes larval density — Annexure 2</button>
-            <button class="ebtn ebtn-primary" onclick="exportMonthlyAdult()">Adult vector density — Annexure 1</button>
-            <button class="ebtn" onclick="_goRisk()">Change period / source</button>
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+            <div><h2 class="eh2" style="margin:0 0 4px;">Monthly formats</h2><div class="esub">Pick the period and district; the tables below follow the monthly larval density and adult vector density annexures. Column layout will be matched to the official format files when they arrive.</div></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ebtn" onclick="estRpPrint()">Print / PDF</button><button class="ebtn" onclick="estRpCsv()">Download CSV</button></div>
           </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px">
+            <div><label class="elab">From</label><input class="ein" type="date" id="rp-from" onchange="estRpRender()"></div>
+            <div><label class="elab">To</label><input class="ein" type="date" id="rp-to" onchange="estRpRender()"></div>
+            <div><label class="elab">District</label><select class="ein" id="rp-dist" onchange="estRpRender()"><option value="all">All districts</option></select></div>
+            <div class="eseg"><button onclick="estRpPreset('month')">This month</button><button onclick="estRpPreset('last')">Last month</button><button onclick="estRpPreset('quarter')">Quarter</button><button onclick="estRpPreset('year')">Year to date</button></div>
+          </div>
+          <div class="eseg" id="rp-tabs" style="margin-bottom:12px"><button class="on" onclick="estRpTab('larval',this)">Larval density (Aedes · An./Cx. dipping)</button><button onclick="estRpTab('adult',this)">Adult vector density (Anopheles)</button></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><b id="rp-title" style="color:var(--e-head);font-size:13px"></b><span class="esub" id="rp-count"></span></div>
+          <div class="etbl-wrap" id="rp-table"></div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center"><span class="esub">Existing Excel exports (NVBDCP, period from the risk card):</span><button class="ebtn ebtn-sm" onclick="exportMonthlyLarval()">Aedes larval density — Annexure 2</button><button class="ebtn ebtn-sm" onclick="exportMonthlyAdult()">Adult vector density — Annexure 1</button></div>
         </section>
         <section class="ecard ecard-p" id="rp-exports">
           <h2 class="eh2" style="margin-bottom:6px;">Exports</h2>
@@ -1035,6 +1050,53 @@ tr:hover td{background:var(--teal-lt);}
         </section>
       </div>
     </div>
+
+      <!-- ═══ Maps (preview) ═══ -->
+      <div class="panel" id="panel-maps">
+        <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div><h1 class="eh1" style="margin:0">Maps</h1><div class="esub">Risk by locality, survey coverage and individual survey tracks.</div></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <div class="eseg" id="map-tabs"><button class="on" onclick="estMapTab('risk',this)">Risk map</button><button onclick="estMapTab('coverage',this)">Coverage</button><button onclick="estMapTab('tracks',this)">Survey tracks</button></div>
+              <div class="eseg" id="map-vec"><button class="on" onclick="estMapVector('dengue',this)">Dengue · Aedes</button><button onclick="estMapVector('malaria',this)">Malaria · Anopheles</button></div>
+              <button class="ebtn ebtn-sm" onclick="exportGeoJSON()" title="All GPS points for QGIS / ArcGIS">GeoJSON</button><button class="ebtn ebtn-sm" onclick="exportKML()" title="All GPS points for Google Earth">KML</button>
+            </div>
+          </div>
+          <div id="map-track-bar" style="display:none"><label class="elab">Survey</label><select class="ein" id="map-track-sel" style="max-width:560px" onchange="estTrackPick(this.value)"></select></div>
+          <div id="map-head" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px"></div>
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px" class="map-grid">
+            <div class="ecard" style="padding:6px"><div id="est-map" style="height:520px;position:relative;border-radius:6px;overflow:hidden;background:var(--e-map)"></div></div>
+            <div id="map-side"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Case & rainfall data (preview) ═══ -->
+      <div class="panel" id="panel-data">
+        <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
+          <div><h1 class="eh1" style="margin:0">Case &amp; rainfall data</h1><div class="esub">Monthly dengue and malaria cases and rainfall by district. They are shown beside the vector indices in Analytics. Enter one month at a time or paste a CSV.</div></div>
+          <div id="md-notice"></div>
+          <section class="ecard ecard-p">
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end">
+              <div><label class="elab">Month</label><input class="ein" type="month" id="md-month"></div>
+              <div><label class="elab">District</label><select class="ein" id="md-district"></select></div>
+              <div><label class="elab">Dengue cases</label><input class="ein" type="number" min="0" id="md-dengue" style="width:120px"></div>
+              <div><label class="elab">Malaria Pv</label><input class="ein" type="number" min="0" id="md-pv" style="width:110px"></div>
+              <div><label class="elab">Malaria Pf</label><input class="ein" type="number" min="0" id="md-pf" style="width:110px"></div>
+              <div><label class="elab">Rainfall (mm)</label><input class="ein" type="number" min="0" step="0.1" id="md-rain" style="width:120px"></div>
+              <button class="ebtn ebtn-primary" onclick="estMdSave()">Save month</button>
+            </div>
+          </section>
+          <section class="ecard ecard-p">
+            <div class="eh2" style="margin:0 0 4px">Paste CSV</div><div class="esub" style="margin-bottom:8px">One row per month and district: <code>YYYY-MM, district, dengue cases, malaria Pv, malaria Pf, rainfall mm</code>. Leave a value blank if unknown.</div>
+            <textarea class="ein" id="md-csv" rows="4" style="width:100%;font-family:ui-monospace,Menlo,monospace;font-size:12px" placeholder="2026-11, South Andaman, 42, 3, 1, 310.5"></textarea>
+            <div style="margin-top:8px"><button class="ebtn" onclick="estMdImport()">Import rows</button></div>
+          </section>
+          <section class="ecard"><div class="ecard-head" style="padding:14px 16px 6px"><div class="eh2" style="margin:0">Entered data</div></div>
+            <div class="etbl-wrap"><table class="etbl" id="md-table"><thead><tr><th>Month</th><th>District</th><th class="num">Dengue</th><th class="num">Malaria Pv</th><th class="num">Malaria Pf</th><th class="num">Rainfall mm</th><th></th></tr></thead><tbody></tbody></table></div>
+          </section>
+        </div>
+      </div>
 
     <!-- Overview Panel -->
     <div class="panel active" id="panel-overview">
@@ -1347,10 +1409,15 @@ tr:hover td{background:var(--teal-lt);}
 
     <!-- Analytics Panel -->
     <div class="panel" id="panel-analytics">
-      <div class="an-tabs">
-        <button class="an-tab active" id="antab-seasonal" onclick="switchAnalyticsTab('seasonal')">📈 Seasonal Trends</button>
-        <button class="an-tab" id="antab-risk" onclick="switchAnalyticsTab('risk')">🦟 Aedes Risk Assessment</button>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+        <div><h1 class="eh1" style="margin:0">Analytics</h1><div class="esub">Vector indices against WHO / NVBDCP action levels, with cases and rainfall where entered.</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <div class="eseg" id="an-vec"><button class="on" onclick="estAnSet('vector','dengue',this)">Dengue · Aedes</button><button onclick="estAnSet('vector','malaria',this)">Malaria · Anopheles</button><button onclick="switchAnalyticsTab('risk');document.querySelectorAll('#an-vec button').forEach(b=>b.classList.toggle('on',b===this))">Aedes risk report</button></div>
+          <select class="ein" id="an-year" style="width:92px" onchange="estAnSet('year',this.value)"></select>
+          <select class="ein" id="an-dist" style="width:200px" onchange="estAnSet('dist',this.value)"></select>
+        </div>
       </div>
+      <div id="an-v3" class="an-section"></div>
 
       <!-- Tab: Aedes Risk Assessment -->
       <div id="an-risk" class="an-section" style="display:none;">
@@ -1477,151 +1544,6 @@ tr:hover td{background:var(--teal-lt);}
     </div>
 
     <!-- Maps Panel -->
-    <div class="panel" id="panel-maps">
-      <div class="section-head">
-        <h2 title="Survey Maps">Survey Maps</h2>
-        <div class="section-head-actions" id="map-track-actions">
-          <span id="map-carousel-pos" style="font-size:12px;color:var(--muted);align-self:center;"></span>
-          <button class="tb-btn ghost" onclick="mapCarouselNav(-1)">◀ Prev</button>
-          <button class="tb-btn ghost" onclick="mapCarouselNav(1)">Next ▶</button>
-          <button class="tb-btn blue" onclick="downloadCurrentMap()">⬇ Download Map</button>
-          <button class="tb-btn ghost" onclick="exportGeoJSON()" title="Download all GPS survey points as GeoJSON for QGIS/ArcGIS">⬇ GeoJSON</button>
-          <button class="tb-btn ghost" onclick="exportKML()" title="Download all GPS survey points as KML for Google Earth">⬇ KML</button>
-        </div>
-      </div>
-      <div class="map-subtabs">
-        <button class="map-subtab active" id="maptab-tracks" onclick="switchMapTab('tracks')">Survey Tracks</button>
-        <button class="map-subtab" id="maptab-hotspot" onclick="switchMapTab('hotspot')">🔥 Breeding Hotspot Map</button>
-      </div>
-
-      <!-- Survey Tracks Section -->
-      <div id="map-tracks-section">
-        <div style="padding:12px 20px 8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <select id="map-type-filter" class="pt-select" onchange="buildMapCarousel()" style="width:160px;">
-            <option value="all">All Surveys</option>
-            <option value="adult">Adult Only</option>
-            <option value="larval">Larval Only</option>
-          </select>
-          <div style="margin-left:auto;display:inline-flex;border:1px solid var(--bdr);border-radius:9px;overflow:hidden;">
-            <button id="mapview-grid" class="mapview-tg on" onclick="setMapView('grid')" title="Grid view">▦</button>
-            <button id="mapview-list" class="mapview-tg" onclick="setMapView('list')" title="List view">☰</button>
-          </div>
-          <span id="map-no-data" style="color:var(--muted);font-size:13px;display:none;">No surveys with GPS tracks found.</span>
-        </div>
-        <div style="padding:0 20px 18px;">
-          <div id="map-carousel-wrap" style="width:100%;height:400px;border-radius:18px;overflow:hidden;border:1px solid var(--bdr2);background:var(--sf2);position:relative;box-shadow:0 16px 40px rgba(0,0,0,.22);">
-            <div id="map-carousel-body" style="width:100%;height:100%;"></div>
-            <div id="map-carousel-info" style="position:absolute;bottom:14px;left:14px;max-width:72%;background:rgba(8,14,11,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 16px;color:#fff;font-size:12px;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.35);">
-              <div id="map-carousel-title" style="font-family:'Sora','Manrope',sans-serif;font-weight:700;font-size:14px;margin-bottom:3px;letter-spacing:-.01em;">—</div>
-              <div id="map-carousel-sub" style="color:rgba(255,255,255,.72);font-size:11.5px;">—</div>
-            </div>
-          </div>
-          <div id="map-thumbs" style="display:flex;gap:10px;margin-top:12px;overflow-x:auto;padding:4px 2px 8px;"></div>
-        </div>
-      </div>
-
-      <!-- Breeding Hotspot Map Section -->
-      <div id="map-hotspot-section" style="display:none;">
-        <!-- Toolbar -->
-        <div class="hs-toolbar">
-          <span class="hs-toolbar-label">Module:</span>
-          <select class="hs-basemap-sel" id="hs-module-sel" onchange="hsSetModule(this.value)" style="width:130px;">
-            <option value="all">All Modules</option>
-            <option value="adult">Adult Surveillance</option>
-            <option value="larval">Larval Surveillance</option>
-            <option value="manual">Manual Entries</option>
-          </select>
-          <span class="hs-toolbar-label">Metric:</span>
-          <select class="hs-basemap-sel" id="hs-metric-sel" onchange="hsSetMetric(this.value)" style="width:180px;">
-            <option value="aedes">Aedes Larval Breeding (HI)</option>
-            <option value="anopheles">Anopheles / Culex Larval (Density)</option>
-            <option value="pmhd">Adult Density — PMHD</option>
-            <option value="tmhd">Adult Density — TMHD</option>
-            <option value="species">Species Distribution</option>
-          </select>
-          <div class="hs-toolbar-sep"></div>
-          <span class="hs-toolbar-label">Layer:</span>
-          <div class="hs-layer-btns">
-            <button class="hs-tool-btn active" id="hslayer-heatmap" onclick="hsSetLayer('heatmap')">🌡 Heatmap</button>
-            <button class="hs-tool-btn" id="hslayer-points" onclick="hsSetLayer('points')">● Points</button>
-            <button class="hs-tool-btn" id="hslayer-clusters" onclick="hsSetLayer('clusters')">⬡ Clusters</button>
-          </div>
-          <div class="hs-toolbar-sep"></div>
-          <span class="hs-toolbar-label">Period:</span>
-          <div class="hs-period-btns">
-            <button class="hs-tool-btn active" id="hsperiod-all" onclick="hsSetPeriod('all')">All Time</button>
-            <button class="hs-tool-btn" id="hsperiod-year" onclick="hsSetPeriod('year')">This Year</button>
-            <button class="hs-tool-btn" id="hsperiod-month" onclick="hsSetPeriod('month')">This Month</button>
-            <button class="hs-tool-btn" id="hsperiod-custom" onclick="hsSetPeriod('custom')">Custom</button>
-          </div>
-          <div class="hs-custom-range" id="hs-custom-range">
-            <label style="font-size:10px;color:var(--muted);">From</label>
-            <input type="date" id="hs-from-date">
-            <label style="font-size:10px;color:var(--muted);">To</label>
-            <input type="date" id="hs-to-date">
-            <button onclick="hsApplyCustomRange()">Apply</button>
-          </div>
-          <div style="margin-left:auto;display:flex;gap:6px;align-items:center;">
-            <select class="hs-basemap-sel" id="hs-basemap-sel" onchange="hsChangeBasemap(this.value)">
-              <option value="topo">Topo Map</option>
-              <option value="satellite">Satellite</option>
-              <option value="light">Light Canvas</option>
-              <option value="dark">Dark Canvas</option>
-            </select>
-            <button class="tb-btn blue" style="height:30px;padding:0 10px;font-size:11px;" onclick="hsExport()">⬇ Export</button>
-          </div>
-        </div>
-        <!-- Body -->
-        <div class="hs-body">
-          <!-- Region sidebar -->
-          <div class="hs-sidebar">
-            <div class="hs-sidebar-hdr">
-              <input class="hs-search" id="hs-region-search" placeholder="Search district, zone…" oninput="_deb(hsFilterRegions,150)()">
-            </div>
-            <div class="hs-region-actions">
-              <button onclick="hsSelectAllRegions(true)">☑ All</button>
-              <button onclick="hsSelectAllRegions(false)">☐ Clear</button>
-              <span id="hs-sel-count"></span>
-            </div>
-            <div class="hs-region-tree" id="hs-region-tree">
-              <div style="padding:20px;text-align:center;color:var(--muted);font-size:11px;">Loading regions…</div>
-            </div>
-          </div>
-          <!-- Map area -->
-          <div class="hs-map-wrap">
-            <div id="hotspot-map"></div>
-            <div class="hs-north-arrow">↑<br><span style="font-size:8px;font-weight:700;letter-spacing:0;">N</span></div>
-            <div class="hs-legend" id="hs-legend"></div>
-            <div class="hs-stats-bar">
-              <div class="hs-stat"><span>Surveys:</span><span class="hs-stat-val" id="hs-s-total">—</span></div>
-              <div class="hs-stat"><span>Positive:</span><span class="hs-stat-val" id="hs-s-pos">—</span></div>
-              <div class="hs-stat"><span>Avg HI:</span><span class="hs-stat-val" id="hs-s-hi">—</span></div>
-              <div class="hs-stat"><span>Avg CI:</span><span class="hs-stat-val" id="hs-s-ci">—</span></div>
-              <div class="hs-stat" style="margin-left:auto;"><span>GPS sites:</span><span class="hs-stat-val" id="hs-s-gps">—</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Export Modal -->
-      <div class="hs-export-modal" id="hs-export-modal">
-        <div class="hs-export-box">
-          <h3>Export Hotspot Map</h3>
-          <div class="hs-export-opts">
-            <label class="hs-export-opt"><input type="radio" name="hs-dpi" value="300" checked> 300 DPI — Standard Publication</label>
-            <label class="hs-export-opt"><input type="radio" name="hs-dpi" value="600"> 600 DPI — High-Resolution Journal</label>
-            <label class="hs-export-opt"><input type="radio" name="hs-dpi" value="screen"> Screen Resolution — Quick Export</label>
-          </div>
-          <label class="hs-export-meta"><input type="checkbox" id="hs-exp-legend" checked> Include title, north arrow, scale bar &amp; metadata</label>
-          <div class="hs-export-btns">
-            <button class="tb-btn ghost" onclick="document.getElementById('hs-export-modal').classList.remove('show')">Cancel</button>
-            <button class="tb-btn blue" onclick="hsExportExecute()">Export PNG</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Manual Data Panel -->
     <div class="panel" id="panel-manual">
       <div class="man-subtabs">
         <button class="man-subtab active-larval" id="man-stab-larval" onclick="switchManualTab('larval')">Larval Survey Entries</button>
@@ -6093,6 +6015,7 @@ function showDashUpdateBanner(ver){
 })();
 
 </script>
-<script src="ui/dash-preview.js?v=mxob8frq"></script>
+<script src="ui/dash-preview.js?v=mxoc3nkh"></script>
+<script src="ui/dash-v3.js?v=mxoc3nkh"></script>
 </body>
 </html>

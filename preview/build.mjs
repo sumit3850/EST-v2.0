@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(here, '..');
 const V = Date.now().toString(36); // cache-busting stamp: the live service worker caches non-HTML files cache-first
-const stamp = html => html.replace(/ui\/(est\.css|est\.js|dash-preview\.js)"/g, 'ui/$1?v=' + V + '"').replace(/href="signin\.html/g, 'href="../signin.html');
+const stamp = html => html.replace(/ui\/(est\.css|est\.js|dash-preview\.js|dash-v3\.js)"/g, 'ui/$1?v=' + V + '"').replace(/href="signin\.html/g, 'href="../signin.html');
 
 function transform(name, src, steps){
   let s = src;
@@ -63,7 +63,7 @@ function buildDashboard(){
 ${nav('overview','Dashboard','dashboard',"switchSection('overview',this)")}${nav('alerts','Alerts','bell',"estGo('alerts',this)",'<span class="pl pl-err" id="nav-alert-count" style="display:none">0</span>')}${nav('maps','Risk map','map',"switchSection('maps',this)")}${nav('analytics','Analytics','chart',"switchSection('analytics',this)")}    <div class="eng">Surveillance</div>
 ${nav('larval','Larval surveys','larva',"switchSection('larval',this)")}${nav('adult','Adult surveys','mosquito',"switchSection('adult',this)")}${nav('manual','Manual entries','file',"switchSection('manual',this)")}${nav('interventions','Interventions','check',"estGo('interventions',this)")}    <div class="eng">Reports</div>
 ${nav('monthly','Monthly formats','calendar',"estGo('reports',this,'monthly')")}${nav('exports','Exports','download',"estGo('reports',this,'exports')")}    <div class="eng">Admin</div>
-${nav('users','Users & approvals','users',"switchSection('users',this)",'<span class="pl pl-warn" id="signup-badge" style="display:none">0</span>')}${nav('activity','Field activity','activity',"switchSection('activity',this)")}${nav('settings','Settings & thresholds','settings',"estGo('settings',this)")}  </nav>
+${nav('users','Users & approvals','users',"switchSection('users',this)",'<span class="pl pl-warn" id="signup-badge" style="display:none">0</span>')}${nav('activity','Field activity','activity',"switchSection('activity',this)")}${nav('data','Case & rainfall data','file',"estGo('data',this)")}${nav('settings','Settings & thresholds','settings',"estGo('settings',this)")}  </nav>
   <div class="eside-foot"><div class="eavatar" id="est-avatar">A</div><div style="min-width:0"><div id="est-user-name" style="font-size:13px;font-weight:600;color:var(--e-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Administrator</div><div id="conn-pill" style="font-size:12px;color:var(--e-mut)">Not connected</div></div></div>
 </div>
 <div class="escrim"></div>
@@ -82,6 +82,10 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
 
 `;
   let out = src.slice(0, sideStart) + sidebar + src.slice(sideEnd, topStart) + topbar + src.slice(topEnd);
+  // the live Survey Maps panel is replaced completely by the preview's maps panel (ui/dash-panels.html)
+  const mapsA = out.indexOf('    <div class="panel" id="panel-maps">'), mapsB = out.indexOf('    <div class="panel" id="panel-manual">');
+  if (mapsA < 0 || mapsB < 0 || mapsB < mapsA) throw new Error('dashboard: maps panel block not found');
+  out = out.slice(0, mapsA) + out.slice(mapsB);
 
   const panels = readFileSync(join(here, 'ui', 'dash-panels.html'), 'utf8');
   out = transform('dashboard', out, [
@@ -109,8 +113,15 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
   #login-screen .ll h1 em,#login-screen .ll h1 span,#login-screen a{color:var(--e-acc)!important;} #login-screen .li-fi svg{stroke:var(--e-acc)!important;fill:none!important;}
   #login-screen button:not(.login-btn){background:var(--e-sf)!important;color:var(--e-head)!important;border:1px solid var(--e-bdr)!important;border-radius:var(--e-r-xs)!important;box-shadow:none!important;}
   #login-screen .li-chips span{font-family:var(--e-font)!important;}
+  #an-seasonal{display:none!important;} #an-risk{margin-top:8px;}
+  .leaflet-container{font-family:var(--e-font);} .leaflet-popup-content{font-size:12.5px;line-height:1.5;}
+  .rp-tbl th,.rp-tbl td{white-space:nowrap;font-size:12px;padding:7px 9px!important;}
+  .rp-tbl td:nth-child(2){white-space:normal;min-width:160px;max-width:260px;} .rp-tbl td:nth-child(4),.rp-tbl td:nth-child(5){white-space:normal;max-width:190px;}
+  @media(max-width:1100px){.map-grid{grid-template-columns:1fr!important;}}
   @media(max-width:900px){.sidebar.eside{position:fixed!important;}}
 </style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin=""></script>
 <script src="ui/est.js" defer></script>
 </head>
 <body`],
@@ -121,9 +132,18 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
         <section class="ecard ecard-p"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><div class="eh2" style="margin:0">Mosquito density per month</div><span class="esub">PMHD · adult collections</span></div><div id="ov-pmhd-chart"></div></section>
       </div>
       <div id="alert-section">`],
+    ['analytics v3', '      <div class="an-tabs">\n        <button class="an-tab active" id="antab-seasonal" onclick="switchAnalyticsTab(\'seasonal\')">📈 Seasonal Trends</button>\n        <button class="an-tab" id="antab-risk" onclick="switchAnalyticsTab(\'risk\')">🦟 Aedes Risk Assessment</button>\n      </div>', `      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+        <div><h1 class="eh1" style="margin:0">Analytics</h1><div class="esub">Vector indices against WHO / NVBDCP action levels, with cases and rainfall where entered.</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <div class="eseg" id="an-vec"><button class="on" onclick="estAnSet('vector','dengue',this)">Dengue · Aedes</button><button onclick="estAnSet('vector','malaria',this)">Malaria · Anopheles</button><button onclick="switchAnalyticsTab('risk');document.querySelectorAll('#an-vec button').forEach(b=>b.classList.toggle('on',b===this))">Aedes risk report</button></div>
+          <select class="ein" id="an-year" style="width:92px" onchange="estAnSet('year',this.value)"></select>
+          <select class="ein" id="an-dist" style="width:200px" onchange="estAnSet('dist',this.value)"></select>
+        </div>
+      </div>
+      <div id="an-v3" class="an-section"></div>`],
     ['panels', '<div class="main-content">\n', '<div class="main-content">\n' + panels],
     ['no service worker', "  navigator.serviceWorker.register('./sw.js',{scope:'./'})", "  return; // preview: no service worker\n  navigator.serviceWorker.register('./sw.js',{scope:'./'})"],
-    ['preview script', '</script>\n</body>\n</html>', '</script>\n<script src="ui/dash-preview.js"></script>\n</body>\n</html>'],
+    ['preview script', '</script>\n</body>\n</html>', '</script>\n<script src="ui/dash-preview.js"></script>\n<script src="ui/dash-v3.js"></script>\n</body>\n</html>'],
   ]);
   writeFileSync(join(here, 'dashboard.html'), stamp(out));
   console.log('preview/dashboard.html built:', (out.length/1024).toFixed(0), 'KB');

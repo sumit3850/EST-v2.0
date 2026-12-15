@@ -1,0 +1,378 @@
+/* EST v3 preview — Analytics (dengue / malaria), Risk & coverage maps, survey tracks,
+   monthly report framework and the cases & rainfall data panel.
+   Reads the live page's data (allLarval, allManualLarval, allAdult, allManualAdult) and the
+   thresholds kept by dash-preview.js (EST.thresholds). No dependency on Chart.js; charts are
+   inline SVG. Maps use Leaflet + ESRI tiles when Leaflet loaded, else an offline SVG plot. */
+(function(){
+  const $ = s => document.querySelector(s), esc = v => (window.EST ? EST.esc(v) : String(v == null ? '' : v));
+  const T = () => Object.assign({ HI:{mod:1,high:10}, CI:{mod:1,high:10}, BI:{mod:1,high:50}, PI:{mod:1,high:5}, PMHD:{mod:1,high:5}, LD:{mod:1,high:5} }, (window.EST && EST.thresholds) || {});
+  const DAY = 864e5, today = () => new Date();
+  const lvlOf = (k, v) => v == null || isNaN(v) ? 'na' : v >= T()[k].high ? 'high' : v >= T()[k].mod ? 'moderate' : 'low';
+  const rank = { high:3, moderate:2, low:1, na:0 };
+  const C = { high:'var(--e-c-high)', moderate:'var(--e-c-mod)', low:'var(--e-c-low)', na:'var(--e-mut3)', c1:'var(--e-c1)', c2:'var(--e-c2)', c3:'var(--e-c3)' };
+  const f1 = v => v == null || isNaN(v) ? '—' : (+v).toFixed(1);
+  const f2 = v => v == null || isNaN(v) ? '—' : (+v).toFixed(2);
+  const iso = d => d.toISOString().slice(0, 10);
+  const mKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  const mLabel = k => new Date(+k.slice(0, 4), +k.slice(5) - 1, 1).toLocaleDateString('en-IN', { month:'short', year:'2-digit' });
+  const pill = (l, t) => window.EST ? EST.pill(l, t) : (t || l);
+
+  /* ── Supabase REST (same session headers as the live page) ── */
+  let dataTableOk = true;
+  async function sb(path, opts){
+    const r = await fetch(SB_URL + '/rest/v1/' + path, Object.assign({ headers: Object.assign({}, sbH(), { 'Prefer': (opts && opts.prefer) || 'return=representation' }) }, opts || {}));
+    if (r.status === 404){ dataTableOk = false; throw new Error('table missing'); }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const t = await r.text(); return t ? JSON.parse(t) : null;
+  }
+
+  /* ── normalised survey records ───────────────────────────────── */
+  const dOf = s => { const d = _parseSDate(s.date); return d && !isNaN(d) ? d : null; };
+  const locKey = s => ((s.location || 'Unknown').trim()) + '|' + _sDist(s);
+  function larvalRecs(){
+    return [].concat(allLarval, allManualLarval).map(s => {
+      const d = dOf(s); const houses = s.houses || [];
+      const cont = {}; (s.contDetails || []).forEach(c => { const o = cont[c.name] = cont[c.name] || { name:c.name, examined:0, positive:0, pupae:0 }; o.examined += +c.examined || 0; o.positive += +c.positive || 0; o.pupae += +c.pupae || 0; });
+      houses.forEach(h => (h.contDetails || []).forEach(c => { const o = cont[c.name] = cont[c.name] || { name:c.name, examined:0, positive:0, pupae:0 }; o.examined += +c.examined || 0; o.positive += +c.positive || 0; o.pupae += +c.pupae || 0; }));
+      const dips = (s.dipSites && s.dipSites.length) ? s.dipSites : houses.filter(h => (h.dips || 0) > 0);
+      const nd = dips.reduce((a, x) => a + (+x.dips || 0), 0), nl = dips.reduce((a, x) => a + (+x.larvae || 0), 0), np = dips.reduce((a, x) => a + (+x.pupae || 0), 0);
+      const pupH = houses.length ? houses.filter(h => (h.pupal || 0) > 0 || (h.contDetails || []).some(c => c.pupae > 0)).length : ((parseFloat(s.totalPupalContainers) || 0) > 0 ? 1 : 0);
+      return { s, d, key:locKey(s), locality:(s.location || 'Unknown').trim(), district:_sDist(s), hEx:_hEx(s), hPos:_hPos(s), tCont:_tCont(s), tPos:_tPos(s), pupH, cont:Object.values(cont), nd, nl, np, sites:dips.length, posSites:dips.filter(x => (+x.larvae || 0) + (+x.pupae || 0) > 0).length, dipSites:dips, lat:+s.lat || null, lng:+s.lng || null, houses, mod:'larval', manual:allManualLarval.includes(s) };
+    });
+  }
+  function adultRecs(){
+    return [].concat(allAdult, allManualAdult).map(s => {
+      const d = dOf(s); const mh = parseFloat(s.totalManHours) || 0; const sp = s.speciesBreakdown || [];
+      const an = sp.filter(x => (x.genus || '').toUpperCase() === 'ANOPHELES').reduce((a, x) => a + (+x.indoor || 0) + (+x.outdoor || 0), 0);
+      const bySp = {}; sp.forEach(x => { const n = (+x.indoor || 0) + (+x.outdoor || 0); if (n) bySp[x.name] = { name:x.name, genus:(x.genus || '').toUpperCase(), n }; });
+      return { s, d, key:locKey(s), locality:(s.location || 'Unknown').trim(), district:_sDist(s), mh, an, cx:+s.totCulex || 0, tot:+s.totalMosq || 0, bySp, method:s.collType === 'resting' ? 'Resting (indoor)' : s.collType === 'hlc' ? 'HLC' : (s.collType || 'Resting'), lat:+s.lat || null, lng:+s.lng || null, houses:s.houses || [], mod:'adult', manual:allManualAdult.includes(s) };
+    });
+  }
+  const inRange = (r, from, to) => r.d && r.d >= from && r.d <= to;
+  function monthlyData(){ return window._estMonthly || []; }
+
+  /* ── SVG chart helper: lines / bars, left axis + optional right axis ───── */
+  function chart(o){
+    const W = 640, H = o.height || 220, L = 40, R = o.y2 ? 44 : 10, B = 30, Tp = 12, n = o.labels.length || 1;
+    const left = o.series.filter(s => !s.y2), right = o.series.filter(s => s.y2);
+    const allL = left.flatMap(s => s.values.filter(v => v != null)).sort((a, b) => a - b);
+    const trueMax = Math.max(o.minMax || 1, ...allL, o.thr || 0);
+    // clip extreme outliers so the rest of the series stays readable; clipped points are marked
+    const p90 = allL.length > 4 ? allL[Math.floor(allL.length * 0.9)] : trueMax; const clipAt = Math.max((o.thr || 0) * 3, p90 * 1.5, o.minMax || 1);
+    const maxL = (trueMax > clipAt * 1.2 ? clipAt : trueMax) * 1.12;
+    const maxR = Math.max(1, ...right.flatMap(s => s.values.filter(v => v != null))) * 1.12;
+    const x = i => L + (W - L - R) * (i + 0.5) / n, yL = v => Tp + (H - Tp - B) * (1 - v / maxL), yR = v => Tp + (H - Tp - B) * (1 - v / maxR);
+    let g = '';
+    for (let i = 0; i <= 4; i++){ const v = maxL / 1.12 * i / 4, yy = yL(v); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--e-row)"/><text x="${L - 6}" y="${yy + 4}" font-size="10" fill="var(--e-mut)" text-anchor="end">${v >= 100 ? Math.round(v) : v.toFixed(v < 10 ? 1 : 0)}</text>`; if (o.y2){ const v2 = maxR / 1.12 * i / 4; g += `<text x="${W - R + 6}" y="${yy + 4}" font-size="10" fill="var(--e-mut)">${v2 >= 100 ? Math.round(v2) : v2.toFixed(v2 < 10 ? 1 : 0)}</text>`; } }
+    if (o.thr != null && o.thr < maxL) g += `<line x1="${L}" x2="${W - R}" y1="${yL(o.thr)}" y2="${yL(o.thr)}" stroke="var(--e-err)" stroke-dasharray="4 3"/><text x="${W - R - 2}" y="${yL(o.thr) - 3}" font-size="10" fill="var(--e-err)" text-anchor="end">${esc(o.thrLabel || '')}</text>`;
+    const bars = o.series.filter(s => s.type === 'bar'); const bw = Math.min(26, (W - L - R) / n * 0.7 / Math.max(1, bars.length));
+    bars.forEach((s, bi) => s.values.forEach((v, i) => { if (v == null) return; const yy = s.y2 ? yR(v) : yL(v); const xx = x(i) - bw * bars.length / 2 + bi * bw; g += `<rect x="${xx}" y="${yy}" width="${bw - 1}" height="${H - B - yy}" rx="2" fill="${s.color}" opacity="${s.opacity || 1}"><title>${esc(o.labels[i])} · ${esc(s.name)}: ${(+v).toFixed(1)}</title></rect>`; }));
+    const yc = (v, y2) => y2 ? yR(v) : yL(Math.min(v, maxL / 1.12));
+    o.series.filter(s => s.type !== 'bar').forEach(s => { let path = '', pen = false; s.values.forEach((v, i) => { if (v == null){ pen = false; return; } path += (pen ? 'L' : 'M') + x(i) + ',' + yc(v, s.y2) + ' '; pen = true; }); g += `<path d="${path}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="${s.dash || ''}"/>`; s.values.forEach((v, i) => { if (v == null) return; const clipped = !s.y2 && v > maxL / 1.12; g += `<circle cx="${x(i)}" cy="${yc(v, s.y2)}" r="3.2" fill="${s.color}"><title>${esc(o.labels[i])} · ${esc(s.name)}: ${(+v).toFixed(1)}</title></circle>`; if (clipped) g += `<text x="${x(i)}" y="${Tp - 2}" font-size="10" font-weight="700" fill="${s.color}" text-anchor="middle">▲ ${(+v).toFixed(0)}</text>`; }); });
+    o.labels.forEach((l, i) => { if (n <= 14 || i % Math.ceil(n / 14) === 0) g += `<text x="${x(i)}" y="${H - 9}" font-size="10" fill="var(--e-mut)" text-anchor="middle">${esc(l)}</text>`; });
+    const legend = o.series.map(s => `<span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--e-mut)"><i style="width:10px;height:${s.type === 'bar' ? 10 : 3}px;border-radius:2px;background:${s.color};display:inline-block"></i>${esc(s.name)}${s.y2 ? ' (right axis)' : ''}</span>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;font-family:var(--e-font)" role="img" aria-label="${esc(o.label || '')}">${g}</svg><div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px">${legend}</div>`;
+  }
+  function hbars(rows, o){ // horizontal bars: rows [{label, v, color, sub}]
+    const max = Math.max(o && o.minMax || 1, ...rows.map(r => r.v || 0));
+    return `<div style="display:flex;flex-direction:column;gap:7px">${rows.map(r => `<div style="display:grid;grid-template-columns:${o && o.labelW || 150}px 1fr 64px;align-items:center;gap:10px;font-size:12px"><span style="color:var(--e-head);overflow:hidden;white-space:nowrap;text-overflow:ellipsis" title="${esc(r.label)}">${esc(r.label)}</span><span class="eprog" style="height:12px"><i style="height:12px;width:${Math.max(1, (r.v || 0) / max * 100)}%;background:${r.color || C.c1}"></i></span><b class="num" style="text-align:right;color:var(--e-head)">${r.text != null ? r.text : f1(r.v)}</b></div>`).join('')}</div>`;
+  }
+
+  /* ════════════════════════ ANALYTICS ═══════════════════════════ */
+  let anVector = 'dengue', anYear = null, anDist = 'all';
+  const monthsOfYear = y => Array.from({ length:12 }, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`);
+  function years(){ const ys = new Set(); larvalRecs().concat(adultRecs()).forEach(r => { if (r.d) ys.add(r.d.getFullYear()); }); return [...ys].sort((a, b) => b - a); }
+  window.estAnSet = function(k, v, btn){ if (k === 'vector'){ anVector = v; document.querySelectorAll('#an-vec button').forEach(b => b.classList.toggle('on', b === btn)); } if (k === 'year') anYear = +v; if (k === 'dist') anDist = v; estRenderAnalytics(); };
+  window.estRenderAnalytics = function(){
+    const root = $('#an-v3'); if (!root) return;
+    const ys = years(); if (!anYear || !ys.includes(anYear)) anYear = ys[0] || today().getFullYear();
+    const ysel = $('#an-year'); if (ysel){ ysel.innerHTML = ys.map(y => `<option${y === anYear ? ' selected' : ''}>${y}</option>`).join(''); }
+    const dsel = $('#an-dist'); if (dsel){ const ds = [...new Set(larvalRecs().concat(adultRecs()).map(r => r.district).filter(Boolean))].sort(); dsel.innerHTML = '<option value="all">All districts</option>' + ds.map(d => `<option value="${esc(d)}"${d === anDist ? ' selected' : ''}>${esc(d)}</option>`).join(''); }
+    const months = monthsOfYear(anYear), labels = months.map(mLabel);
+    const md = monthlyData().filter(m => m.month.startsWith(anYear + '') && (anDist === 'all' || m.district === anDist));
+    const mdBy = k => months.map(m => { const rows = md.filter(x => x.month === m); return rows.length ? rows.reduce((a, x) => a + (+x[k] || 0), 0) : null; });
+    const rain = months.map(m => { const rows = md.filter(x => x.month === m && x.rainfall_mm != null); return rows.length ? rows.reduce((a, x) => a + (+x.rainfall_mm || 0), 0) / rows.length : null; });
+    const hasRain = rain.some(v => v != null);
+    const distF = r => anDist === 'all' || r.district === anDist;
+    if (anVector === 'dengue') root.innerHTML = renderDengue(months, labels, mdBy, rain, hasRain, distF);
+    else root.innerHTML = renderMalaria(months, labels, mdBy, rain, hasRain, distF);
+  };
+  function kpi(lab, val, sub, color){ return `<div class="ecard ecard-p ekpi"><div class="ekpi-lab">${lab}</div><div class="ekpi-val" style="color:${color || 'var(--e-head)'}">${val}</div><div class="ekpi-sub">${sub}</div></div>`; }
+  const lvlColor = (k, v) => ({ high:C.high, moderate:C.moderate, low:C.low, na:'var(--e-head)' })[lvlOf(k, v)];
+  function renderDengue(months, labels, mdBy, rain, hasRain, distF){
+    const L = larvalRecs().filter(r => r.d && r.d.getFullYear() === anYear && distF(r));
+    const agg = rs => { const o = { n:rs.length, hEx:0, hPos:0, tCont:0, tPos:0, pupH:0, pupae:0 }; rs.forEach(r => { o.hEx += r.hEx; o.hPos += r.hPos; o.tCont += r.tCont; o.tPos += r.tPos; o.pupH += r.pupH; o.pupae += r.cont.reduce((a, c) => a + c.pupae, 0); }); o.HI = o.hEx ? o.hPos / o.hEx * 100 : null; o.CI = o.tCont ? o.tPos / o.tCont * 100 : null; o.BI = o.hEx ? o.tPos / o.hEx * 100 : null; o.PI = o.hEx ? o.pupH / o.hEx * 100 : null; return o; };
+    const Y = agg(L); const byM = months.map(m => agg(L.filter(r => mKey(r.d) === m)));
+    const cases = mdBy('dengue_cases'); const hasCases = cases.some(v => v != null);
+    const series = [{ name:'HI %', color:C.c1, values:byM.map(o => o.HI) }, { name:'CI %', color:C.c3, values:byM.map(o => o.CI) }, { name:'BI', color:C.c2, values:byM.map(o => o.BI) }];
+    if (hasCases) series.push({ name:'Dengue cases', color:'rgba(234,77,77,.35)', type:'bar', values:cases, y2:true });
+    if (hasRain) series.push({ name:'Rainfall (mm)', color:'#7aa7e9', dash:'5 4', values:rain, y2:true });
+    const dists = {}; L.forEach(r => { (dists[r.district] = dists[r.district] || []).push(r); });
+    const distRows = Object.keys(dists).sort().map(d => { const o = agg(dists[d]); return { d, o }; });
+    const cont = {}; L.forEach(r => r.cont.forEach(c => { const o = cont[c.name] = cont[c.name] || { name:c.name, examined:0, positive:0, pupae:0 }; o.examined += c.examined; o.positive += c.positive; o.pupae += c.pupae; }));
+    const cRows = Object.values(cont).filter(c => c.examined).sort((a, b) => b.positive - a.positive); const totPos = cRows.reduce((a, c) => a + c.positive, 0) || 1, totPup = cRows.reduce((a, c) => a + c.pupae, 0);
+    const caseTot = hasCases ? cases.reduce((a, v) => a + (v || 0), 0) : null;
+    return `
+      <div class="ov-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px">
+        ${kpi('House index', f1(Y.HI) + (Y.HI == null ? '' : '%'), `${Y.hPos} of ${Y.hEx.toLocaleString()} houses`, lvlColor('HI', Y.HI))}
+        ${kpi('Container index', f1(Y.CI) + (Y.CI == null ? '' : '%'), `${Y.tPos} of ${Y.tCont.toLocaleString()} containers`, lvlColor('CI', Y.CI))}
+        ${kpi('Breteau index', f1(Y.BI), Y.hEx < 100 ? 'provisional · under 100 houses' : 'positive containers / 100 houses', lvlColor('BI', Y.BI))}
+        ${kpi('Pupal index', f1(Y.PI) + (Y.PI == null ? '' : '%'), `${Y.pupH} houses with pupae · ${Y.pupae} pupae counted`, lvlColor('PI', Y.PI))}
+        ${kpi('Larval surveys', Y.n, anYear + (anDist === 'all' ? ' · all districts' : ' · ' + esc(anDist)))}
+        ${kpi('Dengue cases', caseTot == null ? '—' : caseTot, caseTot == null ? 'no case data entered · Admin → Case & rainfall data' : 'reported, ' + anYear, caseTot ? C.high : '')}
+      </div>
+      <section class="ecard ecard-p" style="margin-bottom:14px"><div class="eh2" style="margin:0 0 8px">Aedes indices by month, ${anYear}${hasCases || hasRain ? ' — with ' + [hasCases ? 'dengue cases' : '', hasRain ? 'rainfall' : ''].filter(Boolean).join(' and ') : ''}</div>
+        ${chart({ labels, series, thr:T().HI.high, thrLabel:'HI / CI high ≥ ' + T().HI.high, y2:hasCases || hasRain, label:'Aedes indices by month' })}
+        <div class="esub" style="margin-top:8px">HI = % houses with Aedes larvae/pupae · CI = % wet containers positive · BI = positive containers per 100 houses (reliable from 100 houses) · PI = % houses with pupae. Thresholds from Settings (WHO / NVBDCP defaults).</div></section>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:14px">
+        <section class="ecard ecard-p"><div class="eh2" style="margin:0 0 10px">District comparison, ${anYear}</div>
+          <div class="etbl-wrap"><table class="etbl"><thead><tr><th>District</th><th class="num">Surveys</th><th class="num">Houses</th><th class="num">HI</th><th class="num">CI</th><th class="num">BI</th><th class="num">PI</th><th>Level</th></tr></thead><tbody>
+          ${distRows.length ? distRows.map(({ d, o }) => { const lv = ['HI','CI','BI'].map(k => lvlOf(k, o[k])).reduce((a, b) => rank[b] > rank[a] ? b : a, 'na'); return `<tr><td class="strong">${esc(d)}</td><td class="num">${o.n}</td><td class="num">${o.hEx}</td><td class="num" style="color:${lvlColor('HI', o.HI)}">${f1(o.HI)}</td><td class="num">${f1(o.CI)}</td><td class="num">${f1(o.BI)}${o.hEx < 100 && o.BI != null ? '*' : ''}</td><td class="num">${f1(o.PI)}</td><td>${pill(lv === 'na' ? 'grey' : lv, lv === 'na' ? 'No data' : lv[0].toUpperCase() + lv.slice(1))}</td></tr>`; }).join('') : '<tr><td colspan="8" class="esub" style="padding:16px">No larval surveys in this period.</td></tr>'}</tbody></table></div></section>
+        <section class="ecard ecard-p"><div class="eh2" style="margin:0 0 4px">Container productivity, ${anYear}</div><div class="esub" style="margin-bottom:10px">Share of all positive containers (bar) · % positive of examined · pupae found. The most productive types are the source-reduction priority.</div>
+          ${cRows.length ? hbars(cRows.slice(0, 10).map(c => ({ label:c.name, v:c.positive / totPos * 100, text:(c.positive / totPos * 100).toFixed(0) + '%', color:c.pupae ? C.high : C.c1 })), { labelW:140 }) : '<div class="esub">No container-type data in this period.</div>'}
+          ${cRows.length ? `<div class="etbl-wrap" style="margin-top:12px"><table class="etbl"><thead><tr><th>Container type</th><th class="num">Examined</th><th class="num">Positive</th><th class="num">% positive</th><th class="num">Pupae</th></tr></thead><tbody>${cRows.map(c => `<tr><td>${esc(c.name)}</td><td class="num">${c.examined}</td><td class="num">${c.positive}</td><td class="num">${(c.positive / c.examined * 100).toFixed(1)}</td><td class="num" style="color:${c.pupae ? C.high : ''}">${c.pupae || '—'}</td></tr>`).join('')}<tr class="strong"><td>Total</td><td class="num">${cRows.reduce((a, c) => a + c.examined, 0)}</td><td class="num">${totPos}</td><td class="num">${(totPos / (cRows.reduce((a, c) => a + c.examined, 0) || 1) * 100).toFixed(1)}</td><td class="num">${totPup || '—'}</td></tr></tbody></table></div>` : ''}</section>
+      </div>`;
+  }
+  function renderMalaria(months, labels, mdBy, rain, hasRain, distF){
+    const A = adultRecs().filter(r => r.d && r.d.getFullYear() === anYear && distF(r));
+    const L = larvalRecs().filter(r => r.d && r.d.getFullYear() === anYear && distF(r) && r.nd > 0);
+    const aggA = rs => { const o = { n:rs.length, mh:0, an:0, cx:0, tot:0, sp:{} }; rs.forEach(r => { o.mh += r.mh; o.an += r.an; o.cx += r.cx; o.tot += r.tot; Object.values(r.bySp).forEach(x => { const s = o.sp[x.name] = o.sp[x.name] || { name:x.name, genus:x.genus, n:0 }; s.n += x.n; }); }); o.PMHD = o.mh ? o.an / o.mh : null; o.TMHD = o.mh ? o.tot / o.mh : null; return o; };
+    const aggL = rs => { const o = { n:rs.length, nd:0, nl:0, np:0, sites:0, posSites:0 }; rs.forEach(r => { o.nd += r.nd; o.nl += r.nl; o.np += r.np; o.sites += r.sites; o.posSites += r.posSites; }); o.LD = o.nd ? o.nl / o.nd : null; o.PD = o.nd ? o.np / o.nd : null; return o; };
+    const YA = aggA(A), YL = aggL(L);
+    const byMA = months.map(m => aggA(A.filter(r => mKey(r.d) === m))), byML = months.map(m => aggL(L.filter(r => mKey(r.d) === m)));
+    const pv = mdBy('malaria_pv'), pf = mdBy('malaria_pf'); const hasCases = pv.some(v => v != null) || pf.some(v => v != null);
+    const series = [{ name:'Anopheles per man-hour (PMHD)', color:C.c1, values:byMA.map(o => o.PMHD) }, { name:'Anopheles larvae per dip', color:C.c3, values:byML.map(o => o.LD) }];
+    if (hasCases){ series.push({ name:'Malaria Pv', color:'rgba(255,162,29,.45)', type:'bar', values:pv, y2:true }); series.push({ name:'Malaria Pf', color:'rgba(234,77,77,.45)', type:'bar', values:pf, y2:true }); }
+    if (hasRain) series.push({ name:'Rainfall (mm)', color:'#7aa7e9', dash:'5 4', values:rain, y2:true });
+    const sp = Object.values(YA.sp).filter(x => x.genus === 'ANOPHELES').sort((a, b) => b.n - a.n); const anTot = sp.reduce((a, x) => a + x.n, 0) || 1;
+    const dists = {}; A.forEach(r => { (dists[r.district] = dists[r.district] || { A:[], L:[] }).A.push(r); }); L.forEach(r => { (dists[r.district] = dists[r.district] || { A:[], L:[] }).L.push(r); });
+    const sites = L.flatMap(r => r.dipSites.filter(x => (+x.larvae || 0) + (+x.pupae || 0) > 0).map(x => ({ r, x }))).sort((a, b) => b.r.d - a.r.d).slice(0, 40);
+    const caseTot = hasCases ? [pv, pf].map(a => a.reduce((s, v) => s + (v || 0), 0)) : null;
+    return `
+      <div class="ov-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px">
+        ${kpi('Anopheles density', f2(YA.PMHD), `per man-hour · ${YA.an} anophelines in ${f1(YA.mh)} man-hours`, lvlColor('PMHD', YA.PMHD))}
+        ${kpi('All mosquitoes (TMHD)', f2(YA.TMHD), `${YA.tot.toLocaleString()} caught · ${YA.cx} Culex`)}
+        ${kpi('Larvae per dip', f2(YL.LD), `${YL.nl} larvae in ${YL.nd} dips`, lvlColor('LD', YL.LD))}
+        ${kpi('Pupae per dip', f2(YL.PD), `${YL.np} pupae`)}
+        ${kpi('Breeding sites positive', YL.sites ? (YL.posSites / YL.sites * 100).toFixed(0) + '%' : '—', `${YL.posSites} of ${YL.sites} dip sites`, YL.sites && YL.posSites / YL.sites >= 0.5 ? C.high : '')}
+        ${kpi('Malaria cases', caseTot ? caseTot[0] + caseTot[1] : '—', caseTot ? `Pv ${caseTot[0]} · Pf ${caseTot[1]} · ${anYear}` : 'no case data entered · Admin → Case & rainfall data', caseTot && caseTot[1] ? C.high : '')}
+      </div>
+      <section class="ecard ecard-p" style="margin-bottom:14px"><div class="eh2" style="margin:0 0 8px">Anopheles density by month, ${anYear}${hasCases || hasRain ? ' — with ' + [hasCases ? 'malaria cases' : '', hasRain ? 'rainfall' : ''].filter(Boolean).join(' and ') : ''}</div>
+        ${chart({ labels, series, thr:T().PMHD.high, thrLabel:'PMHD high ≥ ' + T().PMHD.high, y2:hasCases || hasRain, label:'Anopheles density by month' })}
+        <div class="esub" style="margin-top:8px">PMHD = anophelines collected per man-hour of indoor resting collection · larvae per dip from dipping sites (An./Cx.). Thresholds from Settings.</div></section>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:14px">
+        <section class="ecard ecard-p"><div class="eh2" style="margin:0 0 4px">Anopheles species, ${anYear}</div><div class="esub" style="margin-bottom:10px">Share of all anophelines collected. Known vectors in A&amp;N: An. sundaicus, An. culicifacies, An. stephensi, An. fluviatilis, An. minimus, An. dirus.</div>
+          ${sp.length ? hbars(sp.slice(0, 12).map(x => ({ label:x.name, v:x.n / anTot * 100, text:x.n + ' (' + (x.n / anTot * 100).toFixed(0) + '%)', color:/sundaicus|culicifacies|stephensi|fluviatilis|minimus|dirus/i.test(x.name) ? C.high : C.c1 })), { labelW:150 }) : '<div class="esub">No adult collections with species counts in this period.</div>'}</section>
+        <section class="ecard ecard-p"><div class="eh2" style="margin:0 0 10px">District comparison, ${anYear}</div>
+          <div class="etbl-wrap"><table class="etbl"><thead><tr><th>District</th><th class="num">Collections</th><th class="num">Man-hours</th><th class="num">PMHD (An.)</th><th class="num">Dips</th><th class="num">Larvae/dip</th><th>Level</th></tr></thead><tbody>
+          ${Object.keys(dists).length ? Object.keys(dists).sort().map(d => { const a = aggA(dists[d].A), l = aggL(dists[d].L); const lv = [lvlOf('PMHD', a.PMHD), lvlOf('LD', l.LD)].reduce((x, y) => rank[y] > rank[x] ? y : x, 'na'); return `<tr><td class="strong">${esc(d)}</td><td class="num">${a.n}</td><td class="num">${f1(a.mh)}</td><td class="num" style="color:${lvlColor('PMHD', a.PMHD)}">${f2(a.PMHD)}</td><td class="num">${l.nd}</td><td class="num" style="color:${lvlColor('LD', l.LD)}">${f2(l.LD)}</td><td>${pill(lv === 'na' ? 'grey' : lv, lv === 'na' ? 'No data' : lv[0].toUpperCase() + lv.slice(1))}</td></tr>`; }).join('') : '<tr><td colspan="7" class="esub" style="padding:16px">No adult collections or dipping in this period.</td></tr>'}</tbody></table></div></section>
+      </div>
+      <section class="ecard ecard-p"><div class="eh2" style="margin:0 0 4px">Positive breeding sites (dipping), ${anYear}</div><div class="esub" style="margin-bottom:10px">Latest 40 dip sites where larvae or pupae were found, with the field remark (habitat).</div>
+        <div class="etbl-wrap"><table class="etbl"><thead><tr><th>Date</th><th>Locality</th><th>Site</th><th class="num">Dips</th><th class="num">Larvae</th><th class="num">Pupae</th><th>Habitat / remark</th><th></th></tr></thead><tbody>
+        ${sites.length ? sites.map(({ r, x }) => `<tr><td>${esc(r.s.date)}</td><td><div class="strong">${esc(r.locality)}</div><div class="esub" style="font-size:11.5px">${esc(r.district)}</div></td><td>${esc(x.siteNo || x.houseNo || '')}</td><td class="num">${x.dips || 0}</td><td class="num" style="color:${C.high}">${x.larvae || 0}</td><td class="num">${x.pupae || 0}</td><td>${esc(x.remark || x.remarks || '—')}</td><td>${x.lat && x.lng ? `<a class="ebtn ebtn-sm" target="_blank" rel="noopener" href="https://maps.google.com/?q=${x.lat},${x.lng}">Map</a>` : ''}</td></tr>`).join('') : '<tr><td colspan="8" class="esub" style="padding:16px">No positive dip sites in this period.</td></tr>'}</tbody></table></div></section>`;
+  }
+
+  /* ════════════════════════ MAPS ════════════════════════════════ */
+  let mapTab = 'risk', mapVector = 'dengue', mapObj = null, mapLayer = null, trackSel = '';
+  function localities(){
+    const out = {};
+    const add = (r, mod) => { const o = out[r.key] = out[r.key] || { key:r.key, locality:r.locality, district:r.district, lat:[], lng:[], larval:[], adult:[], last:null, lastL:null, lastA:null };
+      if (r.lat && r.lng) { o.lat.push(r.lat); o.lng.push(r.lng); } r.houses.forEach(h => { const la = +h.lat, ln = +h.lng; if (la && ln){ o.lat.push(la); o.lng.push(ln); } });
+      o[mod].push(r); if (r.d){ if (!o.last || r.d > o.last) o.last = r.d; const k = mod === 'larval' ? 'lastL' : 'lastA'; if (!o[k] || r.d > o[k]) o[k] = r.d; } };
+    larvalRecs().forEach(r => add(r, 'larval')); adultRecs().forEach(r => add(r, 'adult'));
+    return Object.values(out).map(o => { o.lat = o.lat.length ? o.lat.reduce((a, b) => a + b, 0) / o.lat.length : null; o.lng = o.lng.length ? o.lng.reduce((a, b) => a + b, 0) / o.lng.length : null; o.days = o.last ? Math.floor((today() - o.last) / DAY) : null; return o; });
+  }
+  function riskOf(o, vector){
+    const now = today(), w1 = [new Date(now - 30 * DAY), now], w0 = [new Date(now - 60 * DAY), new Date(now - 30 * DAY)];
+    const win = (rs, w) => rs.filter(r => inRange(r, w[0], w[1]));
+    let idx = {}, idx0 = {}, lastSurvey;
+    if (vector === 'dengue'){
+      const a = rs => { const hEx = rs.reduce((s, r) => s + r.hEx, 0), hPos = rs.reduce((s, r) => s + r.hPos, 0), tC = rs.reduce((s, r) => s + r.tCont, 0), tP = rs.reduce((s, r) => s + r.tPos, 0), pH = rs.reduce((s, r) => s + r.pupH, 0); return { HI: hEx ? hPos / hEx * 100 : null, CI: tC ? tP / tC * 100 : null, BI: hEx ? tP / hEx * 100 : null, PI: hEx ? pH / hEx * 100 : null, n:rs.length, hEx }; };
+      idx = a(win(o.larval, w1)); idx0 = a(win(o.larval, w0)); lastSurvey = o.lastL;
+    } else {
+      const a = (as, ls) => { const mh = as.reduce((s, r) => s + r.mh, 0), an = as.reduce((s, r) => s + r.an, 0), nd = ls.reduce((s, r) => s + r.nd, 0), nl = ls.reduce((s, r) => s + r.nl, 0); return { PMHD: mh ? an / mh : null, LD: nd ? nl / nd : null, n:as.length + ls.filter(r => r.nd).length }; };
+      idx = a(win(o.adult, w1), win(o.larval, w1)); idx0 = a(win(o.adult, w0), win(o.larval, w0)); lastSurvey = [o.lastA, ...o.larval.filter(r => r.nd).map(r => r.d)].filter(Boolean).sort((x, y) => y - x)[0];
+    }
+    const keys = vector === 'dengue' ? ['HI','CI','BI'] : ['PMHD','LD'];
+    const level = keys.map(k => lvlOf(k, idx[k])).reduce((x, y) => rank[y] > rank[x] ? y : x, 'na');
+    const driver = keys.filter(k => lvlOf(k, idx[k]) === level).map(k => `${k} ${f1(idx[k])}`).join(', ');
+    const rising = keys.some(k => idx[k] != null && idx0[k] != null && idx0[k] > 0 && idx[k] >= idx0[k] * 1.25 && lvlOf(k, idx[k]) !== 'low') || keys.some(k => idx[k] != null && idx0[k] === 0 && idx[k] > 0 && lvlOf(k, idx[k]) !== 'low');
+    const days = lastSurvey ? Math.floor((now - lastSurvey) / DAY) : null;
+    let cls, label;
+    if (days == null){ cls = 'never'; label = 'Never surveyed for this vector'; }
+    else if (days > 60){ cls = 'stale60'; label = `Not surveyed for ${days} days (over 60)`; }
+    else if (days > 30){ cls = 'stale30'; label = `Not surveyed for ${days} days (31–60)`; }
+    else if (level === 'high' && rising){ cls = 'high-rising'; label = 'High and rising'; }
+    else if (level === 'high'){ cls = 'high'; label = 'High'; }
+    else if (level === 'moderate'){ cls = 'moderate'; label = rising ? 'Moderate, rising' : 'Moderate'; }
+    else if (level === 'low'){ cls = 'low'; label = 'Low'; }
+    else { cls = 'stale30'; label = 'Surveyed, no index could be computed'; }
+    return { cls, label, level, rising, days, idx, idx0, driver, n:idx.n };
+  }
+  const RISK_STYLE = { 'high-rising':{ c:'#9b1c1c', t:'High & rising' }, high:{ c:'#ea4d4d', t:'High' }, moderate:{ c:'#ffa21d', t:'Moderate' }, low:{ c:'#17c666', t:'Low' }, stale30:{ c:'#b8bec9', t:'Not surveyed 31–60 d' }, stale60:{ c:'#6b7280', t:'Not surveyed > 60 d' }, never:{ c:'#e5e7eb', t:'Never surveyed' } };
+  const COV_STYLE = { ok:{ c:'#17c666', t:'Surveyed in last 30 days' }, warn:{ c:'#ffa21d', t:'31–60 days ago' }, late:{ c:'#ea4d4d', t:'Over 60 days ago' } };
+  function legendHtml(vector){
+    const t = T(); const idxTxt = vector === 'dengue' ? `HI or CI ≥ ${t.HI.high}%, or BI ≥ ${t.BI.high}` : `Anopheles per man-hour ≥ ${t.PMHD.high}, or larvae per dip ≥ ${t.LD.high}`;
+    const modTxt = vector === 'dengue' ? `HI or CI ≥ ${t.HI.mod}%, or BI ≥ ${t.BI.mod}` : `PMHD ≥ ${t.PMHD.mod} or larvae per dip ≥ ${t.LD.mod}`;
+    const rows = [['high-rising', `${idxTxt} in the last 30 days, and at least 25% above the previous 30 days`], ['high', `${idxTxt} in the last 30 days`], ['moderate', `${modTxt} (below high) in the last 30 days`], ['low', `All indices below ${vector === 'dengue' ? t.HI.mod + '%' : 'the moderate level'} in the last 30 days`], ['stale30', 'Last survey 31–60 days ago — indices are out of date'], ['stale60', 'Last survey more than 60 days ago — needs a survey'], ['never', 'Locality seen only in the other module']];
+    return `<div class="ecard ecard-p" style="font-size:12px"><div class="ekicker" style="margin:0 0 8px">What drives each colour (${vector === 'dengue' ? 'dengue · Aedes' : 'malaria · Anopheles'})</div>${rows.map(([k, txt]) => `<div style="display:flex;gap:9px;align-items:flex-start;margin-bottom:6px"><i style="flex:none;width:12px;height:12px;border-radius:50%;background:${RISK_STYLE[k].c};margin-top:3px;border:1px solid rgba(0,0,0,.15)"></i><div><b style="color:var(--e-head)">${RISK_STYLE[k].t}.</b> ${txt}</div></div>`).join('')}<div class="esub" style="margin-top:8px">Circle size = number of surveys in the last 30 days. Thresholds are the WHO / NVBDCP action levels set under Admin → Settings &amp; thresholds. A locality is placed at the average of its GPS points.</div></div>`;
+  }
+  function drawMap(el, pts, o){ // pts: [{lat,lng,r,color,title,html,stroke}]
+    if (!el) return;
+    if (typeof L !== 'undefined' && L.map){
+      if (!mapObj || mapObj._container !== el){ el.innerHTML = ''; mapObj = L.map(el, { zoomControl:true, attributionControl:true }); L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom:18, attribution:'Tiles © Esri' }).addTo(mapObj); }
+      if (mapLayer) mapLayer.remove(); mapLayer = L.layerGroup().addTo(mapObj);
+      pts.forEach(p => { const m = L.circleMarker([p.lat, p.lng], { radius:p.r || 7, color:p.stroke || '#fff', weight:1.5, fillColor:p.color, fillOpacity:.9 }); if (p.html) m.bindPopup(p.html); if (p.title) m.bindTooltip(p.title); m.addTo(mapLayer); });
+      if (o && o.lines) o.lines.forEach(ln => L.polyline(ln.pts, { color:ln.color || '#3454d1', weight:2.5, opacity:.8 }).addTo(mapLayer));
+      if (pts.length){ const b = L.latLngBounds(pts.map(p => [p.lat, p.lng])); mapObj.fitBounds(b.pad(0.25), { maxZoom:(o && o.maxZoom) || 13 }); } else mapObj.setView([11.7, 92.7], 8);
+      setTimeout(() => mapObj.invalidateSize(), 50);
+      return;
+    }
+    mapObj = null; // offline fallback: plain SVG plot
+    const W = el.clientWidth || 640, H = el.clientHeight || 420;
+    if (!pts.length){ el.innerHTML = `<div class="esub" style="height:${H}px;display:grid;place-items:center">No GPS points for this view.</div>`; return; }
+    let minLa = Math.min(...pts.map(p => p.lat)), maxLa = Math.max(...pts.map(p => p.lat)), minLn = Math.min(...pts.map(p => p.lng)), maxLn = Math.max(...pts.map(p => p.lng));
+    const padLa = (maxLa - minLa || 0.02) * 0.2, padLn = (maxLn - minLn || 0.02) * 0.2; minLa -= padLa; maxLa += padLa; minLn -= padLn; maxLn += padLn;
+    const X = ln => 20 + (ln - minLn) / (maxLn - minLn) * (W - 40), Y = la => H - 20 - (la - minLa) / (maxLa - minLa) * (H - 40);
+    let g = '';
+    for (let i = 1; i < 8; i++) g += `<line x1="0" x2="${W}" y1="${H / 8 * i}" y2="${H / 8 * i}" stroke="rgba(0,0,0,.05)"/><line y1="0" y2="${H}" x1="${W / 8 * i}" x2="${W / 8 * i}" stroke="rgba(0,0,0,.05)"/>`;
+    if (o && o.lines) o.lines.forEach(ln => { g += `<polyline points="${ln.pts.map(p => X(p[1]) + ',' + Y(p[0])).join(' ')}" fill="none" stroke="${ln.color || '#3454d1'}" stroke-width="2"/>`; });
+    pts.forEach(p => { g += `<circle cx="${X(p.lng)}" cy="${Y(p.lat)}" r="${p.r || 7}" fill="${p.color}" stroke="${p.stroke || '#fff'}" stroke-width="1.5"><title>${esc(p.title || '')}</title></circle>`; });
+    el.innerHTML = `<svg width="${W}" height="${H}" style="display:block;background:var(--e-map);border-radius:6px">${g}</svg><div class="esub" style="position:absolute;left:10px;bottom:8px;font-size:11px">Offline plot (map tiles unavailable) · ${pts.length} localities</div>`;
+  }
+  window.estMapTab = function(t, btn){ mapTab = t; document.querySelectorAll('#map-tabs button').forEach(b => b.classList.toggle('on', b === btn)); estRenderMaps(); };
+  window.estMapVector = function(v, btn){ mapVector = v; document.querySelectorAll('#map-vec button').forEach(b => b.classList.toggle('on', b === btn)); estRenderMaps(); };
+  window.estRenderMaps = function(){
+    const el = $('#est-map'), side = $('#map-side'), head = $('#map-head'); if (!el) return;
+    const vecBar = $('#map-vec'); if (vecBar) vecBar.style.display = mapTab === 'risk' ? '' : 'none';
+    const trackBar = $('#map-track-bar'); if (trackBar) trackBar.style.display = mapTab === 'tracks' ? '' : 'none';
+    const locs = localities().filter(o => o.lat && o.lng);
+    if (mapTab === 'risk'){
+      const rows = locs.map(o => Object.assign({ o }, riskOf(o, mapVector)));
+      const pts = rows.map(r => ({ lat:r.o.lat, lng:r.o.lng, r:Math.min(16, 6 + (r.n || 0) * 1.5), color:RISK_STYLE[r.cls].c, stroke:r.cls === 'high-rising' ? '#9b1c1c' : '#fff', title:`${r.o.locality} — ${r.label}`, html:`<b>${esc(r.o.locality)}</b><br>${esc(r.o.district)}<br>${esc(r.label)}${r.driver ? '<br>Driven by: ' + esc(r.driver) : ''}<br>Last survey: ${r.days == null ? 'never' : r.days + ' days ago'}` }));
+      drawMap(el, pts);
+      const counts = {}; rows.forEach(r => counts[r.cls] = (counts[r.cls] || 0) + 1);
+      const noGps = localities().length - locs.length;
+      if (head) head.innerHTML = Object.keys(RISK_STYLE).filter(k => counts[k]).map(k => `<span class="pl pl-grey" style="gap:6px"><i style="width:9px;height:9px;border-radius:50%;background:${RISK_STYLE[k].c};display:inline-block"></i>${RISK_STYLE[k].t}: ${counts[k]}</span>`).join(' ') + (noGps ? ` <span class="esub">· ${noGps} localities have no GPS point (manual entries) and are graded on the Alerts page instead</span>` : '');
+      const top = rows.filter(r => ['high-rising','high','moderate'].includes(r.cls)).sort((a, b) => (a.cls === 'high-rising' ? 0 : a.cls === 'high' ? 1 : 2) - (b.cls === 'high-rising' ? 0 : b.cls === 'high' ? 1 : 2));
+      if (side) side.innerHTML = legendHtml(mapVector) + `<div class="ecard" style="margin-top:12px"><div class="ecard-head" style="padding:12px 16px 6px"><div class="eh2" style="margin:0;font-size:13px">Localities needing action (${top.length})</div></div><div class="etbl-wrap"><table class="etbl"><tbody>${top.length ? top.slice(0, 25).map(r => `<tr><td><div class="strong">${esc(r.o.locality)}</div><div class="esub" style="font-size:11px">${esc(r.o.district)} · ${esc(r.driver || '')}${r.rising ? ' · rising' : ''}</div></td><td style="text-align:right"><span class="pl" style="background:${RISK_STYLE[r.cls].c}22;color:${RISK_STYLE[r.cls].c}">${RISK_STYLE[r.cls].t}</span></td></tr>`).join('') : '<tr><td class="esub" style="padding:12px 16px">Nothing above the action level in the last 30 days.</td></tr>'}</tbody></table></div></div>`;
+    } else if (mapTab === 'coverage'){
+      const cls = o => o.days == null ? 'late' : o.days <= 30 ? 'ok' : o.days <= 60 ? 'warn' : 'late';
+      const pts = locs.map(o => ({ lat:o.lat, lng:o.lng, r:7, color:COV_STYLE[cls(o)].c, title:`${o.locality} — last survey ${o.days == null ? 'unknown' : o.days + ' days ago'}`, html:`<b>${esc(o.locality)}</b><br>${esc(o.district)}<br>Last survey: ${o.last ? iso(o.last) : '—'} (${o.days} days ago)<br>${o.larval.length} larval · ${o.adult.length} adult surveys` }));
+      drawMap(el, pts);
+      const all = localities(); const n30 = all.filter(o => o.days != null && o.days <= 30).length, n60 = all.filter(o => o.days > 30 && o.days <= 60).length, nL = all.filter(o => o.days == null || o.days > 60).length;
+      if (head) head.innerHTML = `<span class="pl pl-ok">≤ 30 days: ${n30}</span> <span class="pl pl-warn">31–60 days: ${n60}</span> <span class="pl pl-err">Over 60 days: ${nL}</span> <span class="esub">of ${all.length} localities ever surveyed · ${all.length - locs.length} without GPS are listed only</span>`;
+      const late = all.filter(o => o.days == null || o.days > 30).sort((a, b) => (b.days || 9999) - (a.days || 9999));
+      if (side) side.innerHTML = `<div class="ecard ecard-p" style="font-size:12px"><div class="ekicker" style="margin:0 0 8px">Coverage colours</div>${Object.keys(COV_STYLE).map(k => `<div style="display:flex;gap:9px;align-items:center;margin-bottom:6px"><i style="width:12px;height:12px;border-radius:50%;background:${COV_STYLE[k].c};border:1px solid rgba(0,0,0,.15)"></i>${COV_STYLE[k].t}</div>`).join('')}<div class="esub" style="margin-top:6px">Days since the latest larval or adult survey of the locality.</div></div>
+        <div class="ecard" style="margin-top:12px"><div class="ecard-head" style="padding:12px 16px 6px"><div class="eh2" style="margin:0;font-size:13px">Not surveyed in 30 days (${late.length})</div></div><div class="etbl-wrap"><table class="etbl"><tbody>${late.slice(0, 40).map(o => `<tr><td><div class="strong">${esc(o.locality)}</div><div class="esub" style="font-size:11px">${esc(o.district)} · last ${o.last ? iso(o.last) : '—'}</div></td><td class="num" style="color:${o.days > 60 || o.days == null ? C.high : C.moderate}">${o.days == null ? '—' : o.days + ' d'}</td><td><button class="ebtn ebtn-sm" onclick="estScheduleResurvey('${esc(o.locality)}|${esc(o.district)}','moderate')">Plan</button></td></tr>`).join('') || '<tr><td class="esub" style="padding:12px 16px">Every locality was surveyed in the last 30 days.</td></tr>'}</tbody></table></div></div>`;
+    } else {
+      const surveys = larvalRecs().concat(adultRecs()).filter(r => r.houses.some(h => +h.lat && +h.lng) || (r.lat && r.lng) || (r.dipSites || []).some(x => +x.lat && +x.lng)).sort((a, b) => (b.d || 0) - (a.d || 0));
+      const sel = $('#map-track-sel'); if (sel){ sel.innerHTML = surveys.map((r, i) => `<option value="${i}"${String(i) === trackSel ? ' selected' : ''}>${esc(r.s.date || '?')} · ${esc(r.locality)} · ${r.mod === 'larval' ? 'Larval' : 'Adult'}${r.manual ? ' (manual)' : ''} · ${esc(r.s.savedBy || '')}</option>`).join(''); if (!surveys[+trackSel]) trackSel = '0'; }
+      const r = surveys[+trackSel];
+      if (!r){ drawMap(el, []); if (head) head.innerHTML = '<span class="esub">No surveys with GPS points.</span>'; if (side) side.innerHTML = ''; return; }
+      const hp = r.houses.filter(h => +h.lat && +h.lng).map(h => ({ lat:+h.lat, lng:+h.lng, r:6, color:h.housePositive ? C.high : (r.mod === 'larval' ? '#3454d1' : '#1c7f79'), title:`${h.houseNo || ''}${h.housePositive ? ' · positive' : ''}`, html:`<b>${esc(h.houseNo || 'House')}</b><br>${h.housePositive ? '<span style="color:#ea4d4d">Positive house</span><br>' : ''}Containers ${h.containers || 0} · positive ${h.positive || 0}${h.pupal ? ' · pupae' : ''}` }));
+      const dp = (r.dipSites || []).filter(x => +x.lat && +x.lng).map(x => ({ lat:+x.lat, lng:+x.lng, r:6, color:(+x.larvae || 0) + (+x.pupae || 0) > 0 ? '#9b1c1c' : '#3dc7be', stroke:'#fff', title:`Dip site ${x.siteNo || ''}`, html:`<b>Dip site ${esc(x.siteNo || '')}</b><br>${x.dips || 0} dips · ${x.larvae || 0} larvae · ${x.pupae || 0} pupae<br>${esc(x.remark || '')}` }));
+      const pts = hp.concat(dp); if (!pts.length && r.lat && r.lng) pts.push({ lat:r.lat, lng:r.lng, r:8, color:'#3454d1', title:r.locality });
+      drawMap(el, pts, { lines: hp.length > 1 ? [{ pts:hp.map(p => [p.lat, p.lng]), color:r.mod === 'larval' ? '#3454d1' : '#1c7f79' }] : [], maxZoom:17 });
+      if (head) head.innerHTML = `<span class="pl pl-acc">${r.mod === 'larval' ? 'Larval' : 'Adult'} survey</span> <b>${esc(r.locality)}</b> · ${esc(r.district)} · ${esc(r.s.date || '')} · ${hp.length} houses${dp.length ? ' · ' + dp.length + ' dip sites' : ''}${r.mod === 'larval' ? ` · HI ${f1(r.hEx ? r.hPos / r.hEx * 100 : null)} · BI ${f1(r.hEx ? r.tPos / r.hEx * 100 : null)}` : ` · PMHD ${f2(r.mh ? r.an / r.mh : null)}`}`;
+      if (side) side.innerHTML = `<div class="ecard ecard-p" style="font-size:12px"><div class="ekicker" style="margin:0 0 8px">Track colours</div><div style="display:flex;gap:9px;align-items:center;margin-bottom:6px"><i style="width:12px;height:12px;border-radius:50%;background:${C.high}"></i>Positive house (Aedes larvae / pupae)</div><div style="display:flex;gap:9px;align-items:center;margin-bottom:6px"><i style="width:12px;height:12px;border-radius:50%;background:#3454d1"></i>Negative house (larval survey)</div><div style="display:flex;gap:9px;align-items:center;margin-bottom:6px"><i style="width:12px;height:12px;border-radius:50%;background:#1c7f79"></i>Collection house (adult survey)</div><div style="display:flex;gap:9px;align-items:center;margin-bottom:6px"><i style="width:12px;height:12px;border-radius:50%;background:#9b1c1c"></i>Dip site with larvae / pupae</div><div style="display:flex;gap:9px;align-items:center"><i style="width:12px;height:12px;border-radius:50%;background:#3dc7be"></i>Dip site, negative</div><div class="esub" style="margin-top:8px">The line joins the houses in the order they were logged. Surveyor: ${esc(r.s.savedBy || '—')}.</div></div>`;
+    }
+  };
+  window.estTrackPick = function(v){ trackSel = String(v); estRenderMaps(); };
+
+  /* ════════════════════════ MONTHLY REPORTS ═════════════════════ */
+  let rpTab = 'larval';
+  const rpRange = () => { const f = $('#rp-from'), t = $('#rp-to'); const from = f && f.value ? new Date(f.value + 'T00:00:00') : new Date(today().getFullYear(), today().getMonth(), 1); const to = t && t.value ? new Date(t.value + 'T23:59:59') : today(); return [from, to]; };
+  window.estRpPreset = function(p){ const n = today(); let f, t; if (p === 'month'){ f = new Date(n.getFullYear(), n.getMonth(), 1); t = n; } else if (p === 'last'){ f = new Date(n.getFullYear(), n.getMonth() - 1, 1); t = new Date(n.getFullYear(), n.getMonth(), 0); } else if (p === 'quarter'){ f = new Date(n.getFullYear(), n.getMonth() - 2, 1); t = n; } else { f = new Date(n.getFullYear(), 0, 1); t = n; } $('#rp-from').value = iso(f); $('#rp-to').value = iso(t); estRpRender(); };
+  window.estRpTab = function(t, btn){ rpTab = t; document.querySelectorAll('#rp-tabs button').forEach(b => b.classList.toggle('on', b === btn)); estRpRender(); };
+  function rpRows(){
+    const [from, to] = rpRange(); const dist = ($('#rp-dist') || {}).value || 'all';
+    if (rpTab === 'larval'){
+      const L = larvalRecs().filter(r => inRange(r, from, to) && (dist === 'all' || r.district === dist));
+      const by = {}; L.forEach(r => { const o = by[r.key] = by[r.key] || { district:r.district, locality:r.locality, n:0, dates:new Set(), hEx:0, hPos:0, tCont:0, tPos:0, pupH:0, nd:0, nl:0, np:0 }; o.n++; if (r.s.date) o.dates.add(r.s.date); o.hEx += r.hEx; o.hPos += r.hPos; o.tCont += r.tCont; o.tPos += r.tPos; o.pupH += r.pupH; o.nd += r.nd; o.nl += r.nl; o.np += r.np; });
+      return Object.values(by);
+    }
+    const A = adultRecs().filter(r => inRange(r, from, to) && (dist === 'all' || r.district === dist));
+    const by = {}; A.forEach(r => { const o = by[r.key] = by[r.key] || { district:r.district, locality:r.locality, n:0, dates:new Set(), methods:new Set(), mh:0, an:0, cx:0, tot:0, sp:{} }; o.n++; if (r.s.date) o.dates.add(r.s.date); o.methods.add(r.method); o.mh += r.mh; o.an += r.an; o.cx += r.cx; o.tot += r.tot; Object.values(r.bySp).forEach(x => { if (x.genus === 'ANOPHELES') o.sp[x.name] = (o.sp[x.name] || 0) + x.n; }); });
+    return Object.values(by);
+  }
+  function rpTable(rows){
+    const groups = {}; rows.forEach(r => (groups[r.district] = groups[r.district] || []).push(r));
+    const dsts = Object.keys(groups).sort();
+    if (rpTab === 'larval'){
+      const cols = ['Sl.', 'Locality', 'Surveys', 'Dates', 'Houses searched', 'Houses +ve', 'HI %', 'Containers searched', 'Containers +ve', 'CI %', 'BI', 'Houses with pupae', 'PI %', 'Dips', 'Larvae', 'Larvae / dip', 'Pupae', 'Pupae / dip'];
+      const line = (r, i, strong) => { const bi = r.hEx ? r.tPos / r.hEx * 100 : null; return `<tr${strong ? ' class="strong"' : ''}><td>${i}</td><td>${esc(r.locality)}</td><td class="num">${r.n}</td><td style="font-size:11px">${r.dates ? [...r.dates].slice(0, 6).join(', ') + (r.dates.size > 6 ? ' …' : '') : ''}</td><td class="num">${r.hEx}</td><td class="num">${r.hPos}</td><td class="num">${f1(r.hEx ? r.hPos / r.hEx * 100 : null)}</td><td class="num">${r.tCont}</td><td class="num">${r.tPos}</td><td class="num">${f1(r.tCont ? r.tPos / r.tCont * 100 : null)}</td><td class="num">${bi == null ? '—' : f1(bi) + (r.hEx < 100 ? '*' : '')}</td><td class="num">${r.pupH}</td><td class="num">${f1(r.hEx ? r.pupH / r.hEx * 100 : null)}</td><td class="num">${r.nd}</td><td class="num">${r.nl}</td><td class="num">${f2(r.nd ? r.nl / r.nd : null)}</td><td class="num">${r.np}</td><td class="num">${f2(r.nd ? r.np / r.nd : null)}</td></tr>`; };
+      const sum = rs => rs.reduce((a, r) => { ['n','hEx','hPos','tCont','tPos','pupH','nd','nl','np'].forEach(k => a[k] += r[k]); return a; }, { locality:'', n:0, hEx:0, hPos:0, tCont:0, tPos:0, pupH:0, nd:0, nl:0, np:0 });
+      let i = 0; const body = dsts.map(d => `<tr><td colspan="${cols.length}" style="background:var(--e-sf2);font-weight:700;color:var(--e-head)">${esc(d)}</td></tr>` + groups[d].sort((a, b) => a.locality.localeCompare(b.locality)).map(r => line(r, ++i)).join('') + line(Object.assign(sum(groups[d]), { locality:'District total' }), '', true)).join('') + (dsts.length > 1 ? line(Object.assign(sum(rows), { locality:'Grand total' }), '', true) : '');
+      return { cols, body, note:'* BI provisional where fewer than 100 houses were searched. Dips, larvae and pupae refer to Anopheles / Culex dipping sites.' };
+    }
+    const spNames = [...new Set(rows.flatMap(r => Object.keys(r.sp)))].sort();
+    const cols = ['Sl.', 'Locality', 'Collections', 'Dates', 'Method', 'Man-hours', ...spNames, 'Total Anopheles', 'Culex', 'Total mosquitoes', 'PMHD (An.)', 'TMHD'];
+    const line = (r, i, strong) => `<tr${strong ? ' class="strong"' : ''}><td>${i}</td><td>${esc(r.locality)}</td><td class="num">${r.n}</td><td style="font-size:11px">${r.dates ? [...r.dates].slice(0, 6).join(', ') + (r.dates.size > 6 ? ' …' : '') : ''}</td><td style="font-size:11px">${r.methods ? [...r.methods].join(', ') : ''}</td><td class="num">${f1(r.mh)}</td>${spNames.map(n => `<td class="num">${r.sp[n] || 0}</td>`).join('')}<td class="num">${r.an}</td><td class="num">${r.cx}</td><td class="num">${r.tot}</td><td class="num">${f2(r.mh ? r.an / r.mh : null)}</td><td class="num">${f2(r.mh ? r.tot / r.mh : null)}</td></tr>`;
+    const sum = rs => rs.reduce((a, r) => { ['n','mh','an','cx','tot'].forEach(k => a[k] += r[k]); Object.keys(r.sp).forEach(n => a.sp[n] = (a.sp[n] || 0) + r.sp[n]); return a; }, { locality:'', n:0, mh:0, an:0, cx:0, tot:0, sp:{} });
+    let i = 0; const body = dsts.map(d => `<tr><td colspan="${cols.length}" style="background:var(--e-sf2);font-weight:700;color:var(--e-head)">${esc(d)}</td></tr>` + groups[d].sort((a, b) => a.locality.localeCompare(b.locality)).map(r => line(r, ++i)).join('') + line(Object.assign(sum(groups[d]), { locality:'District total' }), '', true)).join('') + (dsts.length > 1 ? line(Object.assign(sum(rows), { locality:'Grand total' }), '', true) : '');
+    return { cols, body, note:'PMHD = Anopheles per man-hour · TMHD = all mosquitoes per man-hour. Species columns list the Anopheles species recorded in the period.' };
+  }
+  window.estRpRender = function(){
+    const wrap = $('#rp-table'); if (!wrap) return;
+    if (!$('#rp-from').value) estRpPreset('month');
+    const dsel = $('#rp-dist'); if (dsel && dsel.options.length < 2){ const ds = [...new Set(larvalRecs().concat(adultRecs()).map(r => r.district).filter(Boolean))].sort(); dsel.innerHTML = '<option value="all">All districts</option>' + ds.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join(''); }
+    const rows = rpRows(); const t = rpTable(rows); const [from, to] = rpRange();
+    const title = (rpTab === 'larval' ? 'Monthly larval density' : 'Monthly adult vector density') + ' — ' + from.toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) + ' to ' + to.toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+    const ttl = $('#rp-title'); if (ttl) ttl.textContent = title;
+    wrap.innerHTML = rows.length ? `<table class="etbl rp-tbl"><thead><tr>${t.cols.map(c => `<th${/^(Sl\.|Locality|Dates|Method)$/.test(c) ? '' : ' class="num"'}>${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.body}</tbody></table><div class="esub" style="padding:8px 2px">${t.note}</div>` : '<div class="esub" style="padding:18px">No surveys in this period.</div>';
+    const cnt = $('#rp-count'); if (cnt) cnt.textContent = rows.length ? rows.length + ' localities' : '';
+  };
+  window.estRpPrint = function(){ const w = window.open('', '_blank'); if (!w) return; const tbl = $('#rp-table').innerHTML; w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc($('#rp-title').textContent)}</title><style>body{font-family:Arial,sans-serif;font-size:11px;color:#111;padding:18px}h1{font-size:15px;margin:0 0 2px}p{margin:0 0 10px;color:#555}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#eee;font-size:10px;text-transform:uppercase}.num{text-align:right}.strong td{font-weight:700;background:#f6f6f6}@page{size:A4 landscape;margin:12mm}</style></head><body><h1>${esc($('#rp-title').textContent)}</h1><p>Entomological Surveillance Tool · NVBDCP-SHS, A &amp; N Islands · generated ${new Date().toLocaleString('en-IN')}</p>${tbl}<script>setTimeout(function(){window.print()},300)<\/script></body></html>`); w.document.close(); };
+  window.estRpCsv = function(){ const rows = [...document.querySelectorAll('#rp-table tr')].map(tr => [...tr.children].map(td => '"' + td.textContent.replace(/"/g, '""').trim() + '"').join(',')); const blob = new Blob([rows.join('\n')], { type:'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ($('#rp-title').textContent || 'report').replace(/[^\w]+/g, '_') + '.csv'; a.click(); };
+
+  /* ════════════════════════ CASES & RAINFALL DATA ═══════════════ */
+  window._estMonthly = [];
+  async function loadMonthly(){
+    try{ window._estMonthly = JSON.parse(localStorage.getItem('est3_monthly') || '[]'); }catch(e){}
+    try{ const rows = await sb('monthly_data?select=*&order=month.desc&limit=1000'); if (rows){ window._estMonthly = rows; localStorage.setItem('est3_monthly', JSON.stringify(rows)); } }catch(e){}
+  }
+  window.estRenderData = function(){
+    const tb = $('#md-table tbody'); if (!tb) return;
+    const dsel = $('#md-district'); if (dsel && dsel.options.length < 2){ const ds = [...new Set(larvalRecs().concat(adultRecs()).map(r => r.district).filter(Boolean))].sort(); dsel.innerHTML = ds.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('') + '<option value="All districts">All districts (UT total)</option>'; }
+    if (!$('#md-month').value) $('#md-month').value = mKey(today());
+    const rows = (window._estMonthly || []).slice().sort((a, b) => b.month.localeCompare(a.month) || a.district.localeCompare(b.district));
+    tb.innerHTML = rows.length ? rows.map(r => `<tr><td class="strong">${esc(mLabel(r.month))}</td><td>${esc(r.district)}</td><td class="num">${r.dengue_cases ?? '—'}</td><td class="num">${r.malaria_pv ?? '—'}</td><td class="num">${r.malaria_pf ?? '—'}</td><td class="num">${r.rainfall_mm ?? '—'}</td><td><button class="ebtn ebtn-sm" onclick="estMdEdit('${esc(r.month)}','${esc(r.district)}')">Edit</button> <button class="ebtn ebtn-sm" onclick="estMdDelete('${esc(r.id)}','${esc(r.month)}','${esc(r.district)}')">Delete</button></td></tr>`).join('') : '<tr><td colspan="7" class="esub" style="padding:16px">No monthly data yet. Enter cases and rainfall above, or paste a CSV.</td></tr>';
+    const n = $('#md-notice'); if (n) n.innerHTML = dataTableOk ? '' : '<div class="ecard" style="padding:12px 16px;font-size:13px;color:var(--e-warn);background:var(--e-warn-soft);border-color:transparent">Table <b>monthly_data</b> not found — run <b>supabase-schema-v7-preview.sql</b> once in the Supabase SQL Editor. Until then entries stay on this browser only.</div>';
+  };
+  window.estMdEdit = function(m, d){ const r = (window._estMonthly || []).find(x => x.month === m && x.district === d); if (!r) return; $('#md-month').value = r.month; $('#md-district').value = r.district; $('#md-dengue').value = r.dengue_cases ?? ''; $('#md-pv').value = r.malaria_pv ?? ''; $('#md-pf').value = r.malaria_pf ?? ''; $('#md-rain').value = r.rainfall_mm ?? ''; window.scrollTo({ top:0, behavior:'smooth' }); };
+  async function upsertMonthly(rows){
+    rows.forEach(r => { const i = (window._estMonthly || []).findIndex(x => x.month === r.month && x.district === r.district); if (i >= 0) window._estMonthly[i] = Object.assign({}, window._estMonthly[i], r); else window._estMonthly.push(Object.assign({ id:'local-' + Date.now() + Math.random().toString(36).slice(2, 6) }, r)); });
+    localStorage.setItem('est3_monthly', JSON.stringify(window._estMonthly));
+    try{ await sb('monthly_data?on_conflict=month,district', { method:'POST', body:JSON.stringify(rows), prefer:'resolution=merge-duplicates,return=minimal' }); await loadMonthly(); }catch(e){}
+    estRenderData(); try{ estRenderAnalytics(); }catch(e){}
+  }
+  window.estMdSave = function(){
+    const m = $('#md-month').value, d = $('#md-district').value; if (!m || !d){ alert('Month and district are required.'); return; }
+    const num = id => { const v = $('#' + id).value.trim(); return v === '' ? null : +v; };
+    upsertMonthly([{ month:m, district:d, dengue_cases:num('md-dengue'), malaria_pv:num('md-pv'), malaria_pf:num('md-pf'), rainfall_mm:num('md-rain'), source:'console' }]);
+    ['md-dengue','md-pv','md-pf','md-rain'].forEach(id => $('#' + id).value = '');
+  };
+  window.estMdImport = function(){
+    const txt = $('#md-csv').value.trim(); if (!txt) return; const rows = [];
+    txt.split(/\r?\n/).forEach(line => { const c = line.split(/[,\t;]/).map(x => x.trim().replace(/^"|"$/g, '')); if (c.length < 2 || !/^\d{4}-\d{2}$/.test(c[0])) return; const n = v => v === '' || v == null ? null : +v; rows.push({ month:c[0], district:c[1], dengue_cases:n(c[2]), malaria_pv:n(c[3]), malaria_pf:n(c[4]), rainfall_mm:n(c[5]), source:'csv' }); });
+    if (!rows.length){ alert('No rows recognised. Expected: month (YYYY-MM), district, dengue cases, malaria Pv, malaria Pf, rainfall mm.'); return; }
+    upsertMonthly(rows); $('#md-csv').value = ''; alert(rows.length + ' row(s) saved.');
+  };
+  window.estMdDelete = async function(id, m, d){ if (!confirm(`Delete ${mLabel(m)} · ${d}?`)) return; window._estMonthly = (window._estMonthly || []).filter(x => !(x.month === m && x.district === d)); localStorage.setItem('est3_monthly', JSON.stringify(window._estMonthly)); try{ if (!String(id).startsWith('local-')) await sb('monthly_data?id=eq.' + encodeURIComponent(id), { method:'DELETE', prefer:'return=minimal' }); }catch(e){} estRenderData(); try{ estRenderAnalytics(); }catch(e){} };
+
+  /* ── wiring ─────────────────────────────────────────────────── */
+  // the live Survey Maps panel was removed from the preview: make its entry points harmless
+  ['switchMapTab','buildMapCarousel','renderCarouselThumbs','setMapView','mapCarouselNav','downloadCurrentMap','hsRefreshMap','hsSetModule','hsSetMetric','hsSetLayer'].forEach(n => { window[n] = function(){}; });
+  const _switch = window.switchSection;
+  window.switchSection = function(name, btn){
+    _switch(name, btn);
+    if (name === 'analytics'){ try{ switchAnalyticsTab('seasonal'); }catch(e){} estRenderAnalytics(); }
+    if (name === 'maps') setTimeout(estRenderMaps, 30);
+  };
+  const _go = window.estGo;
+  window.estGo = function(name, btn, sub){ _go(name, btn, sub); if (name === 'reports') estRpRender(); if (name === 'data') estRenderData(); };
+  const _us = window.updateStats;
+  window.updateStats = function(){ _us.apply(this, arguments); try{ if ($('#panel-analytics.active')) estRenderAnalytics(); if ($('#panel-maps.active')) estRenderMaps(); if ($('#panel-reports.active')) estRpRender(); }catch(e){} };
+  document.addEventListener('DOMContentLoaded', () => { loadMonthly().then(() => { try{ if ($('#panel-analytics.active')) estRenderAnalytics(); }catch(e){} }); if (window.EST) EST.cmdk.register(q => ['risk map','coverage','survey tracks','dengue','malaria','cases','rainfall','monthly report'].some(k => k.includes(q)) ? [{ group:'Go to', label:'Risk map', sub:'Maps', icon:'map', run(){ switchSection('maps', document.getElementById('nav-maps')); } }, { group:'Go to', label:'Case & rainfall data', sub:'Admin', icon:'file', run(){ estGo('data', document.getElementById('nav-data')); } }] : []); });
+})();
