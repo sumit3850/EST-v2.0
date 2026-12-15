@@ -4,8 +4,8 @@
    the sync code. New tables: thresholds, resurveys, interventions (supabase-schema-v6-preview.sql). */
 (function(){
   const $ = s => document.querySelector(s), esc = v => (window.EST ? EST.esc(v) : String(v == null ? '' : v));
-  const GROUPS = { overview:'Overview', alerts:'Overview', maps:'Overview', analytics:'Overview', larval:'Surveillance', adult:'Surveillance', manual:'Surveillance', interventions:'Surveillance', reports:'Reports', explore:'Reports', users:'Admin', activity:'Admin', settings:'Admin', data:'Admin', backup:'Admin' };
-  const LABELS = { overview:'Dashboard', alerts:'Alerts', maps:'Maps', analytics:'Analytics', larval:'Larval surveys', adult:'Adult surveys', manual:'Manual entries', interventions:'Interventions', reports:'Reports', explore:'Data explorer', users:'Users & approvals', activity:'Field activity', settings:'Settings & thresholds', data:'Case & rainfall data', backup:'Backup & restore' };
+  const GROUPS = { overview:'Overview', alerts:'Overview', maps:'Overview', analytics:'Overview', larval:'Surveillance', adult:'Surveillance', manual:'Surveillance', interventions:'Surveillance', reports:'Reports', users:'Admin', activity:'Admin', settings:'Admin', data:'Admin', backup:'Admin' };
+  const LABELS = { overview:'Dashboard', alerts:'Alerts', maps:'Maps', analytics:'Analytics', larval:'Larval surveys', adult:'Adult surveys', manual:'Manual entries', interventions:'Interventions', reports:'Reports', users:'Users & approvals', activity:'Field activity', settings:'Settings & thresholds', data:'Case & rainfall data', backup:'Backup & restore' };
   const DEFAULT_T = { HI:{mod:1,high:10}, CI:{mod:1,high:10}, BI:{mod:1,high:50}, PI:{mod:1,high:5}, PMHD:{mod:1,high:5}, LD:{mod:1,high:5} };
   let thresholds = JSON.parse(JSON.stringify(DEFAULT_T)), rsRule = { high:7, mod:14 }, alertDays = 30, tablesOk = true;
 
@@ -208,12 +208,6 @@
       + card('Households inspected', c.hEx.toLocaleString(), delta(c.hEx, p.hEx, '') || 'this month')
       + card('Breteau index', bi == null ? '—' : bi.toFixed(1) + (c.hEx < 100 ? '*' : ''), bi == null ? 'no larval survey this month' : (delta(bi, biP, '') || 'this month') + (c.hEx < 100 ? ' · * under 100 houses' : ''), bi == null ? '' : bi >= thresholds.BI.high ? 'var(--e-err)' : bi >= thresholds.BI.mod ? 'var(--e-warn)' : 'var(--e-ok)')
       + card('Mosquito density', pm == null ? '—' : pm.toFixed(1), pm == null ? 'no adult collection this month' : (delta(pm, pmP, '') || 'per man-hour') + ' · PMHD', pm == null ? '' : pm >= thresholds.PMHD.high ? 'var(--e-err)' : 'var(--e-head)');
-    const keys = []; for (let i = 11; i >= 0; i--) keys.push(mKey(new Date(now.getFullYear(), now.getMonth() - i, 1)));
-    const biVals = keys.map(k => { const o = M[k]; const v = o && o.hEx ? o.tPos / o.hEx * 100 : null; return { k, v, sub: o ? o.hEx + ' houses' : '', color: v == null ? '' : v >= thresholds.BI.high ? 'var(--e-c-high)' : v >= thresholds.BI.mod ? 'var(--e-c-mod)' : 'var(--e-c-low)' }; });
-    const bc = $('#ov-bi-chart'); if (bc) bc.innerHTML = svgBars(biVals, { color:'var(--e-c1)', thr:thresholds.BI.high, thrLabel:'high ≥ ' + thresholds.BI.high, label:'Breteau index per month, last 12 months' });
-    const bs = $('#ov-bi-sub'); if (bs) bs.textContent = 'positive containers per 100 houses · last 12 months';
-    const pmVals = keys.map(k => { const o = M[k]; return { k, v: o && o.mh ? o.mos / o.mh : null, sub: o ? o.adult + ' collections' : '' }; });
-    const pc = $('#ov-pmhd-chart'); if (pc) pc.innerHTML = pmVals.some(v => v.v != null) ? svgBars(pmVals, { color:'var(--e-c3)', line:true, thr:thresholds.PMHD.high, thrLabel:'high ≥ ' + thresholds.PMHD.high, label:'Mosquito density per month' }) : '<div class="esub" style="padding:30px 0;text-align:center">No adult collections with man-hours in the last 12 months.</div>';
   };
 
   /* ── hooks: refresh alerts whenever the live page recomputes its stats ── */

@@ -114,10 +114,14 @@
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
               <div class="eseg" id="map-tabs"><button class="on" onclick="estMapTab('risk',this)">Risk map</button><button onclick="estMapTab('coverage',this)">Coverage</button><button onclick="estMapTab('tracks',this)">Survey tracks</button></div>
               <div class="eseg" id="map-vec"><button class="on" onclick="estMapVector('dengue',this)">Dengue · Aedes</button><button onclick="estMapVector('malaria',this)">Malaria · Anopheles</button></div>
+              <div class="eseg" id="map-base"><button class="on" onclick="estMapBase('satellite',this)">Satellite</button><button onclick="estMapBase('topo',this)">Topo</button></div>
               <button class="ebtn ebtn-sm" onclick="exportGeoJSON()" title="All GPS points for QGIS / ArcGIS">GeoJSON</button><button class="ebtn ebtn-sm" onclick="exportKML()" title="All GPS points for Google Earth">KML</button>
             </div>
           </div>
-          <div id="map-track-bar" style="display:none"><label class="elab">Survey</label><select class="ein" id="map-track-sel" style="max-width:560px" onchange="estTrackPick(this.value)"></select></div>
+          <div id="map-track-bar" style="display:none">
+            <div class="efilters"><div><label class="elab">Search</label><input class="ein" id="map-track-q" placeholder="locality, surveyor, date…" oninput="estTrackFilter()"></div><div><label class="elab">From</label><input class="ein" type="date" id="map-track-from" onchange="estTrackFilter()"></div><div><label class="elab">To</label><input class="ein" type="date" id="map-track-to" onchange="estTrackFilter()"></div><div style="align-self:end" class="esub" id="map-track-count"></div></div>
+            <div id="map-track-list" class="etrk-list"></div>
+          </div>
           <div id="map-head" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px"></div>
           <div style="display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px" class="map-grid">
             <div class="ecard" style="padding:6px"><div id="est-map" style="height:520px;position:relative;border-radius:6px;overflow:hidden;background:var(--e-map)"></div></div>
@@ -153,22 +157,3 @@
         </div>
       </div>
 
-      <!-- ═══ Data explorer (preview) ═══ -->
-      <div class="panel" id="panel-explore">
-        <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
-          <div><h1 class="eh1" style="margin:0">Data explorer</h1><div class="esub">Choose a period, district, PHC / zone, locality and species; the tables and charts below show exactly that selection.</div></div>
-          <section class="ecard ecard-p">
-            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end">
-              <div><label class="elab">From</label><input class="ein" type="date" id="ex-from" onchange="estExRender()"></div>
-              <div><label class="elab">To</label><input class="ein" type="date" id="ex-to" onchange="estExRender()"></div>
-              <div><label class="elab">District</label><select class="ein" id="ex-dist" onchange="estExRender()"></select></div>
-              <div><label class="elab">PHC / zone</label><select class="ein" id="ex-zone" onchange="estExRender()"></select></div>
-              <div><label class="elab">Locality</label><input class="ein" id="ex-loc" list="ex-loc-list" placeholder="type to filter" oninput="estExRender()"><datalist id="ex-loc-list"></datalist></div>
-              <div><label class="elab">Species</label><select class="ein" id="ex-species" onchange="estExRender()"></select></div>
-              <div><label class="elab">Data</label><select class="ein" id="ex-mod" onchange="estExRender()"><option value="all">All surveys</option><option value="larval">Larval (field app)</option><option value="adult">Adult (field app)</option><option value="manual">Manual entries</option></select></div>
-              <button class="ebtn" onclick="estExReset()">Reset</button>
-            </div>
-          </section>
-          <div id="ex-out"></div>
-        </div>
-      </div>
