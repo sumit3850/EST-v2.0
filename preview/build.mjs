@@ -132,9 +132,10 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
 <body`],
     ['overview cards + results', '      <div id="alert-section">', `      <!-- preview: summary cards and results (data explorer) -->
       <div class="ov-kpis" id="ov-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:4px 0 18px"></div>
+      <div id="ov-analytics" style="margin-bottom:18px"></div>
       <section class="ecard ecard-p" style="margin-bottom:14px">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
-          <div><div class="eh2" style="margin:0 0 2px">Results</div><div class="esub" id="ex-sub">Last 7 days</div></div>
+          <div><div class="eh2" style="margin:0 0 2px">Results — pick any selection</div><div class="esub" id="ex-sub">Last 7 days</div></div>
           <div class="eseg" id="ex-presets"><button class="on" onclick="estExPreset('week',this)">Last 7 days</button><button onclick="estExPreset('30',this)">Last 30 days</button><button onclick="estExPreset('month',this)">This month</button><button onclick="estExPreset('year',this)">Year to date</button><button onclick="estExPreset('custom',this)">Custom</button></div>
         </div>
         <div class="efilters">
@@ -149,7 +150,6 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
         </div>
       </section>
       <div id="ex-out" style="margin-bottom:18px"></div>
-      <div id="ov-analytics" style="margin-bottom:18px"></div>
       <div id="ov-checks" style="margin-bottom:18px"></div>
       <div id="alert-section">`],
     ['analytics v3', '      <div class="an-tabs">\n        <button class="an-tab active" id="antab-seasonal" onclick="switchAnalyticsTab(\'seasonal\')">📈 Seasonal Trends</button>\n        <button class="an-tab" id="antab-risk" onclick="switchAnalyticsTab(\'risk\')">🦟 Aedes Risk Assessment</button>\n      </div>', `      <div id="an-head" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 14px">

@@ -772,7 +772,7 @@ tr:hover td{background:var(--teal-lt);}
   .breadcrumb{font-size:13px;}
 }
 </style>
-<link rel="stylesheet" href="ui/est.css?v=mxok7286">
+<link rel="stylesheet" href="ui/est.css?v=mxokolov">
 <style>
   /* preview-only adjustments to the live page's shell classes */
   .topbar.etop{height:auto!important;box-shadow:none!important;padding:0 30px!important;}
@@ -809,7 +809,7 @@ tr:hover td{background:var(--teal-lt);}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin=""></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js" crossorigin=""></script>
-<script src="ui/est.js?v=mxok7286" defer></script>
+<script src="ui/est.js?v=mxokolov" defer></script>
 </head>
 <body>
 
@@ -1198,9 +1198,10 @@ tr:hover td{background:var(--teal-lt);}
       <div style="height:16px;"></div>
       <!-- preview: summary cards and results (data explorer) -->
       <div class="ov-kpis" id="ov-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:4px 0 18px"></div>
+      <div id="ov-analytics" style="margin-bottom:18px"></div>
       <section class="ecard ecard-p" style="margin-bottom:14px">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
-          <div><div class="eh2" style="margin:0 0 2px">Results</div><div class="esub" id="ex-sub">Last 7 days</div></div>
+          <div><div class="eh2" style="margin:0 0 2px">Results — pick any selection</div><div class="esub" id="ex-sub">Last 7 days</div></div>
           <div class="eseg" id="ex-presets"><button class="on" onclick="estExPreset('week',this)">Last 7 days</button><button onclick="estExPreset('30',this)">Last 30 days</button><button onclick="estExPreset('month',this)">This month</button><button onclick="estExPreset('year',this)">Year to date</button><button onclick="estExPreset('custom',this)">Custom</button></div>
         </div>
         <div class="efilters">
@@ -1215,7 +1216,6 @@ tr:hover td{background:var(--teal-lt);}
         </div>
       </section>
       <div id="ex-out" style="margin-bottom:18px"></div>
-      <div id="ov-analytics" style="margin-bottom:18px"></div>
       <div id="ov-checks" style="margin-bottom:18px"></div>
       <div id="alert-section">
         <div class="alert-hdr">
@@ -6066,8 +6066,8 @@ function showDashUpdateBanner(ver){
 })();
 
 </script>
-<script src="ui/dash-fixes.js?v=mxok7286"></script>
-<script src="ui/dash-preview.js?v=mxok7286"></script>
-<script src="ui/dash-v3.js?v=mxok7286"></script>
+<script src="ui/dash-fixes.js?v=mxokolov"></script>
+<script src="ui/dash-preview.js?v=mxokolov"></script>
+<script src="ui/dash-v3.js?v=mxokolov"></script>
 </body>
 </html>
