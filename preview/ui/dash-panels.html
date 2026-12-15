@@ -63,16 +63,7 @@
           <div class="eseg" id="rp-tabs" style="margin-bottom:12px"><button class="on" onclick="estRpTab('larval',this)">Annexure 2 · Aedes larval density</button><button onclick="estRpTab('adult',this)">Annexure 1 · Adult vector density</button></div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2px"><b id="rp-title" style="color:var(--e-head);font-size:13px"></b><span class="esub" id="rp-count"></span></div><div class="esub" id="rp-sub" style="margin-bottom:8px"></div>
           <div class="etbl-wrap" id="rp-table"></div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center"><span class="esub">Existing Excel exports (NVBDCP, period from the risk card):</span><button class="ebtn ebtn-sm" onclick="exportMonthlyLarval()">Aedes larval density — Annexure 2</button><button class="ebtn ebtn-sm" onclick="exportMonthlyAdult()">Adult vector density — Annexure 1</button></div>
-        </section>
-        <section class="ecard ecard-p" id="rp-exports">
-          <h2 class="eh2" style="margin-bottom:6px;">Exports</h2>
-          <div class="esub" style="margin-bottom:14px;">Risk assessment and full data dumps.</div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;">
-            <button class="ebtn" onclick="exportRiskPDF()">Aedes risk assessment — PDF</button>
-            <button class="ebtn" onclick="exportRiskExcel()">Aedes risk assessment — Excel</button>
-            <button class="ebtn" onclick="exportAllCSV()">All surveys — CSV</button>
-          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center"><span class="esub">Also:</span><button class="ebtn ebtn-sm" onclick="exportMonthlyLarval()">Annexure 2 as Excel (NVBDCP)</button><button class="ebtn ebtn-sm" onclick="exportMonthlyAdult()">Annexure 1 as Excel (NVBDCP)</button><button class="ebtn ebtn-sm" onclick="exportAllCSV()">Export every survey with all fields (CSV)</button><span class="esub">· the Aedes risk PDF and Excel are on the dashboard under Analytics → Aedes risk report</span></div>
         </section>
       </div>
     </div>
@@ -114,7 +105,8 @@
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
               <div class="eseg" id="map-tabs"><button class="on" onclick="estMapTab('risk',this)">Risk map</button><button onclick="estMapTab('coverage',this)">Coverage</button><button onclick="estMapTab('tracks',this)">Survey tracks</button></div>
               <div class="eseg" id="map-vec"><button class="on" onclick="estMapVector('dengue',this)">Dengue · Aedes</button><button onclick="estMapVector('malaria',this)">Malaria · Anopheles</button></div>
-              <div class="eseg" id="map-base"><button class="on" onclick="estMapBase('satellite',this)">Satellite</button><button onclick="estMapBase('topo',this)">Topo</button></div>
+              <div class="eseg" id="map-base"><button class="on" onclick="estMapBase('google',this)">Google satellite</button><button onclick="estMapBase('esri',this)">Esri</button><button onclick="estMapBase('topo',this)">Topo</button></div>
+              <div class="eseg" id="map-heat"><button class="on" onclick="estMapHeat(false,this)">Points</button><button onclick="estMapHeat(true,this)">Heat</button></div>
               <button class="ebtn ebtn-sm" onclick="exportGeoJSON()" title="All GPS points for QGIS / ArcGIS">GeoJSON</button><button class="ebtn ebtn-sm" onclick="exportKML()" title="All GPS points for Google Earth">KML</button>
             </div>
           </div>
@@ -148,7 +140,7 @@
           </section>
           <section class="ecard ecard-p">
             <div class="eh2" style="margin:0 0 4px">Paste CSV</div><div class="esub" style="margin-bottom:8px">One row per month and district: <code>YYYY-MM, district, dengue cases, malaria Pv, malaria Pf, rainfall mm</code>. Leave a value blank if unknown.</div>
-            <textarea class="ein" id="md-csv" rows="4" style="width:100%;font-family:ui-monospace,Menlo,monospace;font-size:12px" placeholder="2026-11, South Andaman, 42, 3, 1, 310.5"></textarea>
+            <textarea class="ein" id="md-csv" rows="4" style="width:100%;font-family:ui-monospace,Menlo,monospace;font-size:12px" placeholder="example only — 2026-11, South Andaman, 42, 3, 1, 310.5"></textarea>
             <div style="margin-top:8px"><button class="ebtn" onclick="estMdImport()">Import rows</button></div>
           </section>
           <section class="ecard"><div class="ecard-head" style="padding:14px 16px 6px"><div class="eh2" style="margin:0">Entered data</div></div>

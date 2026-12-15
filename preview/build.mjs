@@ -60,9 +60,9 @@ function buildDashboard(){
   <div class="eside-brand"><div class="eside-logo">${ic('mosquito')}</div><div style="min-width:0"><div class="eside-name">EST Console</div><span class="eside-ver">v3.0 preview</span></div></div>
   <nav class="sb-nav enav">
     <div class="eng">Overview</div>
-${nav('overview','Dashboard','dashboard',"switchSection('overview',this)")}${nav('alerts','Alerts','bell',"estGo('alerts',this)",'<span class="pl pl-err" id="nav-alert-count" style="display:none">0</span>')}${nav('maps','Risk map','map',"switchSection('maps',this)")}${nav('analytics','Analytics','chart',"switchSection('analytics',this)")}    <div class="eng">Surveillance</div>
+${nav('overview','Dashboard','dashboard',"switchSection('overview',this)")}${nav('alerts','Alerts','bell',"estGo('alerts',this)",'<span class="pl pl-err" id="nav-alert-count" style="display:none">0</span>')}${nav('maps','Risk map','map',"switchSection('maps',this)")}    <div class="eng">Surveillance</div>
 ${nav('larval','Larval surveys','larva',"switchSection('larval',this)")}${nav('adult','Adult surveys','mosquito',"switchSection('adult',this)")}${nav('manual','Manual entries','file',"switchSection('manual',this)")}${nav('interventions','Interventions','check',"estGo('interventions',this)")}    <div class="eng">Reports</div>
-${nav('monthly','Monthly formats','calendar',"estGo('reports',this,'monthly')")}${nav('exports','Exports','download',"estGo('reports',this,'exports')")}    <div class="eng">Admin</div>
+${nav('monthly','Monthly formats','calendar',"estGo('reports',this,'monthly')")}    <div class="eng">Admin</div>
 ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span class="pl pl-warn" id="signup-badge" style="display:none">0</span>')}${nav('activity','Field activity','activity',"switchSection('activity',this)")}${nav('data','Case & rainfall data','file',"estGo('data',this)")}${nav('settings','Settings & thresholds','settings',"estGo('settings',this)")}  </nav>
   <div class="eside-foot"><div class="eavatar" id="est-avatar">A</div><div style="min-width:0"><div id="est-user-name" style="font-size:13px;font-weight:600;color:var(--e-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Administrator</div><div id="conn-pill" style="font-size:12px;color:var(--e-mut)">Not connected</div></div></div>
 </div>
@@ -126,6 +126,7 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin=""></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js" crossorigin=""></script>
 <script src="ui/est.js" defer></script>
 </head>
 <body`],
@@ -148,9 +149,10 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
         </div>
       </section>
       <div id="ex-out" style="margin-bottom:18px"></div>
+      <div id="ov-analytics" style="margin-bottom:18px"></div>
       <div id="alert-section">`],
-    ['analytics v3', '      <div class="an-tabs">\n        <button class="an-tab active" id="antab-seasonal" onclick="switchAnalyticsTab(\'seasonal\')">📈 Seasonal Trends</button>\n        <button class="an-tab" id="antab-risk" onclick="switchAnalyticsTab(\'risk\')">🦟 Aedes Risk Assessment</button>\n      </div>', `      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px">
-        <div><h1 class="eh1" style="margin:0">Analytics</h1><div class="esub">Vector indices against WHO / NVBDCP action levels, with cases and rainfall where entered.</div></div>
+    ['analytics v3', '      <div class="an-tabs">\n        <button class="an-tab active" id="antab-seasonal" onclick="switchAnalyticsTab(\'seasonal\')">📈 Seasonal Trends</button>\n        <button class="an-tab" id="antab-risk" onclick="switchAnalyticsTab(\'risk\')">🦟 Aedes Risk Assessment</button>\n      </div>', `      <div id="an-head" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 14px">
+        <div><h2 class="eh2" style="margin:0">Analytics</h2><div class="esub">Vector indices against WHO / NVBDCP action levels, with cases and rainfall where entered.</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <div class="eseg" id="an-vec"><button class="on" onclick="estAnSet('vector','dengue',this)">Dengue · Aedes</button><button onclick="estAnSet('vector','malaria',this)">Malaria · Anopheles</button><button onclick="switchAnalyticsTab('risk');document.querySelectorAll('#an-vec button').forEach(b=>b.classList.toggle('on',b===this))">Aedes risk report</button></div>
           <select class="ein" id="an-year" style="width:92px" onchange="estAnSet('year',this.value)"></select>
@@ -169,6 +171,7 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
         </div>
         <div id="rk-custom" style="display:none;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:10px"><div><label class="elab">From</label><input class="ein" type="date" id="rk-from"></div><div><label class="elab">To</label><input class="ein" type="date" id="rk-to"></div><button class="ebtn ebtn-sm" onclick="estRiskPeriod('custom',document.querySelector('#rk-period button:last-child'))">Apply</button></div>
         <div id="rk-summary" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:13px"></div>
+        <div id="rk-charts"></div>
         <div class="ecard"><div class="etbl-wrap"><table class="etbl"><thead id="rk-head"></thead><tbody id="rk-list"></tbody></table></div></div>
         <div id="rk-legend" class="esub" style="margin:10px 0 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px"></div>
       </div>

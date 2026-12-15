@@ -23,7 +23,7 @@
     if (btn) btn.classList.add('active');
     const p = document.getElementById('panel-' + name); if (p) p.classList.add('active');
     const g = $('#bc-group'); if (g) g.textContent = GROUPS[name] || 'Overview';
-    const m = $('#bc-main'); if (m) m.textContent = name === 'reports' ? (sub === 'exports' ? 'Exports' : 'Monthly formats') : (LABELS[name] || name);
+    const m = $('#bc-main'); if (m) m.textContent = name === 'reports' ? 'Monthly formats' : (LABELS[name] || name);
     if (name === 'alerts') estRenderAlerts();
     if (name === 'interventions') estRenderInterventions();
     if (name === 'settings') estRenderSettings();
@@ -164,7 +164,7 @@
   /* ── Cmd-K providers: pages + localities + surveyors from the loaded data ── */
   function registerSearch(){
     if (!window.EST) return;
-    const pages = Object.keys(LABELS).filter(k => k !== 'backup').map(k => ({ label:LABELS[k], group:GROUPS[k], icon:{overview:'dashboard',alerts:'bell',maps:'map',analytics:'chart',larval:'larva',adult:'mosquito',manual:'file',interventions:'check',reports:'calendar',users:'users',activity:'activity',settings:'settings'}[k] || 'file',
+    const pages = Object.keys(LABELS).filter(k => k !== 'backup' && k !== 'analytics').map(k => ({ label:LABELS[k], group:GROUPS[k], icon:{overview:'dashboard',alerts:'bell',maps:'map',analytics:'chart',larval:'larva',adult:'mosquito',manual:'file',interventions:'check',reports:'calendar',users:'users',activity:'activity',settings:'settings'}[k] || 'file',
       run(){ const btn = document.getElementById('nav-' + (k === 'reports' ? 'monthly' : k)); if (['alerts','interventions','reports','settings'].includes(k)) estGo(k, btn, k === 'reports' ? 'monthly' : undefined); else switchSection(k, btn || document.getElementById('nav-overview')); } }));
     EST.init({ pages });
     EST.cmdk.register(q => { if (!q) return []; const all = [].concat(allLarval, allManualLarval, allAdult, allManualAdult);
