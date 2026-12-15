@@ -62,7 +62,7 @@ function buildDashboard(){
     <div class="eng">Overview</div>
 ${nav('overview','Dashboard','dashboard',"switchSection('overview',this)")}${nav('alerts','Alerts','bell',"estGo('alerts',this)",'<span class="pl pl-err" id="nav-alert-count" style="display:none">0</span>')}${nav('maps','Risk map','map',"switchSection('maps',this)")}    <div class="eng">Surveillance</div>
 ${nav('larval','Larval surveys','larva',"switchSection('larval',this)")}${nav('adult','Adult surveys','mosquito',"switchSection('adult',this)")}${nav('manual','Manual entries','file',"switchSection('manual',this)")}${nav('interventions','Interventions','check',"estGo('interventions',this)")}    <div class="eng">Reports</div>
-${nav('monthly','Monthly formats','calendar',"estGo('reports',this,'monthly')")}    <div class="eng">Admin</div>
+${nav('monthly','Monthly formats','calendar',"estGo('reports',this,'monthly')")}${nav('risk','Aedes risk report','chart',"estGo('risk',this)")}    <div class="eng">Admin</div>
 ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span class="pl pl-warn" id="signup-badge" style="display:none">0</span>')}${nav('activity','Field activity','activity',"switchSection('activity',this)")}${nav('data','Case & rainfall data','file',"estGo('data',this)")}${nav('localities','Localities','pin',"estGo('localities',this)")}${nav('audit','Audit log','activity',"estGo('audit',this)")}${nav('settings','Settings & thresholds','settings',"estGo('settings',this)")}  </nav>
   <div class="eside-foot"><div class="eavatar" id="est-avatar">A</div><div style="min-width:0"><div id="est-user-name" style="font-size:13px;font-weight:600;color:var(--e-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Administrator</div><div id="conn-pill" style="font-size:12px;color:var(--e-mut)">Not connected</div></div></div>
 </div>
@@ -113,7 +113,19 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
   #login-screen .ll h1 em,#login-screen .ll h1 span,#login-screen a{color:var(--e-acc)!important;} #login-screen .li-fi svg{stroke:var(--e-acc)!important;fill:none!important;}
   #login-screen button:not(.login-btn){background:var(--e-sf)!important;color:var(--e-head)!important;border:1px solid var(--e-bdr)!important;border-radius:var(--e-r-xs)!important;box-shadow:none!important;}
   #login-screen .li-chips span{font-family:var(--e-font)!important;}
-  #an-seasonal{display:none!important;} #an-risk{margin-top:8px;} #risk-card{display:none!important;}
+  #an-seasonal{display:none!important;} #risk-card{display:none!important;} #an-risk{display:block!important;}
+  /* one type scale for the whole dashboard */
+  .main-content h1,.main-content .eh1,.overview-title,.section-head h2,.risk-card-title{font-family:var(--e-font)!important;font-size:20px!important;font-weight:700!important;letter-spacing:-.01em!important;color:var(--e-head)!important;line-height:1.25!important;}
+  .main-content h2,.main-content .eh2,.an-chart-hdr span,.ecard-head .eh2,.hs-sidebar-hdr,.pt-title{font-family:var(--e-font)!important;font-size:15px!important;font-weight:700!important;letter-spacing:0!important;color:var(--e-head)!important;line-height:1.3!important;}
+  .main-content h3,.main-content .eh3{font-size:14px!important;font-weight:700!important;color:var(--e-head)!important;}
+  .esub,.overview-sub,.kpi-sub,.ekpi-sub,.main-content p,.pt-select,.pt-search,.ein,.ebtn,.pt-btn,.tb-btn,.sf-btn,.alert-item{font-family:var(--e-font)!important;font-size:13px!important;line-height:1.5!important;}
+  .ekicker,.kpi-label,.ekpi-lab,.eng,.etbl th,.main-content thead th,.elab{font-family:var(--e-font)!important;font-size:11px!important;font-weight:700!important;letter-spacing:.06em!important;text-transform:uppercase!important;}
+  .ekpi-val,.kpi-value{font-family:var(--e-font)!important;font-size:26px!important;font-weight:700!important;line-height:1.1!important;}
+  .kpi-value.sm{font-size:15px!important;font-weight:600!important;}
+  .etbl td,.main-content tbody td,.pl{font-family:var(--e-font)!important;font-size:12.5px!important;}
+  .etbl td .esub,.etbl td .pl,.alert-item,.pl{font-size:12px!important;}
+  .ebtn,.pt-btn,.tb-btn,.sf-btn,.eseg button{font-size:12px!important;}
+  .main-content .section-head h2,.main-content .overview-title{font-size:20px!important;}
   .rp-tbl.ann th{text-align:center;vertical-align:middle;border-right:1px solid var(--e-bdr);white-space:normal;min-width:54px;} .rp-tbl.ann td{border-right:1px solid var(--e-row);}
   .leaflet-container{font-family:var(--e-font);} .leaflet-popup-content{font-size:12.5px;line-height:1.5;}
   .rp-tbl th,.rp-tbl td{white-space:nowrap;font-size:12px;padding:7px 9px!important;}
@@ -155,7 +167,7 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
     ['analytics v3', '      <div class="an-tabs">\n        <button class="an-tab active" id="antab-seasonal" onclick="switchAnalyticsTab(\'seasonal\')">📈 Seasonal Trends</button>\n        <button class="an-tab" id="antab-risk" onclick="switchAnalyticsTab(\'risk\')">🦟 Aedes Risk Assessment</button>\n      </div>', `      <div id="an-head" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 14px">
         <div><h2 class="eh2" style="margin:0">Analytics</h2><div class="esub">Vector indices against WHO / NVBDCP action levels, with cases and rainfall where entered.</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <div class="eseg" id="an-vec"><button class="on" onclick="estAnSet('vector','dengue',this)">Dengue · Aedes</button><button onclick="estAnSet('vector','malaria',this)">Malaria · Anopheles</button><button onclick="switchAnalyticsTab('risk');document.querySelectorAll('#an-vec button').forEach(b=>b.classList.toggle('on',b===this))">Aedes risk report</button></div>
+          <div class="eseg" id="an-vec"><button class="on" onclick="estAnSet('vector','dengue',this)">Dengue · Aedes</button><button onclick="estAnSet('vector','malaria',this)">Malaria · Anopheles</button></div>
           <select class="ein" id="an-year" style="width:92px" onchange="estAnSet('year',this.value)"></select>
           <select class="ein" id="an-dist" style="width:200px" onchange="estAnSet('dist',this.value)"></select>
         </div>

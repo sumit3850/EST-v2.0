@@ -4,8 +4,8 @@
    the sync code. New tables: thresholds, resurveys, interventions (supabase-schema-v6-preview.sql). */
 (function(){
   const $ = s => document.querySelector(s), esc = v => (window.EST ? EST.esc(v) : String(v == null ? '' : v));
-  const GROUPS = { overview:'Overview', alerts:'Overview', maps:'Overview', analytics:'Overview', larval:'Surveillance', adult:'Surveillance', manual:'Surveillance', interventions:'Surveillance', reports:'Reports', users:'Admin', activity:'Admin', settings:'Admin', data:'Admin', localities:'Admin', audit:'Admin', backup:'Admin' };
-  const LABELS = { overview:'Dashboard', alerts:'Alerts', maps:'Maps', analytics:'Analytics', larval:'Larval surveys', adult:'Adult surveys', manual:'Manual entries', interventions:'Interventions', reports:'Reports', users:'Users & approvals', activity:'Field activity', settings:'Settings & thresholds', data:'Case & rainfall data', localities:'Localities', audit:'Audit log', backup:'Backup & restore' };
+  const GROUPS = { overview:'Overview', alerts:'Overview', maps:'Overview', analytics:'Overview', larval:'Surveillance', adult:'Surveillance', manual:'Surveillance', interventions:'Surveillance', reports:'Reports', risk:'Reports', users:'Admin', activity:'Admin', settings:'Admin', data:'Admin', localities:'Admin', audit:'Admin', backup:'Admin' };
+  const LABELS = { overview:'Dashboard', alerts:'Alerts', maps:'Maps', analytics:'Analytics', larval:'Larval surveys', adult:'Adult surveys', manual:'Manual entries', interventions:'Interventions', reports:'Reports', risk:'Aedes risk report', users:'Users & approvals', activity:'Field activity', settings:'Settings & thresholds', data:'Case & rainfall data', localities:'Localities', audit:'Audit log', backup:'Backup & restore' };
   const DEFAULT_T = { HI:{mod:1,high:10}, CI:{mod:1,high:10}, BI:{mod:1,high:50}, PI:{mod:1,high:5}, PMHD:{mod:1,high:5}, LD:{mod:1,high:5} };
   let thresholds = JSON.parse(JSON.stringify(DEFAULT_T)), rsRule = { high:7, mod:14 }, alertDays = 30, tablesOk = true;
 
@@ -166,8 +166,8 @@
   /* ── Cmd-K providers: pages + localities + surveyors from the loaded data ── */
   function registerSearch(){
     if (!window.EST) return;
-    const pages = Object.keys(LABELS).filter(k => k !== 'backup' && k !== 'analytics').map(k => ({ label:LABELS[k], group:GROUPS[k], icon:{overview:'dashboard',alerts:'bell',maps:'map',analytics:'chart',larval:'larva',adult:'mosquito',manual:'file',interventions:'check',reports:'calendar',users:'users',activity:'activity',settings:'settings'}[k] || 'file',
-      run(){ const btn = document.getElementById('nav-' + (k === 'reports' ? 'monthly' : k)); if (['alerts','interventions','reports','settings'].includes(k)) estGo(k, btn, k === 'reports' ? 'monthly' : undefined); else switchSection(k, btn || document.getElementById('nav-overview')); } }));
+    const pages = Object.keys(LABELS).filter(k => k !== 'backup' && k !== 'analytics').map(k => ({ label:LABELS[k], group:GROUPS[k], icon:{overview:'dashboard',alerts:'bell',maps:'map',analytics:'chart',larval:'larva',adult:'mosquito',manual:'file',interventions:'check',reports:'calendar',risk:'chart',users:'users',activity:'activity',settings:'settings'}[k] || 'file',
+      run(){ const btn = document.getElementById('nav-' + (k === 'reports' ? 'monthly' : k)); if (['alerts','interventions','reports','settings','risk','data','localities','audit'].includes(k)) estGo(k, btn, k === 'reports' ? 'monthly' : undefined); else switchSection(k, btn || document.getElementById('nav-overview')); } }));
     EST.init({ pages });
     EST.cmdk.register(q => { if (!q) return []; const all = [].concat(allLarval, allManualLarval, allAdult, allManualAdult);
       const locs = new Map(), users = new Map();
