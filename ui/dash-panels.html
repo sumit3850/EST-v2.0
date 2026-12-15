@@ -112,12 +112,12 @@
           </div>
           <div id="map-track-bar" style="display:none">
             <div class="efilters"><div><label class="elab">Search</label><input class="ein" id="map-track-q" placeholder="locality, surveyor, date…" oninput="estTrackFilter()"></div><div><label class="elab">From</label><input class="ein" type="date" id="map-track-from" onchange="estTrackFilter()"></div><div><label class="elab">To</label><input class="ein" type="date" id="map-track-to" onchange="estTrackFilter()"></div><div style="align-self:end" class="esub" id="map-track-count"></div></div>
-            <div id="map-track-list" class="etrk-list"></div>
+            <div id="map-track-list"></div>
           </div>
           <div id="map-head" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px"></div>
           <div style="display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px" class="map-grid">
-            <div class="ecard" style="padding:6px"><div id="est-map" style="height:520px;position:relative;border-radius:6px;overflow:hidden;background:var(--e-map)"></div></div>
-            <div id="map-side"></div>
+            <div style="min-width:0"><div class="ecard" style="padding:6px"><div id="est-map" style="height:520px;position:relative;border-radius:6px;overflow:hidden;background:var(--e-map)"></div></div><div id="map-legend"></div></div>
+            <div id="map-side" style="min-width:0"></div>
           </div>
         </div>
       </div>
