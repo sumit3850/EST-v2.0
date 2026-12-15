@@ -199,31 +199,7 @@
     vals.forEach((v, i) => { g += `<text x="${x(i)}" y="${H - 8}" font-size="10" fill="var(--e-mut)" text-anchor="middle">${esc(mLabel(v.k))}</text>`; });
     return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;font-family:var(--e-font)" role="img" aria-label="${esc(opts.label || '')}">${g}</svg>`;
   }
-  const kpIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  window.estKpPreset = function(p, btn){ const n = new Date(); let f; if (p === 'week') f = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 6); else if (p === '30') f = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 29); else if (p === 'year') f = new Date(n.getFullYear(), 0, 1); else f = new Date(n.getFullYear(), n.getMonth(), 1);
-    document.querySelectorAll('#kp-presets button').forEach(b => b.classList.toggle('on', b === btn)); const fi = $('#kp-from'), ti = $('#kp-to'); if (fi) fi.value = kpIso(f); if (ti) ti.value = kpIso(n); estRenderOverview(); };
-  window.estRenderOverview = function(){
-    const kp = $('#ov-kpis'); if (!kp) return;
-    const fi = $('#kp-from'), ti = $('#kp-to'), di = $('#kp-dist'); const now = new Date();
-    if (fi && !fi.value){ fi.value = kpIso(new Date(now.getFullYear(), now.getMonth(), 1)); } if (ti && !ti.value) ti.value = kpIso(now);
-    if (di && di.options.length < 2){ const ds = [...new Set([].concat(allLarval, allManualLarval, allAdult, allManualAdult).map(s => _sDist(s)).filter(Boolean))].sort(); di.innerHTML = '<option value="all">All districts</option>' + ds.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join(''); }
-    const from = fi && fi.value ? new Date(fi.value + 'T00:00:00') : new Date(now.getFullYear(), now.getMonth(), 1), to = ti && ti.value ? new Date(ti.value + 'T23:59:59') : now, dist = di ? di.value : 'all';
-    const span = to - from + 1; const pFrom = new Date(from - span), pTo = new Date(from - 1);
-    const agg = (f, t) => { const o = { surveys:0, hEx:0, tPos:0, mos:0, mh:0 }; const okD = s => dist === 'all' || _sDist(s) === dist;
-      [].concat(allLarval, allManualLarval).forEach(s => { const d = _parseSDate(s.date); if (!d || d < f || d > t || !okD(s)) return; o.surveys++; o.hEx += _hEx(s); o.tPos += _tPos(s); });
-      [].concat(allAdult, allManualAdult).forEach(s => { const d = _parseSDate(s.date); if (!d || d < f || d > t || !okD(s)) return; o.surveys++; const mh = parseFloat(s.totalManHours) || 0; if (mh > 0){ o.mh += mh; o.mos += parseFloat(s.totalMosq) || 0; } });
-      return o; };
-    const c = agg(from, to), p = agg(pFrom, pTo);
-    const bi = c.hEx ? c.tPos / c.hEx * 100 : null, biP = p.hEx ? p.tPos / p.hEx * 100 : null, pm = c.mh ? c.mos / c.mh : null, pmP = p.mh ? p.mos / p.mh : null;
-    const days = Math.round(span / 864e5); const prevTxt = 'vs previous ' + days + ' days';
-    const delta = (a, b) => a == null || b == null ? '' : `<span class="pl ${a > b ? 'pl-err' : a < b ? 'pl-ok' : 'pl-grey'}">${a > b ? '▲' : a < b ? '▼' : '■'} ${Math.abs(a - b).toFixed(Number.isInteger(a) && Number.isInteger(b) ? 0 : 1)}</span> ${prevTxt}`;
-    const card = (lab, val, sub, color) => `<div class="ecard ecard-p ekpi"><div class="ekpi-lab">${lab}</div><div class="ekpi-val" style="color:${color || 'var(--e-head)'}">${val}</div><div class="ekpi-sub">${sub}</div></div>`;
-    const sub = $('#kp-sub'); if (sub) sub.textContent = from.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }) + ' – ' + to.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }) + (dist === 'all' ? ' · all districts' : ' · ' + dist);
-    kp.innerHTML = card('Surveys', c.surveys, delta(c.surveys, p.surveys) || 'in the period')
-      + card('Households inspected', c.hEx.toLocaleString(), delta(c.hEx, p.hEx) || 'in the period')
-      + card('Breteau index', bi == null ? '—' : bi.toFixed(1) + (c.hEx < 100 ? '*' : ''), bi == null ? 'no larval survey in the period' : (delta(bi, biP) || 'positive containers per 100 houses') + (c.hEx < 100 ? ' · * under 100 houses' : ''), bi == null ? '' : bi >= thresholds.BI.high ? 'var(--e-err)' : bi >= thresholds.BI.mod ? 'var(--e-mod)' : 'var(--e-ok)')
-      + card('Mosquito density', pm == null ? '—' : pm.toFixed(1), pm == null ? 'no adult collection in the period' : (delta(pm, pmP) || 'per man-hour') + ' · PMHD', pm == null ? '' : pm >= thresholds.PMHD.high ? 'var(--e-err)' : 'var(--e-head)');
-  };
+  window.estRenderOverview = function(){ try{ if (window.estExRender) estExRender(); }catch(e){} };
 
   /* ── hooks: refresh alerts whenever the live page recomputes its stats ── */
   const _renderAlerts = window.renderAlerts;

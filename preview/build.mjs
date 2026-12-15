@@ -134,6 +134,7 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
   .efilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 12px;align-items:end;} .efilters .ein{width:100%;box-sizing:border-box;}
   .etrk-list{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 6px;margin-top:4px;scroll-snap-type:x proximity;} .etrk{flex:0 0 220px;scroll-snap-align:start;text-align:left;background:var(--e-sf);border:1px solid var(--e-bdr);border-radius:6px;padding:8px 10px;cursor:pointer;font-family:var(--e-font);display:flex;flex-direction:column;gap:2px;} .etrk b{font-size:12.5px;color:var(--e-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .etrk span{font-size:11px;color:var(--e-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .etrk.on{border-color:var(--e-acc);background:var(--e-acc-soft);}
   .est-lbl{background:rgba(255,255,255,.85);border:0;box-shadow:none;font-size:10px;font-weight:700;padding:1px 4px;}
+  .map-grid{grid-template-columns:minmax(0,1fr) 420px!important;} .trk-tbl th,.trk-tbl td{padding:6px 8px!important;font-size:12px!important;} .trk-tbl tr.on td{background:var(--e-acc-soft);}
   @media(max-width:1100px){.map-grid{grid-template-columns:1fr!important;}}
   @media(max-width:900px){.sidebar.eside{position:fixed!important;}}
 </style>
@@ -146,22 +147,10 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
     ['overview cards + results', '      <div id="alert-section">', `      <!-- preview: summary cards and results (data explorer) -->
       <section class="ecard ecard-p" style="margin:4px 0 14px">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
-          <div><div class="eh2" style="margin:0 0 2px">Summary</div><div class="esub" id="kp-sub"></div></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-            <div class="eseg" id="kp-presets"><button onclick="estKpPreset('week',this)">Last 7 days</button><button class="on" onclick="estKpPreset('month',this)">This month</button><button onclick="estKpPreset('30',this)">Last 30 days</button><button onclick="estKpPreset('year',this)">Year to date</button></div>
-            <input class="ein" type="date" id="kp-from" style="width:150px" onchange="estRenderOverview()"><input class="ein" type="date" id="kp-to" style="width:150px" onchange="estRenderOverview()">
-            <select class="ein" id="kp-dist" style="width:190px" onchange="estRenderOverview()"></select>
-          </div>
+          <div><div class="eh2" style="margin:0 0 2px">Summary</div><div class="esub" id="ex-sub">This month</div></div>
+          <div class="eseg" id="ex-presets"><button onclick="estExPreset('week',this)">Last 7 days</button><button onclick="estExPreset('30',this)">Last 30 days</button><button class="on" onclick="estExPreset('month',this)">This month</button><button onclick="estExPreset('year',this)">Year to date</button><button onclick="estExPreset('custom',this)">Custom</button></div>
         </div>
-        <div class="ov-kpis" id="ov-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px"></div>
-      </section>
-      <div id="ov-analytics" style="margin-bottom:18px"></div>
-      <section class="ecard ecard-p" style="margin-bottom:14px">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
-          <div><div class="eh2" style="margin:0 0 2px">Results — pick any selection</div><div class="esub" id="ex-sub">Last 7 days</div></div>
-          <div class="eseg" id="ex-presets"><button class="on" onclick="estExPreset('week',this)">Last 7 days</button><button onclick="estExPreset('30',this)">Last 30 days</button><button onclick="estExPreset('month',this)">This month</button><button onclick="estExPreset('year',this)">Year to date</button><button onclick="estExPreset('custom',this)">Custom</button></div>
-        </div>
-        <div class="efilters">
+        <div class="efilters" style="margin-bottom:14px">
           <div><label class="elab">From</label><input class="ein" type="date" id="ex-from" onchange="estExRender()"></div>
           <div><label class="elab">To</label><input class="ein" type="date" id="ex-to" onchange="estExRender()"></div>
           <div><label class="elab">District</label><select class="ein" id="ex-dist" onchange="estExRender()"></select></div>
@@ -171,7 +160,9 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
           <div><label class="elab">Data</label><select class="ein" id="ex-mod" onchange="estExRender()"><option value="all">All surveys</option><option value="larval">Larval (field app)</option><option value="adult">Adult (field app)</option><option value="manual">Manual entries</option></select></div>
           <div style="align-self:end"><button class="ebtn" onclick="estExReset()">Reset</button></div>
         </div>
+        <div class="ov-kpis" id="ov-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px"></div>
       </section>
+      <div id="ov-analytics" style="margin-bottom:18px"></div>
       <div id="ex-out" style="margin-bottom:18px"></div>
       <div id="ov-checks" style="margin-bottom:18px"></div>
       <div id="alert-section">`],
@@ -240,8 +231,9 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
 
 
 buildDashboard(false);
-buildDashboard(true);
-// the live dashboard loads the same kit from /ui
-mkdirSync(join(ROOT, 'ui'), { recursive: true });
-cpSync(join(here, 'ui'), join(ROOT, 'ui'), { recursive: true });
-console.log('ui/ copied for the live dashboard');
+if (process.argv.includes('--live')){ // preview first; the live page is rebuilt only on request:  node preview/build.mjs --live
+  buildDashboard(true);
+  mkdirSync(join(ROOT, 'ui'), { recursive: true });
+  cpSync(join(here, 'ui'), join(ROOT, 'ui'), { recursive: true });
+  console.log('ui/ copied for the live dashboard');
+} else console.log('live dashboard.html left as is (pass --live to rebuild it)');
