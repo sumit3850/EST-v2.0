@@ -1,5 +1,5 @@
 /* EST v2.0 Service Worker — Offline-First */
-const CACHE_NAME = 'est-v2.9.22';
+const CACHE_NAME = 'est-v2.9.23';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -9,8 +9,7 @@ const STATIC_ASSETS = [
   './manifest.json',
   './dashboard-manifest.json',
   './offline-helper.js',
-  './offline-styles.css',
-  './config.json'
+  './offline-styles.css'
 ];
 
 // Install — fetch fresh copies from network and cache them
@@ -44,8 +43,7 @@ self.addEventListener('fetch', e => {
   // External: GitHub API, Google Fonts, GPS — pass through, never cache
   if (url.origin !== self.location.origin) return;
 
-  // config.json is network-first too — ensures deleted/updated users are reflected immediately
-  const isHtml = url.pathname.endsWith('.html') || url.pathname.endsWith('/') || url.pathname.endsWith('config.json');
+  const isHtml = url.pathname.endsWith('.html') || url.pathname.endsWith('/');
 
   if (isHtml) {
     // Network-first for HTML: always show latest, fall back to cache if offline
