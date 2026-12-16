@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(here, '..');
 const V = Date.now().toString(36); // cache-busting stamp: the live service worker caches non-HTML files cache-first
+const SBJS = '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>';
+const pinSb = html => { const n = html.split('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>').length - 1; if (n !== 1) throw new Error('supabase-js tag not found once: ' + n); return html.replace('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>', SBJS); };
 const stamp = (html, live) => { html = html.replace(/ui\/(est\.css|est\.js|dash-fixes\.js|dash-preview\.js|dash-v3\.js)"/g, 'ui/$1?v=' + V + '"'); return html; };
 
 function transform(name, src, steps){
@@ -305,7 +307,7 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
   ];
   for (const [a, b] of PLAIN){ const c = out.split(a).length - 1; if (c < 1) throw new Error('dashboard: escaper anchor missing: ' + a.slice(0, 50)); out = out.split(a).join(b); }
   const target = live ? join(ROOT, 'dashboard.html') : join(here, 'dashboard.html');
-  writeFileSync(target, stamp(out, live));
+  writeFileSync(target, pinSb(stamp(out, live)));
   console.log((live ? 'dashboard.html (live)' : 'preview/dashboard.html') + ' built:', (out.length/1024).toFixed(0), 'KB');
 }
 
@@ -348,7 +350,7 @@ function buildApp(){
   if (ipStart < 0 || ipEnd < 0 || ipEnd < ipStart) throw new Error('app: network location block not found');
   out = out.slice(0, ipStart) + "        gpsFail(pfx,'GPS unavailable — move to open sky and retry, or type the coordinates');\n      },\n      {enableHighAccuracy:false,timeout:10000,maximumAge:60000}" + out.slice(ipEnd + ipEndMarker.length);
   if (/freeipapi|ipapi\.co|ip-api\.com/.test(out)) throw new Error('app: a network location service is still referenced');
-  writeFileSync(join(here, 'app.html'), out);
+  writeFileSync(join(here, 'app.html'), pinSb(out));
   console.log('preview/app.html built:', (out.length/1024).toFixed(0), 'KB');
 }
 
@@ -378,7 +380,7 @@ async function legacyCheck(u,p){
     ['username check via rpc', "    const {data:taken}=await _sb.from('profiles').select('id').ilike('username',u).maybeSingle();", "    const {data:free}=await _sb.rpc('username_available',{p_username:u});const taken=free===false?{id:true}:null;"],
     ['no password in storage', "    localStorage.setItem('est_creds',JSON.stringify({u,p}));\n    if(role==='admin')localStorage.setItem('est_dash_creds',JSON.stringify({u,p}));", "    localStorage.setItem('est_creds',JSON.stringify({u}));\n    if(role==='admin')localStorage.setItem('est_dash_creds',JSON.stringify({u}));"],
   ]);
-  writeFileSync(join(here, 'signin.html'), out);
+  writeFileSync(join(here, 'signin.html'), pinSb(out));
   console.log('preview/signin.html built:', (out.length/1024).toFixed(0), 'KB');
 }
 

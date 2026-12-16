@@ -86,7 +86,8 @@
       const mh = parseFloat(s.totalManHours) || 0, mos = parseFloat(s.totalMosq) || 0; if (mh > 0){ o.adultMH += mh; o.adultN += mos; } if (!o.last || d > o.last) o.last = d; });
     return Object.values(out).map(o => {
       o.HI = o.hEx > 0 ? o.hPos / o.hEx * 100 : null; o.CI = o.tCont > 0 ? o.tPos / o.tCont * 100 : null; o.BI = o.hEx > 0 ? o.tPos / o.hEx * 100 : null; o.PMHD = o.adultMH > 0 ? o.adultN / o.adultMH : null;
-      const levels = { HI:lvl('HI', o.HI), CI:lvl('CI', o.CI), BI:lvl('BI', o.BI), PMHD:lvl('PMHD', o.PMHD) };
+      // BI is defined per 100 houses: under 100 houses it is shown with * but does not set the level
+      const levels = { HI:lvl('HI', o.HI), CI:lvl('CI', o.CI), BI:lvl('BI', o.hEx >= 100 ? o.BI : null), PMHD:lvl('PMHD', o.PMHD) };
       o.level = Object.keys(levels).reduce((a, k) => rank[levels[k]] > rank[a] ? levels[k] : a, 'na'); o.levels = levels; return o;
     }).sort((a, b) => rank[b.level] - rank[a.level] || (b.HI || 0) - (a.HI || 0));
   }
@@ -209,7 +210,7 @@
     if (list && stats.length) list.insertAdjacentHTML('afterbegin', `<div class="alert-item warn" style="cursor:pointer" onclick="estGo('alerts',document.getElementById('nav-alerts'))"><div class="alert-dot warn"></div><span>${stats.length} localit${stats.length === 1 ? 'y' : 'ies'} at HIGH level (${winLabel()}) — open Alerts to schedule re-surveys.</span></div>`);
     return r; };
   const _updateStats = window.updateStats;
-  window.updateStats = function(){ _updateStats.apply(this, arguments); try{ estRenderAlerts(); }catch(e){} try{ estRenderOverview(); }catch(e){} try{ const sp = $('#est-sync-pill'); if (sp){ sp.textContent = 'Synced ' + new Date().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' }); sp.style.display = ''; } }catch(e){} };
+  window.updateStats = function(){ _updateStats.apply(this, arguments); try{ estRenderAlerts(); }catch(e){} try{ estRenderOverview(); }catch(e){} try{ const sp = $('#est-sync-pill'); if (sp){ sp.textContent = 'Synced ' + new Date().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' }); if (Object.values(window._estRowCounts || {}).some(c => c && c.partial)) sp.textContent += ' · partial load — reload'; sp.style.display = ''; } }catch(e){} };
   const _loadAll = window.loadAll;
   window.loadAll = async function(){ const r = _loadAll.apply(this, arguments);
     // after sign-in the reference tables are readable (schema v10 closes them to the anon key): load them again and tell the other modules
