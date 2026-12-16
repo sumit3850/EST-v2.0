@@ -111,22 +111,30 @@ create policy "reset_requests: open insert" on public.reset_requests for insert 
 create policy "reset_requests: open update" on public.reset_requests for update using (true) with check (true);
 create policy "reset_requests: open delete" on public.reset_requests for delete using (true);
 
-drop policy if exists "signin_log: insert"       on public.signin_log;
-drop policy if exists "signin_log: admin read"   on public.signin_log;
-create policy "signin_log: insert"     on public.signin_log for insert with check (true);
-create policy "signin_log: admin read" on public.signin_log for select using (public.is_admin());
-drop policy if exists "recovery_log: insert"     on public.recovery_log;
-drop policy if exists "recovery_log: admin read" on public.recovery_log;
-create policy "recovery_log: insert"     on public.recovery_log for insert with check (true);
-create policy "recovery_log: admin read" on public.recovery_log for select using (public.is_admin());
+do $$
+declare t text;
+begin
+  foreach t in array array['signin_log','recovery_log'] loop        -- only if these v4 / v5 tables exist
+    if to_regclass('public.' || t) is null then continue; end if;
+    execute format('drop policy if exists "%s: insert"     on public.%I', t, t);
+    execute format('drop policy if exists "%s: admin read" on public.%I', t, t);
+    execute format('create policy "%s: insert"     on public.%I for insert with check (true)', t, t);
+    execute format('create policy "%s: admin read" on public.%I for select using (public.is_admin())', t, t);
+  end loop;
+end $$;
 
 -- audit_log (v8 state: the browser may write it again)
 drop policy if exists "audit_log: admin read" on public.audit_log;
 drop policy if exists audit_log_all on public.audit_log;
 create policy audit_log_all on public.audit_log for all using (true) with check (true);
 
--- functions callable again as before v10
-grant execute on function public.is_pro() to anon, authenticated;
-grant execute on function public.grant_license(text, int, text, text), public.revoke_license(text) to anon, authenticated;
+-- functions callable again as before v10 (each only if it exists)
+do $$
+declare f text;
+begin
+  foreach f in array array['public.is_pro()','public.grant_license(text, int, text, text)','public.revoke_license(text)'] loop
+    if to_regprocedure(f) is not null then execute 'grant execute on function ' || f || ' to anon, authenticated'; end if;
+  end loop;
+end $$;
 
 select 'undone: tables are open to the anon key again' as result;

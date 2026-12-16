@@ -28,12 +28,24 @@
 --   manual_adult_surveys, manual_larval_surveys, reset_requests,
 --   user_permissions, licenses, signin_log, recovery_log, thresholds,
 --   resurveys, interventions, monthly_data, locality_aliases, audit_log,
---   legacy_logins.
+--   legacy_logins. (licenses, signin_log and recovery_log come from schema
+--   v4 / v5; the file skips them cleanly if those were never run.)
 -- ═══════════════════════════════════════════════════════════════════════════
 
 -- ───────────────────────────────────────────────────────────────────────────
--- PART A · helpers
+-- PART A · helpers  (defined here as well: schema v4 may never have been run)
 -- ───────────────────────────────────────────────────────────────────────────
+create or replace function public.my_username()
+returns text language sql security definer stable set search_path = public as $$
+  select username from public.profiles where id = auth.uid();
+$$;
+create or replace function public.is_approved()
+returns boolean language sql security definer stable set search_path = public as $$
+  select exists(select 1 from public.profiles where id = auth.uid() and status = 'approved');
+$$;
+revoke all on function public.my_username(), public.is_approved() from public;
+grant execute on function public.my_username(), public.is_approved() to anon, authenticated;
+
 -- Does the signed-in user own this survey row? (new rows carry user_id,
 -- older rows only the username text, stored in any letter case)
 create or replace function public.est_owns(p_user_id uuid, p_username text)
@@ -59,11 +71,12 @@ grant execute on function public.est_actor() to anon, authenticated;
 -- ───────────────────────────────────────────────────────────────────────────
 revoke all on all tables    in schema public from anon;
 revoke all on all sequences in schema public from anon;
-grant insert on public.signin_log, public.reset_requests, public.recovery_log to anon;
 do $$
 declare t text; sq text;
 begin
-  foreach t in array array['signin_log','reset_requests','recovery_log'] loop      -- their id counters
+  foreach t in array array['signin_log','reset_requests','recovery_log'] loop      -- the three append-only tables (+ their id counters)
+    if to_regclass('public.' || t) is null then continue; end if;                  -- signin_log / recovery_log exist only if v4 / v5 were run
+    execute format('grant insert on public.%I to anon', t);
     sq := pg_get_serial_sequence('public.' || t, 'id');
     if sq is not null then execute format('grant usage, select on sequence %s to anon', sq); end if;
   end loop;
@@ -73,22 +86,27 @@ grant select, insert, update, delete on all tables in schema public to authentic
 grant usage, select on all sequences in schema public to authenticated;
 revoke all on public.audit_log from authenticated;  grant select on public.audit_log to authenticated;
 revoke all on public.legacy_logins from authenticated, anon, public;
-revoke all on public.licenses from authenticated;   grant select on public.licenses to authenticated;   -- writes go through grant_license()
+do $$ begin if to_regclass('public.licenses') is not null then
+  revoke all on public.licenses from authenticated; grant select on public.licenses to authenticated;   -- writes go through grant_license()
+end if; end $$;
 
--- internal / trigger functions were callable by everyone (PostgreSQL default)
-revoke all on function public._sync_one_auth_contact(uuid) from public, anon, authenticated;
-revoke all on function public.handle_new_user() from public, anon, authenticated;
-revoke all on function public.protect_profile_fields() from public, anon, authenticated;
-revoke all on function public.profiles_sync_contacts_trg() from public, anon, authenticated;
-revoke all on function public.stamp_survey_owner() from public, anon, authenticated;
-revoke all on function public.est_set_updated_at() from public, anon, authenticated;
-revoke all on function public.grant_license(text, int, text, text) from public, anon;
-revoke all on function public.revoke_license(text) from public, anon;
-revoke all on function public.sync_auth_contacts() from public, anon;
-revoke all on function public.delete_my_account() from public, anon;
-revoke all on function public.is_pro() from public, anon;
-grant execute on function public.grant_license(text, int, text, text), public.revoke_license(text),
-                  public.sync_auth_contacts(), public.delete_my_account(), public.is_pro() to authenticated;
+-- internal / trigger functions were callable by everyone (PostgreSQL default); each only if it exists
+do $$
+declare f text;
+begin
+  foreach f in array array['public._sync_one_auth_contact(uuid)','public.handle_new_user()','public.protect_profile_fields()',
+                           'public.profiles_sync_contacts_trg()','public.stamp_survey_owner()','public.est_set_updated_at()'] loop
+    if to_regprocedure(f) is not null then execute 'revoke all on function ' || f || ' from public, anon, authenticated'; end if;
+  end loop;
+  -- signed-in users only (each checks is_admin() or acts on the caller's own account)
+  foreach f in array array['public.grant_license(text, int, text, text)','public.revoke_license(text)','public.sync_auth_contacts()',
+                           'public.delete_my_account()','public.is_pro()'] loop
+    if to_regprocedure(f) is not null then
+      execute 'revoke all on function ' || f || ' from public, anon';
+      execute 'grant execute on function ' || f || ' to authenticated';
+    end if;
+  end loop;
+end $$;
 -- lookup_account stays callable by anon: the sign-in page needs it to turn a
 -- username/phone into the address to send a code to (it only returns hints).
 
@@ -175,6 +193,14 @@ begin
   return new;
 end;
 $$;
+do $$
+declare t text;
+begin
+  foreach t in array array['adult_surveys','larval_surveys','manual_adult_surveys','manual_larval_surveys'] loop
+    execute format('drop trigger if exists stamp_owner on public.%I', t);
+    execute format('create trigger stamp_owner before insert on public.%I for each row execute procedure public.stamp_survey_owner()', t);
+  end loop;
+end $$;
 
 -- ───────────────────────────────────────────────────────────────────────────
 -- PART E · reference / programme tables: approved users read, admins write
@@ -217,18 +243,22 @@ drop policy if exists "reset_requests: admin all"   on public.reset_requests;
 create policy "reset_requests: file"      on public.reset_requests for insert to anon, authenticated with check (true);
 create policy "reset_requests: admin all" on public.reset_requests for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
--- signin_log / recovery_log: append-only for everyone, read by admins (already so; restated)
-drop policy if exists "signin_log: insert"       on public.signin_log;
-drop policy if exists "signin_log: admin read"   on public.signin_log;
-create policy "signin_log: insert"     on public.signin_log for insert to anon, authenticated with check (true);
-create policy "signin_log: admin read" on public.signin_log for select to authenticated using (public.is_admin());
-drop policy if exists "recovery_log: insert"     on public.recovery_log;
-drop policy if exists "recovery_log: admin read" on public.recovery_log;
-create policy "recovery_log: insert"     on public.recovery_log for insert to anon, authenticated with check (true);
-create policy "recovery_log: admin read" on public.recovery_log for select to authenticated using (public.is_admin());
+-- signin_log / recovery_log: append-only for everyone, read by admins (only if these v4 / v5 tables exist)
+do $$
+declare t text;
+begin
+  foreach t in array array['signin_log','recovery_log'] loop
+    if to_regclass('public.' || t) is null then continue; end if;
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists "%s: insert"     on public.%I', t, t);
+    execute format('drop policy if exists "%s: admin read" on public.%I', t, t);
+    execute format('create policy "%s: insert"     on public.%I for insert to anon, authenticated with check (true)', t, t);
+    execute format('create policy "%s: admin read" on public.%I for select to authenticated using (public.is_admin())', t, t);
+  end loop;
+end $$;
 
--- licenses: own/admin read only (v4 policies kept); no write path except grant_license()
-alter table public.licenses enable row level security;
+-- licenses (v4): own/admin read only; no write path except grant_license()
+do $$ begin if to_regclass('public.licenses') is not null then execute 'alter table public.licenses enable row level security'; end if; end $$;
 
 -- ───────────────────────────────────────────────────────────────────────────
 -- PART G · audit_log: written by triggers, never by the browser

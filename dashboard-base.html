@@ -1806,7 +1806,7 @@ tr:hover td{background:var(--teal-lt);}
 
 
 <script>
-const DASH_U='ANIENTO', DASH_P=null, DASH_KEY='est_dash_creds';
+const DASH_U='ANIENTO', DASH_P=null, DASH_KEY='est_dash_creds'; // PINs are checked by the database (schema v9), never by the page
 let GH={owner:'sumit3850',repo:'EST-v2.0',token:''};
 function _deb(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms);};}
 // GPS surveys store house records in houses[] and leave housesExamined/housePositive/totalContainers null

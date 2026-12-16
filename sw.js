@@ -1,5 +1,5 @@
 /* EST v2.0 Service Worker — Offline-First */
-const CACHE_NAME = 'est-v3.0.1';
+const CACHE_NAME = 'est-v3.0.2';
 const STATIC_ASSETS = [
   './',
   './index.html',

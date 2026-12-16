@@ -2405,8 +2405,8 @@ async function startRazorpayPayment(){
 }
 
 /* Permanent offline credentials — baseline, always works with no network */
-/* Only permanent users are hardcoded. All other users must exist in GitHub config.json. */
-/* PINs are checked by the database (schema v9: legacy_login). Offline, a device verifier saved at the last online sign-in is used. */
+/* Only permanent users are hardcoded. All other users must exist in GitHub config.json.
+   PINs are checked by the database (schema v9: legacy_login); offline, a device verifier saved at the last online sign-in is used. */
 const VALID_USERS=[
   {username:'ANIENTO', password:null, role:'admin', active:true},
   {username:'Sumit-1', password:null, role:'field', active:true},

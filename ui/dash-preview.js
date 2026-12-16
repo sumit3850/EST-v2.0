@@ -3,7 +3,7 @@
    allAdult, _sDist, _hEx, _hPos, _tCont, _tPos, _parseSDate, SB_URL, sbH) and never touches
    the sync code. New tables: thresholds, resurveys, interventions (supabase-schema-v6-preview.sql). */
 (function(){
-  const $ = s => document.querySelector(s), esc = v => (window.EST ? EST.esc(v) : String(v == null ? '' : v));
+  const $ = s => document.querySelector(s), esc = v => (window.EST ? EST.esc(v) : String(v == null ? '' : v)), enc = v => encodeURIComponent(String(v == null ? '' : v)).replace(/'/g, '%27'), dec = v => { try{ return decodeURIComponent(String(v)); }catch(e){ return String(v); } }, num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
   const GROUPS = { overview:'Overview', alerts:'Overview', maps:'Overview', analytics:'Overview', larval:'Surveillance', adult:'Surveillance', manual:'Surveillance', interventions:'Surveillance', reports:'Reports', risk:'Reports', users:'Admin', activity:'Admin', settings:'Admin', data:'Admin', localities:'Admin', audit:'Admin', backup:'Admin' };
   const LABELS = { overview:'Dashboard', alerts:'Alerts', maps:'Maps', analytics:'Analytics', larval:'Larval surveys', adult:'Adult surveys', manual:'Manual entries', interventions:'Interventions', reports:'Reports', risk:'Aedes risk report', users:'Users & approvals', activity:'Field activity', settings:'Settings & thresholds', data:'Case & rainfall data', localities:'Localities', audit:'Audit log', backup:'Backup & restore' };
   const DEFAULT_T = { HI:{mod:1,high:10}, CI:{mod:1,high:10}, BI:{mod:1,high:50}, PI:{mod:1,high:5}, PMHD:{mod:1,high:5}, LD:{mod:1,high:5} };
@@ -86,7 +86,8 @@
       const mh = parseFloat(s.totalManHours) || 0, mos = parseFloat(s.totalMosq) || 0; if (mh > 0){ o.adultMH += mh; o.adultN += mos; } if (!o.last || d > o.last) o.last = d; });
     return Object.values(out).map(o => {
       o.HI = o.hEx > 0 ? o.hPos / o.hEx * 100 : null; o.CI = o.tCont > 0 ? o.tPos / o.tCont * 100 : null; o.BI = o.hEx > 0 ? o.tPos / o.hEx * 100 : null; o.PMHD = o.adultMH > 0 ? o.adultN / o.adultMH : null;
-      const levels = { HI:lvl('HI', o.HI), CI:lvl('CI', o.CI), BI:lvl('BI', o.BI), PMHD:lvl('PMHD', o.PMHD) };
+      // BI is defined per 100 houses: under 100 houses it is shown with * but does not set the level
+      const levels = { HI:lvl('HI', o.HI), CI:lvl('CI', o.CI), BI:lvl('BI', o.hEx >= 100 ? o.BI : null), PMHD:lvl('PMHD', o.PMHD) };
       o.level = Object.keys(levels).reduce((a, k) => rank[levels[k]] > rank[a] ? levels[k] : a, 'na'); o.levels = levels; return o;
     }).sort((a, b) => rank[b.level] - rank[a.level] || (b.HI || 0) - (a.HI || 0));
   }
@@ -105,9 +106,9 @@
     const hl = $('#al-headline'); if (hl) hl.textContent = above.length ? `${high} high and ${above.length - high} moderate localities, ${winLabel()}` : `No locality above the action level, ${winLabel()}`;
     const kp = $('#al-kpis'); if (kp){ const tot = stats.length; kp.innerHTML = [['Localities surveyed', tot, winLabel()], ['High', high, 'need source reduction now'], ['Moderate', above.length - high, 'schedule a re-survey'], ['Low / nil', tot - above.length, 'routine']].map(([l, v, s], i) => `<div class="ecard ecard-p ekpi"><div class="ekpi-lab">${l}</div><div class="ekpi-val" style="color:${i===1?'var(--e-err)':i===2?'var(--e-mod)':'var(--e-head)'}">${v}</div><div class="ekpi-sub">${s}</div></div>`).join(''); }
     const cnt = $('#al-count'); if (cnt) cnt.textContent = above.length + ' of ' + stats.length;
-    tb.innerHTML = above.length ? above.map(o => { const key = esc(o.locality) + '|' + esc(o.district); const f = v => v == null ? '—' : v.toFixed(1);
-      const step = o.level === 'high' ? `<button class="ebtn ebtn-sm ebtn-primary" onclick="estScheduleResurvey('${key}','high')">Source reduction + re-survey in ${rsRule.high} d</button>` : `<button class="ebtn ebtn-sm" onclick="estScheduleResurvey('${key}','moderate')">Re-survey in ${rsRule.mod} d</button>`;
-      return `<tr><td><div class="strong">${esc(o.locality)}</div><div class="esub" style="font-size:11.5px">${esc(o.district)}${o.zone && o.zone !== o.district ? ' · ' + esc(o.zone) : ''}</div></td><td>${fmtD(o.last)}<div class="esub" style="font-size:11.5px">${o.n} survey${o.n===1?'':'s'}</div></td><td class="num" style="color:${o.levels.HI==='high'?'var(--e-err)':''}">${f(o.HI)}</td><td class="num" style="color:${o.levels.CI==='high'?'var(--e-err)':''}">${f(o.CI)}</td><td class="num strong">${o.hEx >= 100 ? f(o.BI) : (o.BI == null ? '—' : f(o.BI) + '*')}</td><td class="num">${f(o.PMHD)}</td><td>${pill(o.level)}</td><td>${step}</td></tr>`; }).join('')
+    tb.innerHTML = above.length ? above.map(o => { const key = enc(o.locality + '|' + o.district); const f = v => v == null ? '—' : v.toFixed(1);
+      const step = o.level === 'high' ? `<button class="ebtn ebtn-sm ebtn-primary" onclick="estScheduleResurvey(EST.dec('${key}'),'high')">Source reduction + re-survey in ${rsRule.high} d</button>` : `<button class="ebtn ebtn-sm" onclick="estScheduleResurvey(EST.dec('${key}'),'moderate')">Re-survey in ${rsRule.mod} d</button>`;
+      return `<tr><td><div class="strong">${esc(o.locality)}</div><div class="esub" style="font-size:11.5px">${esc(o.district)}${o.zone && o.zone !== o.district ? ' · ' + esc(o.zone) : ''}</div></td><td>${fmtD(o.last)}<div class="esub" style="font-size:11.5px">${num(o.n)} survey${o.n===1?'':'s'}</div></td><td class="num" style="color:${o.levels.HI==='high'?'var(--e-err)':''}">${f(o.HI)}</td><td class="num" style="color:${o.levels.CI==='high'?'var(--e-err)':''}">${f(o.CI)}</td><td class="num strong">${o.hEx >= 100 ? f(o.BI) : (o.BI == null ? '—' : f(o.BI) + '*')}</td><td class="num">${f(o.PMHD)}</td><td>${pill(o.level)}</td><td>${step}</td></tr>`; }).join('')
       : `<tr><td colspan="8" class="esub" style="padding:18px 12px">Nothing above the action level in this window.${stats.length ? '' : ' No surveys loaded for the period.'}</td></tr>`;
     const sub = $('#al-sub'); if (sub) sub.innerHTML = `HI / CI high ≥ ${thresholds.HI.high}, moderate ≥ ${thresholds.HI.mod} · BI high ≥ ${thresholds.BI.high} · PMHD high ≥ ${thresholds.PMHD.high}. * BI provisional under 100 houses.`;
     estLoadResurveys();
@@ -125,7 +126,7 @@
     const tb = document.querySelector('#rs-table tbody'); if (!tb) return; let rows = [];
     try{ rows = await sb('resurveys?select=*&order=due_date.asc&limit=200') || []; notice('al-notice', ''); }catch(e){ rows = JSON.parse(localStorage.getItem('est3_resurveys') || '[]'); if (!tablesOk) notice('al-notice', sqlNotice); }
     const today = new Date().toISOString().slice(0, 10);
-    tb.innerHTML = rows.length ? rows.map(r => { const late = r.status === 'planned' && r.due_date < today; return `<tr><td><div class="strong">${esc(r.locality)}</div><div class="esub" style="font-size:11.5px">${esc(r.district)}</div></td><td style="color:${late?'var(--e-err)':''}">${esc(r.due_date)}${late ? ' · overdue' : ''}</td><td>${esc(r.reason)}</td><td>${esc(r.assigned_to) || '—'}</td><td>${pill(r.status === 'done' ? 'low' : late ? 'high' : 'moderate', r.status === 'done' ? 'Done' : late ? 'Overdue' : 'Planned')}</td><td>${r.status !== 'done' ? `<button class="ebtn ebtn-sm" onclick="estResurveyDone('${esc(r.id)}')">Mark done</button>` : ''}</td></tr>`; }).join('')
+    tb.innerHTML = rows.length ? rows.map(r => { const late = r.status === 'planned' && r.due_date < today; return `<tr><td><div class="strong">${esc(r.locality)}</div><div class="esub" style="font-size:11.5px">${esc(r.district)}</div></td><td style="color:${late?'var(--e-err)':''}">${esc(r.due_date)}${late ? ' · overdue' : ''}</td><td>${esc(r.reason)}</td><td>${esc(r.assigned_to) || '—'}</td><td>${pill(r.status === 'done' ? 'low' : late ? 'high' : 'moderate', r.status === 'done' ? 'Done' : late ? 'Overdue' : 'Planned')}</td><td>${r.status !== 'done' ? `<button class="ebtn ebtn-sm" onclick="estResurveyDone(EST.dec('${enc(r.id)}'))">Mark done</button>` : ''}</td></tr>`; }).join('')
       : '<tr><td colspan="6" class="esub" style="padding:18px 12px">No re-surveys scheduled. Use "Next step" in the table above.</td></tr>';
   };
   window.estResurveyDone = async function(id){
@@ -209,9 +210,12 @@
     if (list && stats.length) list.insertAdjacentHTML('afterbegin', `<div class="alert-item warn" style="cursor:pointer" onclick="estGo('alerts',document.getElementById('nav-alerts'))"><div class="alert-dot warn"></div><span>${stats.length} localit${stats.length === 1 ? 'y' : 'ies'} at HIGH level (${winLabel()}) — open Alerts to schedule re-surveys.</span></div>`);
     return r; };
   const _updateStats = window.updateStats;
-  window.updateStats = function(){ _updateStats.apply(this, arguments); try{ estRenderAlerts(); }catch(e){} try{ estRenderOverview(); }catch(e){} try{ const sp = $('#est-sync-pill'); if (sp){ sp.textContent = 'Synced ' + new Date().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' }); sp.style.display = ''; } }catch(e){} };
+  window.updateStats = function(){ _updateStats.apply(this, arguments); try{ estRenderAlerts(); }catch(e){} try{ estRenderOverview(); }catch(e){} try{ const sp = $('#est-sync-pill'); if (sp){ sp.textContent = 'Synced ' + new Date().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' }); if (Object.values(window._estRowCounts || {}).some(c => c && c.partial)) sp.textContent += ' · partial load — reload'; sp.style.display = ''; } }catch(e){} };
   const _loadAll = window.loadAll;
   window.loadAll = async function(){ const r = _loadAll.apply(this, arguments);
+    // after sign-in the reference tables are readable (schema v10 closes them to the anon key): load them again and tell the other modules
+    try{ estLoadThresholds().then(() => { try{ estRenderAlerts(); }catch(e){} }); }catch(e){}
+    try{ document.dispatchEvent(new CustomEvent('est:signedin')); }catch(e){}
     (async () => { try{ let u = ''; if (_sbSession && _sbSession.user){ const p = await _sbProfileFor(_sbSession.user.id); u = (p && p.username) || (_sbSession.user.user_metadata || {}).username || (_sbSession.user.email || '').split('@')[0]; } u = u || 'Administrator'; window._estUser = { username:u }; const n = $('#est-user-name'); if (n) n.textContent = u; const a = $('#est-avatar'); if (a) a.textContent = u.slice(0, 2).toUpperCase(); }catch(e){} })();
     return r; };
 

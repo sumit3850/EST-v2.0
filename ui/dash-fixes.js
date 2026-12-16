@@ -12,17 +12,20 @@
   /* ── paged loading: never drop rows past the API cap ── */
   window._estRowCounts = {};
   window._estPagedFetch = async function(table, query){
-    const PAGE = 1000, rows = []; let from = 0, total = null, status = 200;
+    const PAGE = 1000, rows = []; let from = 0, total = null, status = 200, partial = false;
+    // a stable page order needs a unique tiebreak: created_at alone can repeat
+    const q = /order=created_at\.desc(?=&|$)/.test(query) ? query.replace(/order=created_at\.desc(?=&|$)/, 'order=created_at.desc,id.desc') : query;
     while (true){
-      const r = await fetch(SB_URL + '/rest/v1/' + table + '?' + query, { headers: Object.assign({}, sbH(), { 'Range-Unit':'items', 'Range': from + '-' + (from + PAGE - 1), 'Prefer':'count=exact' }) });
+      const r = await fetch(SB_URL + '/rest/v1/' + table + '?' + q, { headers: Object.assign({}, sbH(), { 'Range-Unit':'items', 'Range': from + '-' + (from + PAGE - 1), 'Prefer':'count=exact' }) });
       status = r.status;
-      if (!r.ok && r.status !== 206){ if (!rows.length){ const txt = await r.text().catch(() => ''); return { ok:false, status:r.status, json:async () => [], text:async () => txt }; } break; }
+      if (!r.ok && r.status !== 206){ if (!rows.length){ const txt = await r.text().catch(() => ''); return { ok:false, status:r.status, json:async () => [], text:async () => txt }; } partial = true; break; }
       const page = await r.json(); rows.push(...page);
       const cr = r.headers.get('content-range'); const m = cr && /\/(\d+|\*)$/.exec(cr); if (m && m[1] !== '*') total = +m[1];
       if (page.length < PAGE || (total != null && rows.length >= total)) break;
       from += PAGE; if (from > 200000) break;
     }
-    window._estRowCounts[table] = { loaded:rows.length, total:total == null ? rows.length : total };
+    if (total != null && rows.length < total) partial = true;
+    window._estRowCounts[table] = { loaded:rows.length, total:total == null ? rows.length : total, partial };
     return { ok:true, status, json:async () => rows, text:async () => '' };
   };
 
@@ -112,14 +115,14 @@
     if (mod === 'adult'){ if (!(u.totalManHours > 0)) problems.push('man-hours must be above 0'); if (u.housePositive > u.housesExamined) problems.push('positive houses exceed houses examined'); const mh = num(u.totalManHours); u.MHD = mh ? (num(u.totalMosq) / mh).toFixed(2) : '—'; u.TMHD = mh ? (num(u.totCulex) / mh * 10).toFixed(2) : '—'; }
     else { if (u.housePositive > u.housesExamined) problems.push('positive houses exceed houses examined'); if (u.totalPositive > u.totalContainers) problems.push('positive containers exceed containers examined'); if (u.totalPupalContainers > u.totalPositive) problems.push('pupal-positive containers exceed positive containers'); if (u.totalPupae + u.totalLarvae > 0 && !(u.totalDips > 0)) problems.push('larvae or pupae entered with zero dips');
       const hEx = num(u.housesExamined), tC = num(u.totalContainers); u.HI = hEx ? (num(u.housePositive) / hEx * 100).toFixed(1) : '0'; u.CI = tC ? (num(u.totalPositive) / tC * 100).toFixed(1) : '0'; u.BI = hEx ? (num(u.totalPositive) / hEx * 100).toFixed(1) + (hEx < 100 ? '*' : '') : '0'; u.PI = hEx ? (num(u.totalPupalContainers) / hEx * 100).toFixed(1) : '0'; u.LD = u.totalDips ? (num(u.totalLarvae) / u.totalDips).toFixed(2) : '0'; u.PD = u.totalDips ? (num(u.totalPupae) / u.totalDips).toFixed(2) : '0'; }
-    const d = _parseSDate(u.date); if (!d) problems.push('date is not readable (use DD-MM-YYYY)'); else if (d > new Date()) problems.push('date is in the future');
+    const d = _parseSDate(u.date); if (!d) problems.push('date is not readable (use DD-MM-YYYY)'); else if (d > new Date()) problems.push('date is in the future'); else if (d < new Date(2000, 0, 1)) problems.push('date is before 2000 — check the year');
     if (problems.length){ alert('Not saved:\n• ' + problems.join('\n• ')); throw new Error('validation: ' + problems.join('; ')); }
     u._editedBy = (window._estUser && _estUser.username) || 'admin'; u._editedAt = new Date().toISOString();
     return u;
   };
   async function audit(action, table, localId, before, after){
     const row = { action, table_name:table, local_id:String(localId), before:before || null, after:after || null, actor:(window._estUser && _estUser.username) || 'admin', at:new Date().toISOString() };
-    try{ const r = await fetch(SB_URL + '/rest/v1/audit_log', { method:'POST', headers:Object.assign({}, sbH(), { 'Prefer':'return=minimal' }), body:JSON.stringify([row]) }); if (!r.ok) throw new Error(r.status); }
+    try{ const r = await fetch(SB_URL + '/rest/v1/audit_log', { method:'POST', headers:Object.assign({}, sbH(), { 'Prefer':'return=minimal' }), body:JSON.stringify([row]) }); if (r.status === 401 || r.status === 403 || r.status === 404) return; /* schema v10: the database writes the audit row itself */ if (!r.ok) throw new Error(r.status); }
     catch(e){ try{ const q = JSON.parse(localStorage.getItem('est3_audit_queue') || '[]'); q.push(row); localStorage.setItem('est3_audit_queue', JSON.stringify(q.slice(-200))); }catch(e2){} }
   }
   async function fetchRow(table, localId){ try{ const r = await fetch(SB_URL + '/rest/v1/' + table + '?local_id=eq.' + encodeURIComponent(String(localId)) + '&select=username,data,survey_date,location,zone,district', { headers:sbH() }); if (r.ok){ const a = await r.json(); return a[0] || null; } }catch(e){} return null; }
@@ -138,4 +141,5 @@
   const _us = window.updateStats;
   if (typeof _us === 'function') window.updateStats = function(){ const r = _us.apply(this, arguments); try{ estRenderChecks(); }catch(e){} return r; };
   document.addEventListener('DOMContentLoaded', () => { loadAliases(); });
+  document.addEventListener('est:signedin', () => { loadAliases(); });
 })();

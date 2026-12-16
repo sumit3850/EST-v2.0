@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <style>
 :root{
   --bg:#070c0a;
@@ -802,28 +802,15 @@ if(_sb){
 }
 function validUsername(u){return /^[A-Za-z0-9_-]{3,32}$/.test(u);}
 
-/* ══ Legacy EST credentials (config.json + built-in admins) ══ */
+/* ══ Station logins (the old config.json list) now live in the database: legacy_login() checks the PIN ══ */
 async function legacyCheck(u,p){
-  const users=[
-    {username:'ANIENTO', password:null,   role:'admin'},
-    {username:'USER-1',  password:null,   role:'field'},
-    {username:'USER-2',  password:null,   role:'field'},
-    {username:'shiva',   password:null,   role:'field'},
-    {username:'Shivan',  password:null, role:'field'},
-    {username:'Shiva-1', password:null,   role:'field'},
-    {username:'Shivan-1',password:null,   role:'field'}
-  ];
-  try{
-    const r=await fetch('config.json',{cache:'no-store'});
-    if(r.ok){
-      const cfg=await r.json();
-      (cfg.credentials||[]).forEach(c=>{
-        if(c&&c.username&&c.active!==false)users.push({username:String(c.username).trim(),password:String(c.password),role:c.role||'field'});
-      });
-    }
-  }catch(e){}
-  const m=users.find(x=>x.username===u&&x.password===p);
-  return m?{username:m.username,role:m.role,status:'approved'}:null;
+  if(!_sb)return null;
+  let lg=null;try{const r=await _sb.rpc('legacy_login',{p_username:u,p_pin:p});lg=r.data;}catch(e){return null;}
+  if(!lg||!lg.ok){if(lg&&lg.reason==='locked')return {locked:true};return null;}
+  const {data,error}=await _sb.auth.signInWithPassword({email:lg.email,password:lg.secret});
+  if(error)return null;
+  let profile=null;try{const r=await _sb.from('profiles').select('*').eq('id',data.user.id).single();profile=r.data;}catch(e){}
+  return {username:(profile&&profile.username)||lg.username,role:(profile&&profile.role)||lg.role,status:'approved',user:data.user};
 }
 
 /* ══ Sign in ══ */
@@ -835,18 +822,19 @@ async function doSignIn(ev){
   try{
     // 1) Legacy EST credentials (config.json + built-in admins)
     const legacy=await legacyCheck(u,p);
+    if(legacy&&legacy.locked){showMsg('si-msg','err','Too many wrong PINs — this login is locked for 15 minutes.');return;}
     if(legacy){
       localStorage.setItem('est_console_rem',$('si-rem').checked?'1':'0');
       storeSSO(legacy.username,p,legacy.role,'legacy');
-      showAcct(legacy,null);
+      showAcct(legacy,legacy.user);
       return;
     }
     // 2) Supabase account — resolve the username to its registered email
     if(!_sb){showMsg('si-msg','err','Invalid username or password (and the online authentication service is unreachable).');return;}
     let email=u.toLowerCase()+EMAIL_DOMAIN;
     try{
-      const {data:prow}=await _sb.from('profiles').select('email').ilike('username',u).maybeSingle();
-      if(prow&&prow.email&&prow.email.indexOf('@')>0)email=prow.email;
+      const {data:em}=await _sb.rpc('signin_email_for',{p_username:u});
+      if(em&&String(em).indexOf('@')>0)email=em;
     }catch(e){}
     const {data,error}=await _sb.auth.signInWithPassword({email,password:p});
     if(error){
@@ -900,7 +888,7 @@ async function doSignUp(ev){
   setBusy('su-btn',true,'Submitting…');
   try{
     // Username must be unique — check the profiles registry first
-    const {data:taken}=await _sb.from('profiles').select('id').ilike('username',u).maybeSingle();
+    const {data:free}=await _sb.rpc('username_available',{p_username:u});const taken=free===false?{id:true}:null;
     if(taken){showMsg('su-msg','err','That username is already taken — choose another.');return;}
     // Auth account uses the person's real email (validated + deliverable);
     // the EST username lives in the profile and is used to sign in.
@@ -932,8 +920,8 @@ async function doSignUp(ev){
 function storeSSO(u,p,role,src){
   try{
     localStorage.setItem('est_console_session',JSON.stringify({u,role,src:src||'legacy',ts:new Date().getTime()}));
-    localStorage.setItem('est_creds',JSON.stringify({u,p}));
-    if(role==='admin')localStorage.setItem('est_dash_creds',JSON.stringify({u,p}));
+    localStorage.setItem('est_creds',JSON.stringify({u}));
+    if(role==='admin')localStorage.setItem('est_dash_creds',JSON.stringify({u}));
   }catch(e){}
 }
 async function doSignOut(){

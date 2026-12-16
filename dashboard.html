@@ -10,7 +10,9 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com; img-src * data: blob:; connect-src 'self' https://fivqdckmtymtuxlhjjoj.supabase.co wss://fivqdckmtymtuxlhjjoj.supabase.co https://api.github.com https://raw.githubusercontent.com https://server.arcgisonline.com https://*.google.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://demotiles.maplibre.org; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>window._estH=function(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");};window._estA=function(v){return encodeURIComponent(String(v==null?"":v)).replace(/'/g,"%27");};</script>
 <title>EST Console — Dashboard</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E %3Crect width='100' height='100' rx='18' fill='%230d2018'/%3E %3Cg stroke='rgba(130,200,165,.4)' fill='none' stroke-linecap='round'%3E %3Cpolyline points='50,47 26,18' stroke-width='0.85'/%3E %3Cpolyline points='57,49 82,22 92,16' stroke-width='0.8'/%3E %3Cpolyline points='62,54 88,36 96,44' stroke-width='0.8'/%3E %3C/g%3E %3Cpath d='M50,44 Q44,22 64,13 Q78,7 87,18 Q91,27 85,35 Q76,41 63,44 Q57,44 51,44Z' fill='rgba(180,240,218,.11)' stroke='rgba(200,240,225,.8)' stroke-width='0.7'/%3E %3Cellipse cx='54' cy='46' rx='10' ry='9.5' fill='%236dbd9e' stroke='%239ed0b8' stroke-width='0.75'/%3E %3Ccircle cx='42' cy='50' r='6.2' fill='%236dbd9e' stroke='%239ed0b8' stroke-width='0.75'/%3E %3Cellipse cx='76' cy='63' rx='18' ry='6.5' transform='rotate(26 76 63)' fill='%236dbd9e' stroke='%239ed0b8' stroke-width='0.65'/%3E %3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,7 +20,7 @@
 <link rel="manifest" href="./dashboard-manifest.json">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
 :root{
@@ -772,7 +774,7 @@ tr:hover td{background:var(--teal-lt);}
   .breadcrumb{font-size:13px;}
 }
 </style>
-<link rel="stylesheet" href="ui/est.css?v=mxonviic">
+<link rel="stylesheet" href="ui/est.css?v=mxq5hmz2">
 <style>
   /* preview-only adjustments to the live page's shell classes */
   .topbar.etop{height:auto!important;box-shadow:none!important;padding:0 30px!important;}
@@ -823,7 +825,7 @@ tr:hover td{background:var(--teal-lt);}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin=""></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js" crossorigin=""></script>
-<script src="ui/est.js?v=mxonviic" defer></script>
+<script src="ui/est.js?v=mxq5hmz2" defer></script>
 </head>
 <body>
 
@@ -1875,7 +1877,7 @@ tr:hover td{background:var(--teal-lt);}
 
 
 <script>
-const DASH_U='ANIENTO', DASH_P=null, DASH_KEY='est_dash_creds';
+const DASH_U='ANIENTO', DASH_P=null, DASH_KEY='est_dash_creds'; // PINs are checked by the database (schema v9), never by the page
 let GH={owner:'sumit3850',repo:'EST-v2.0',token:''};
 function _deb(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms);};}
 // GPS surveys store house records in houses[] and leave housesExamined/housePositive/totalContainers null
@@ -1921,6 +1923,7 @@ function fmtSid(type,id,sdate){
 
 /* ── AUTH ── */
 function validateDashLogin(u,p){
+  return false; // every login goes through Supabase (legacy_login for the station PINs)
   if(!u||!p) return false;
   if(u.trim()===DASH_U && p===DASH_P) return true;
   // Also allow GitHub-configured credentials (cached)
@@ -1943,7 +1946,7 @@ async function doLogin(){
   const showErr=m=>{errEl.textContent=m;errEl.style.display='block';document.getElementById('lf-pass').value='';};
   const enter=()=>{
     errEl.style.display='none';
-    if(rem)localStorage.setItem(DASH_KEY,JSON.stringify({u,p}));else localStorage.removeItem(DASH_KEY);
+    localStorage.setItem(DASH_KEY,JSON.stringify({u}));try{sessionStorage.setItem('est_dash_live','1');}catch(e){}
     document.getElementById('login-screen').classList.add('gone');
     document.getElementById('app').classList.add('show');
     loadSetup();loadAll();
@@ -1953,7 +1956,7 @@ async function doLogin(){
   try{
     // 1) Supabase Auth account — the sign-in every administrator migrates to
     const r=await _sbAdminSignIn(u,p);
-    if(r&&r.ok){_sbLogSignin(u,'supabase');enter();return;}
+    if(r&&r.ok){_sbLogSignin(u,r.profile&&r.profile.legacy?'legacy':'supabase');enter();return;}
     if(r&&!r.ok&&r.msg){showErr(r.msg);return;}
     // 2) Legacy credential list — kept only until every admin has a Supabase account
     if(validateDashLogin(u,p)){_sbLogSignin(u,'legacy');enter();return;}
@@ -1981,19 +1984,22 @@ async function checkAuth(){
     const c=JSON.parse(localStorage.getItem(DASH_KEY));
     // Single sign-on: an admin session from the Operations Console enters directly
     const s=JSON.parse(localStorage.getItem('est_console_session')||'null');
-    if(s&&s.u&&s.role==='admin'&&c&&c.u===s.u&&c.p&&validateDashLogin(c.u,c.p)){
+    if(s&&s.u&&s.role==='admin'&&c&&c.u===s.u&&sessionStorage.getItem('est_dash_live')==='1'){
       document.getElementById('login-screen').classList.add('gone');
       document.getElementById('app').classList.add('show');
       loadSetup();loadAll();
       return;
     }
-    if(c&&c.u&&c.p&&validateDashLogin(c.u,c.p)){
+    if(c&&c.u){
       document.getElementById('lf-user').value=c.u;
-      document.getElementById('lf-pass').value=c.p;
       document.getElementById('lf-rem').checked=true;
-      // Pre-fill credentials but require explicit click — do NOT auto-login
-      const btn=document.querySelector('.login-btn');
-      if(btn){btn.textContent='Continue as '+c.u;btn.style.background='linear-gradient(135deg,#2b9d6c,#1a7a4a)';}
+      // same browser tab (reload): continue without re-typing; new tab or restart: password required, never stored
+      if(sessionStorage.getItem('est_dash_live')==='1'){
+        document.getElementById('login-screen').classList.add('gone');
+        document.getElementById('app').classList.add('show');
+        loadSetup();loadAll();
+        return;
+      }
     }
     // A field-user console session cannot open the dashboard — say so instead of a silent empty form
     if(s&&s.u&&s.role!=='admin'){
@@ -2008,7 +2014,7 @@ async function checkAuth(){
     }
   }catch(e){}
 }
-function doLogout(){if(_sbAuth){try{_sbAuth.auth.signOut().catch(()=>{});}catch(e){}}_sbSession=null;localStorage.removeItem(DASH_KEY);localStorage.removeItem('est_console_session');document.getElementById('login-screen').classList.remove('gone');document.getElementById('app').classList.remove('show');}
+function doLogout(){if(_sbAuth){try{_sbAuth.auth.signOut().catch(()=>{});}catch(e){}}_sbSession=null;try{sessionStorage.removeItem('est_dash_live');sessionStorage.removeItem('est_dash_tok');}catch(e){}localStorage.removeItem('est_creds');localStorage.removeItem(DASH_KEY);localStorage.removeItem('est_console_session');document.getElementById('login-screen').classList.remove('gone');document.getElementById('app').classList.remove('show');}
 
 /* ── SETUP ── */
 function toggleSetup(){const b=document.getElementById('setup-banner');b.classList.toggle('hidden');}
@@ -2026,12 +2032,12 @@ function saveSetup(){ return; /* GitHub setup removed */
   GH.owner=document.getElementById('sf-owner').value.trim();
   GH.repo=document.getElementById('sf-repo').value.trim()||'EST-v2.0';
   GH.token=document.getElementById('sf-token').value.trim();
-  localStorage.setItem('est_dash_cfg',JSON.stringify(GH));
+  localStorage.setItem('est_dash_cfg',JSON.stringify({owner:GH.owner,repo:GH.repo}));try{sessionStorage.setItem('est_dash_tok',GH.token||'');}catch(e){}
   document.getElementById('setup-banner').classList.add('hidden');
   loadAll();
 }
 function loadSetup(){
-  try{const c=JSON.parse(localStorage.getItem('est_dash_cfg'));if(c){GH={owner:c.owner||'sumit3850',repo:c.repo||'EST-v2.0',token:c.token||''};}}catch(e){}
+  try{const c=JSON.parse(localStorage.getItem('est_dash_cfg'));if(c){GH={owner:c.owner||'sumit3850',repo:c.repo||'EST-v2.0',token:(function(){try{return sessionStorage.getItem('est_dash_tok')||'';}catch(e){return '';}})()};}}catch(e){}
   if(!GH.owner)GH.owner='sumit3850';
 }
 
@@ -2244,9 +2250,14 @@ function _sbLogSignin(username,method){try{fetch(SB_URL+'/rest/v1/signin_log',{m
    Returns {ok:true,profile} | {ok:false,msg} (msg '' = wrong password, caller may try legacy) | null (service unavailable). */
 async function _sbAdminSignIn(u,p){
   if(!_sbAuth||!navigator.onLine)return null;
-  let email=u.toLowerCase()+EST_EMAIL_DOMAIN;
-  try{const {data:prow}=await _sbAuth.from('profiles').select('email').ilike('username',u).maybeSingle();if(prow&&prow.email&&prow.email.indexOf('@')>0)email=prow.email;}catch(e){}
-  let res;try{res=await _sbAuth.auth.signInWithPassword({email,password:p});}catch(e){return null;}
+
+  let email=u.toLowerCase()+EST_EMAIL_DOMAIN, pw=p, legacy=null;
+  try{const {data:lg}=await _sbAuth.rpc('legacy_login',{p_username:u,p_pin:p});
+    if(lg&&lg.ok){legacy=lg;email=lg.email;pw=lg.secret;}
+    else if(lg&&lg.reason==='locked'){return {ok:false,msg:'Too many wrong PINs — this login is locked for 15 minutes.'};}
+  }catch(e){}
+  if(!legacy){try{const {data:em}=await _sbAuth.rpc('signin_email_for',{p_username:u});if(em&&String(em).indexOf('@')>0)email=em;}catch(e){}}
+  let res;try{res=await _sbAuth.auth.signInWithPassword({email,password:pw});}catch(e){return null;}
   if(res.error){
     const m=res.error.message||'';
     // Network-level failure (offline, Supabase project paused, host blocked) is NOT a credential
@@ -2260,6 +2271,7 @@ async function _sbAdminSignIn(u,p){
   if(!profile)return bail('Signed in, but no profile record exists — ask the EST admin to run the schema script.');
   if(profile.status!=='approved')return bail(profile.status==='pending'?'Your account is awaiting admin approval.':'This account was rejected by an administrator.');
   if(profile.role!=='admin')return bail('This is a field account. The dashboard needs an administrator account — use the field app instead.');
+  if(legacy)profile.legacy=true;
   return {ok:true,profile};
 }
 function _sbTableFor(mod,manual){return (manual?'manual_':'')+(mod==='adult'?'adult':'larval')+'_surveys';}
@@ -2321,9 +2333,9 @@ function renderSignups(){
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         ${s.status==='approved'&&s.role!=='admin'?`<button class="pt-btn secondary" style="height:30px;padding:0 10px;font-size:11px;" title="Grant or extend Pro by 30 days (invoice / bank transfer)" onclick="grantLicense('${(s.username||'').replace(/'/g,'')}',30)">★ Pro +30d</button><button class="pt-btn secondary" style="height:30px;padding:0 10px;font-size:11px;" title="Grant or extend Pro by one year" onclick="grantLicense('${(s.username||'').replace(/'/g,'')}',365)">★ Pro +1y</button>${_licActive(s.username)?`<button class="pt-btn secondary" style="height:30px;padding:0 10px;font-size:11px;color:#f87171;" title="End the active Pro licence now" onclick="revokeLicense('${(s.username||'').replace(/'/g,'')}')">Revoke Pro</button>`:''}`:''}
-        ${s.status!=='approved'?`<button class="pt-btn primary" style="height:30px;padding:0 12px;font-size:11px;" onclick="setSignupStatus('${s.id}','approved')">✓ Approve</button>`:''}
-        ${s.status!=='pending'?`<button class="pt-btn secondary" style="height:30px;padding:0 12px;font-size:11px;" onclick="setSignupStatus('${s.id}','pending')">⏸ Hold</button>`:''}
-        <button class="del-btn" style="height:30px;padding:0 12px;" onclick="deleteSignup('${s.id}','${(s.username||'').replace(/'/g,'')}')">Delete</button>
+        ${s.status!=='approved'?`<button class="pt-btn primary" style="height:30px;padding:0 12px;font-size:11px;" onclick="setSignupStatus('${_estH(s.id)}','approved')">✓ Approve</button>`:''}
+        ${s.status!=='pending'?`<button class="pt-btn secondary" style="height:30px;padding:0 12px;font-size:11px;" onclick="setSignupStatus('${_estH(s.id)}','pending')">⏸ Hold</button>`:''}
+        <button class="del-btn" style="height:30px;padding:0 12px;" onclick="deleteSignup(decodeURIComponent('${_estA(s.id)}'),decodeURIComponent('${_estA(s.username||'')}'))">Delete</button>
       </div>
     </div>`).join('');
 }
@@ -2377,13 +2389,13 @@ function renderResets(){
       <div style="flex:1;min-width:170px;">
         <div style="font-weight:700;font-size:13px;">
           ${r.req_type==='password'?'🔑 Password reset':'👤 Username recovery'}
-          <span style="font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-radius:99px;padding:2px 9px;margin-left:6px;${r.status==='open'?'color:#f59e0b;border:1px solid rgba(245,158,11,.4);background:rgba(245,158,11,.1);':'color:#3ecf8e;border:1px solid rgba(62,207,142,.4);background:rgba(62,207,142,.1);'}">${r.status}</span>
+          <span style="font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-radius:99px;padding:2px 9px;margin-left:6px;${r.status==='open'?'color:#f59e0b;border:1px solid rgba(245,158,11,.4);background:rgba(245,158,11,.1);':'color:#3ecf8e;border:1px solid rgba(62,207,142,.4);background:rgba(62,207,142,.1);'}">${_estH(r.status)}</span>
         </div>
         <div style="font-size:11px;color:var(--muted);">${esc(r.username)||'(no username)'} · ${esc(r.email)||'(no email)'} · ${esc(r.phone)||'(no phone)'} · ${r.created_at?new Date(r.created_at).toLocaleString('en-IN'):''}</div>
       </div>
       <div style="display:flex;gap:6px;">
-        ${r.status==='open'?`<button class="pt-btn primary" style="height:30px;padding:0 12px;font-size:11px;" onclick="resolveReset('${r.id}')">✓ Mark resolved</button>`:''}
-        <button class="del-btn" style="height:30px;padding:0 12px;" onclick="deleteReset('${r.id}')">Delete</button>
+        ${r.status==='open'?`<button class="pt-btn primary" style="height:30px;padding:0 12px;font-size:11px;" onclick="resolveReset('${_estH(r.id)}')">✓ Mark resolved</button>`:''}
+        <button class="del-btn" style="height:30px;padding:0 12px;" onclick="deleteReset('${_estH(r.id)}')">Delete</button>
       </div>
     </div>`).join('');
 }
@@ -2665,7 +2677,7 @@ function updateRiskCard(period){
     const byD={};src.forEach(s=>{const k=_sDist(s);byD[k]=(byD[k]||0)+1;});
     const unread=(range.from||range.to)?allL.filter(s=>!_parseSDate(s.date)):[];
     const esc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;');
-    let h=`<span>Built from <b style="color:var(--txt2);">${src.length}</b> of ${allL.length} surveys in database · Larval module ${nLar} · Manual entries ${nMan}`+(Object.keys(byD).length?' · '+Object.entries(byD).sort((a,b)=>b[1]-a[1]).map(([d,n])=>esc(d)+' '+n).join(' · '):'')+'</span>';
+    let h=`<span>Built from <b style="color:var(--txt2);">${_estH(src.length)}</b> of ${_estH(allL.length)} surveys in database · Larval module ${nLar} · Manual entries ${nMan}`+(Object.keys(byD).length?' · '+Object.entries(byD).sort((a,b)=>b[1]-a[1]).map(([d,n])=>esc(d)+' '+n).join(' · '):'')+'</span>';
     if(_fellBack)h+=`<span style="color:#c62828;font-weight:700;margin-left:8px;">No surveys in the selected period — showing all data</span>`;
     if(unread.length){
       h+=` <button type="button" style="margin-left:8px;font-size:10.5px;font-weight:700;color:#b26a00;background:rgba(255,160,0,.12);border:1px solid rgba(255,160,0,.4);border-radius:99px;padding:2px 10px;cursor:pointer;" onclick="var e=document.getElementById('risk-unread-list');e.style.display=e.style.display==='none'?'':'none';">${unread.length} ${_riskIncUndated()?'included although':'excluded —'} survey date unreadable · view</button>`;
@@ -2758,7 +2770,7 @@ function updateRiskCard(period){
         const ciModT=(5/maxCI*100).toFixed(1),ciHiT=(10/maxCI*100).toFixed(1);
         const biModT=(5/maxBI*100).toFixed(1),biHiT=(50/maxBI*100).toFixed(1);
         return`<div class="rdc-district">
-          <div class="rdc-dist-name">${d.name}</div>
+          <div class="rdc-dist-name">${_estH(d.name)}</div>
           <div class="rdc-rows">
             <div class="rdc-row">
               <div class="rdc-lbl">HI</div>
@@ -2814,7 +2826,7 @@ function updateRiskCard(period){
       const zcMod=(5/maxZCI*100).toFixed(1),zcHi=(10/maxZCI*100).toFixed(1);
       const zbMod=(5/maxZBI*100).toFixed(1),zbHi=(50/maxZBI*100).toFixed(1);
       return`<div class="rdc-district">
-        <div class="rdc-dist-name">${z.label||z.name}</div>
+        <div class="rdc-dist-name">${_estH(z.label||z.name)}</div>
         <div class="rdc-rows">
           <div class="rdc-row"><div class="rdc-lbl">HI</div><div class="rdc-track">${tick2(zhMod)}${tick2(zhHi)}<div class="rdc-fill" style="width:${zhW}%;background:${rClr2(zhR)}"></div></div><div class="rdc-val" style="color:${rTxt2(zhR)}">${z.hi>0?z.hi.toFixed(1)+'%':'—'}</div></div>
           <div class="rdc-row"><div class="rdc-lbl">CI</div><div class="rdc-track">${tick2(zcMod)}${tick2(zcHi)}<div class="rdc-fill" style="width:${zcW}%;background:${rClr2(zcR)}"></div></div><div class="rdc-val" style="color:${rTxt2(zcR)}">${z.ci>0?z.ci.toFixed(1)+'%':'—'}</div></div>
@@ -2840,9 +2852,9 @@ function updateRiskCard(period){
           const biDisp=lbi!=null?lbi.toFixed(1):'N/A';
           const topZone=Object.entries(lv.zones||{}).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
           const zoneTag=topZone?`<span style="font-size:9px;font-weight:700;color:var(--teal);letter-spacing:.04em;opacity:.85;">(${topZone.toUpperCase()})</span>`:'';
-          return`<tr><td>${lname} ${zoneTag}</td><td><span class="rv ${lr}">${lhi>0?lhi.toFixed(1)+'%':'—'}</span></td><td><span class="rv ${lcr}">${lci>0?lci.toFixed(1)+'%':'—'}</span></td><td><span class="rv ${lbr}">${biDisp}</span></td></tr>`;
+          return`<tr><td>${_estH(lname)} ${zoneTag}</td><td><span class="rv ${lr}">${lhi>0?lhi.toFixed(1)+'%':'—'}</span></td><td><span class="rv ${lcr}">${lci>0?lci.toFixed(1)+'%':'—'}</span></td><td><span class="rv ${lbr}">${biDisp}</span></td></tr>`;
         }).join('');
-        return`<div class="risk-loc-dist-hdr"><div class="risk-loc-dist-name">${de.name}</div><div class="risk-loc-dist-badge ${dr}">${lblMap[dr]||'—'} · HI ${de.hi>0?de.hi.toFixed(1)+'%':'—'}</div></div><div class="risk-loc-tbl-wrap"><table class="risk-loc-table"><thead><tr><th>Location / Area</th><th>HI %</th><th>CI %</th><th style="min-width:52px;">BI *</th></tr></thead><tbody>${locRows}</tbody></table></div>`;
+        return`<div class="risk-loc-dist-hdr"><div class="risk-loc-dist-name">${_estH(de.name)}</div><div class="risk-loc-dist-badge ${dr}">${lblMap[dr]||'—'} · HI ${de.hi>0?de.hi.toFixed(1)+'%':'—'}</div></div><div class="risk-loc-tbl-wrap"><table class="risk-loc-table"><thead><tr><th>Location / Area</th><th>HI %</th><th>CI %</th><th style="min-width:52px;">BI *</th></tr></thead><tbody>${locRows}</tbody></table></div>`;
       }).join('')+'<div style="padding:4px 16px 8px;font-size:9px;color:var(--muted);">* BI shown only when ≥100 houses inspected; otherwise N/A</div>';
     }
   }
@@ -2859,8 +2871,8 @@ function updateRiskCard(period){
           const contData=byDistCont[dk];
           const sorted=Object.entries(contData).sort((a,b)=>b[1]-a[1]).slice(0,7);
           const mx=sorted[0][1];
-          return`<div class="bc-dist-block"><div class="bc-dist-title">${dk}</div>`+
-            sorted.map(([name,cnt])=>`<div class="bc-row"><div class="bc-name">${name}</div><div class="bc-bar-wrap"><div class="bc-bar" style="width:${Math.min(100,(cnt/mx*100)).toFixed(0)}%"></div></div><div class="bc-val">${cnt}</div></div>`).join('')+
+          return`<div class="bc-dist-block"><div class="bc-dist-title">${_estH(dk)}</div>`+
+            sorted.map(([name,cnt])=>`<div class="bc-row"><div class="bc-name">${_estH(name)}</div><div class="bc-bar-wrap"><div class="bc-bar" style="width:${Math.min(100,(cnt/mx*100)).toFixed(0)}%"></div></div><div class="bc-val">${cnt}</div></div>`).join('')+
           '</div>';
         }).join('')+'</div>';
     }else{
@@ -2917,7 +2929,7 @@ function exportRiskPDF(){
   const todayFmt=new Date().getDate()+' '+_MN[new Date().getMonth()]+' '+new Date().getFullYear();
   const distTblRows=distEntries2.map(d=>{
     const dbi=d.bi;
-    return`<tr><td>${d.name}</td><td style="color:${rClr(d.hi,_estT.HI.mod,_estT.HI.high)};font-weight:700;">${d.hi>0?d.hi.toFixed(1):'—'}</td><td style="background:${d.hi>0&&d.hi>=1&&d.hi<=10?'rgba(21,101,192,.12)':'transparent'};color:${rClr(d.hi,_estT.HI.mod,_estT.HI.high)};font-size:10px;font-weight:600;">${d.hi>0?rLvl(d.hi,_estT.HI.mod,_estT.HI.high):'—'}</td><td style="color:${rClr(d.ci,_estT.CI.mod,_estT.CI.high)};font-weight:700;">${d.ci>0?d.ci.toFixed(1):'—'}</td><td style="background:${d.ci>0&&d.ci>=1&&d.ci<=10?'rgba(21,101,192,.12)':'transparent'};color:${rClr(d.ci,_estT.CI.mod,_estT.CI.high)};font-size:10px;font-weight:600;">${d.ci>0?rLvl(d.ci,_estT.CI.mod,_estT.CI.high):'—'}</td><td style="color:${rClr(dbi,_estT.BI.mod,_estT.BI.high)};font-weight:700;">${dbi!=null?dbi.toFixed(1):'N/A'}</td><td style="background:${dbi!=null&&dbi>=1&&dbi<=50?'rgba(21,101,192,.12)':'transparent'};color:${rClr(dbi,_estT.BI.mod,_estT.BI.high)};font-size:10px;font-weight:600;">${dbi!=null?rLvl(dbi,_estT.BI.mod,_estT.BI.high):'<100 houses'}</td></tr>`;
+    return`<tr><td>${_estH(d.name)}</td><td style="color:${rClr(d.hi,_estT.HI.mod,_estT.HI.high)};font-weight:700;">${d.hi>0?d.hi.toFixed(1):'—'}</td><td style="background:${d.hi>0&&d.hi>=1&&d.hi<=10?'rgba(21,101,192,.12)':'transparent'};color:${rClr(d.hi,_estT.HI.mod,_estT.HI.high)};font-size:10px;font-weight:600;">${d.hi>0?rLvl(d.hi,_estT.HI.mod,_estT.HI.high):'—'}</td><td style="color:${rClr(d.ci,_estT.CI.mod,_estT.CI.high)};font-weight:700;">${d.ci>0?d.ci.toFixed(1):'—'}</td><td style="background:${d.ci>0&&d.ci>=1&&d.ci<=10?'rgba(21,101,192,.12)':'transparent'};color:${rClr(d.ci,_estT.CI.mod,_estT.CI.high)};font-size:10px;font-weight:600;">${d.ci>0?rLvl(d.ci,_estT.CI.mod,_estT.CI.high):'—'}</td><td style="color:${rClr(dbi,_estT.BI.mod,_estT.BI.high)};font-weight:700;">${dbi!=null?dbi.toFixed(1):'N/A'}</td><td style="background:${dbi!=null&&dbi>=1&&dbi<=50?'rgba(21,101,192,.12)':'transparent'};color:${rClr(dbi,_estT.BI.mod,_estT.BI.high)};font-size:10px;font-weight:600;">${dbi!=null?rLvl(dbi,_estT.BI.mod,_estT.BI.high):'<100 houses'}</td></tr>`;
   }).join('');
   const locSections2=distEntries2.filter(d=>Object.keys(d.locs).length>0).map(d=>{
     const rows=Object.entries(d.locs).sort((a,b)=>(b[1].housesEx>0?b[1].housePos/b[1].housesEx:0)-(a[1].housesEx>0?a[1].housePos/a[1].housesEx:0)).map(([ln,lv])=>{
@@ -2926,7 +2938,7 @@ function exportRiskPDF(){
       const zTag2=topZ2?` <span style="font-size:7.5px;font-weight:700;color:#1a7a4a;letter-spacing:.03em;">(${topZ2.toUpperCase()})</span>`:'';
       return`<tr><td>${ln}${zTag2}</td><td style="color:${rClr(lhi,_estT.HI.mod,_estT.HI.high)};font-weight:700;">${lhi>0?lhi.toFixed(1):'—'}</td><td style="color:${rClr(lci,_estT.CI.mod,_estT.CI.high)};font-weight:700;">${lci>0?lci.toFixed(1):'—'}</td><td style="color:${rClr(lbi,_estT.BI.mod,_estT.BI.high)};font-weight:700;">${lbi!=null?lbi.toFixed(1):'N/A'}</td></tr>`;
     }).join('');
-    return`<h3>${d.name} — Location Breakdown</h3><table><thead><tr><th>Location / Area</th><th>HI</th><th>CI</th><th>BI †</th></tr></thead><tbody>${rows}</tbody></table>`;
+    return`<h3>${_estH(d.name)} — Location Breakdown</h3><table><thead><tr><th>Location / Area</th><th>HI</th><th>CI</th><th>BI †</th></tr></thead><tbody>${rows}</tbody></table>`;
   }).join('');
   const byZone2={};
   src.forEach(s=>{
@@ -2941,12 +2953,12 @@ function exportRiskPDF(){
   });
   const zoneEntries2=Object.values(byZone2).map(v=>({district:v.district,name:v.zone,hi:v.housesEx>0?(v.housePos/v.housesEx*100):0,ci:v.totalCont>0?(v.posCont/v.totalCont*100):0,bi:calcBI2(v.housesEx,v.posCont)})).filter(z=>z.hi>0||z.ci>0||z.bi!=null).sort(_riskGroupSort);
   const zoneTblRows2=zoneEntries2.map(z=>{
-    return`<tr><td>${z.district}</td><td>${z.name}</td><td style="color:${rClr(z.hi,_estT.HI.mod,_estT.HI.high)};font-weight:700;">${z.hi>0?z.hi.toFixed(1):'—'}</td><td style="color:${rClr(z.hi,_estT.HI.mod,_estT.HI.high)};font-size:10px;font-weight:600;">${z.hi>0?rLvl(z.hi,_estT.HI.mod,_estT.HI.high):'—'}</td><td style="color:${rClr(z.ci,_estT.CI.mod,_estT.CI.high)};font-weight:700;">${z.ci>0?z.ci.toFixed(1):'—'}</td><td style="color:${rClr(z.ci,_estT.CI.mod,_estT.CI.high)};font-size:10px;font-weight:600;">${z.ci>0?rLvl(z.ci,_estT.CI.mod,_estT.CI.high):'—'}</td><td style="color:${rClr(z.bi,_estT.BI.mod,_estT.BI.high)};font-weight:700;">${z.bi!=null?z.bi.toFixed(1):'N/A'}</td><td style="color:${rClr(z.bi,_estT.BI.mod,_estT.BI.high)};font-size:10px;font-weight:600;">${z.bi!=null?rLvl(z.bi,_estT.BI.mod,_estT.BI.high):'<100 houses'}</td></tr>`;
+    return`<tr><td>${_estH(z.district)}</td><td>${_estH(z.name)}</td><td style="color:${rClr(z.hi,_estT.HI.mod,_estT.HI.high)};font-weight:700;">${z.hi>0?z.hi.toFixed(1):'—'}</td><td style="color:${rClr(z.hi,_estT.HI.mod,_estT.HI.high)};font-size:10px;font-weight:600;">${z.hi>0?rLvl(z.hi,_estT.HI.mod,_estT.HI.high):'—'}</td><td style="color:${rClr(z.ci,_estT.CI.mod,_estT.CI.high)};font-weight:700;">${z.ci>0?z.ci.toFixed(1):'—'}</td><td style="color:${rClr(z.ci,_estT.CI.mod,_estT.CI.high)};font-size:10px;font-weight:600;">${z.ci>0?rLvl(z.ci,_estT.CI.mod,_estT.CI.high):'—'}</td><td style="color:${rClr(z.bi,_estT.BI.mod,_estT.BI.high)};font-weight:700;">${z.bi!=null?z.bi.toFixed(1):'N/A'}</td><td style="color:${rClr(z.bi,_estT.BI.mod,_estT.BI.high)};font-size:10px;font-weight:600;">${z.bi!=null?rLvl(z.bi,_estT.BI.mod,_estT.BI.high):'<100 houses'}</td></tr>`;
   }).join('');
   const contSections2=Object.entries(byDistCont2).filter(([,cc])=>Object.keys(cc).length>0).map(([dk,cc])=>{
     const sorted=Object.entries(cc).sort((a,b)=>b[1]-a[1]).slice(0,8);const mx=sorted[0][1];
-    const rows=sorted.map(([name,cnt],idx)=>`<tr style="${idx%2===0?'':'background:#f9f9f9;'}"><td>${name}</td><td style="font-weight:700;color:#1a7a4a;">${cnt}</td><td style="padding:4px 8px;"><div style="height:10px;border-radius:5px;background:#1a7a4a;width:${Math.min(100,(cnt/mx*100)).toFixed(0)}%;min-width:4px;"></div></td></tr>`).join('');
-    return`<h3>${dk} — Breeding Preferred Containers</h3><table><thead><tr><th>Container Type</th><th>Positive Count</th><th style="min-width:120px;">Proportion</th></tr></thead><tbody>${rows}</tbody></table>`;
+    const rows=sorted.map(([name,cnt],idx)=>`<tr style="${idx%2===0?'':'background:#f9f9f9;'}"><td>${_estH(name)}</td><td style="font-weight:700;color:#1a7a4a;">${cnt}</td><td style="padding:4px 8px;"><div style="height:10px;border-radius:5px;background:#1a7a4a;width:${Math.min(100,(cnt/mx*100)).toFixed(0)}%;min-width:4px;"></div></td></tr>`).join('');
+    return`<h3>${_estH(dk)} — Breeding Preferred Containers</h3><table><thead><tr><th>Container Type</th><th>Positive Count</th><th style="min-width:120px;">Proportion</th></tr></thead><tbody>${rows}</tbody></table>`;
   }).join('');
   // ── R / ggplot-style comparative charts (inline SVG: real value axis, gridlines, dashed High-risk reference line) ──
   const _niceMax=(v)=>{v=Math.max(v,1e-9);const p=Math.pow(10,Math.floor(Math.log10(v)));const r=v/p;const steps=[1,1.5,2,2.5,3,4,5,6,8,10];const m=steps.find(s=>r<=s+1e-9)||10;return m*p;};
@@ -3275,7 +3287,7 @@ function updateActivityCard(){
         c.ML?`<span class="act-type-badge purple">ML:${c.ML}</span>`:''
       ].filter(Boolean).join('');
       return `<div class="act-dist-row">
-        <div class="act-dist-name" title="${dist}">${dist}</div>
+        <div class="act-dist-name" title="${_estH(dist)}">${_estH(dist)}</div>
         <div class="act-bar-wrap"><div class="act-bar-fill" style="width:${pct}%"></div></div>
         <div class="act-dist-count">${c.tot}</div>
         <div class="act-dist-badges">${badges}</div>
@@ -3284,7 +3296,7 @@ function updateActivityCard(){
     return `<div class="act-user-block">
       <div class="act-user-hdr">
         <div class="act-user-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.3 3.6-6 8-6s8 2.7 8 6"/></svg></div>
-        <div class="act-user-name">${user}</div>
+        <div class="act-user-name">${_estH(user)}</div>
         <div class="act-user-total">${data.total} <span>entr${data.total===1?'y':'ies'}</span></div>
       </div>
       <div class="act-dist-list">${distRows}</div>
@@ -3306,15 +3318,15 @@ function renderAdult(){
     return `<tr>
       <td><input type="checkbox" class="row-cb adult-cb" data-idx="${i}"></td>
       <td>${editBtn}</td>
-      <td>${i+1}</td><td style="font-family:monospace;font-size:11px;color:var(--teal);">${fmtSid('adult',s.id,s.date)}</td><td style="font-weight:600;">${s.savedBy||'-'}</td><td>${s.date||'-'}</td>
-      <td style="font-weight:600;min-width:120px;">${s.location||'-'}</td>
+      <td>${i+1}</td><td style="font-family:monospace;font-size:11px;color:var(--teal);">${fmtSid('adult',s.id,s.date)}</td><td style="font-weight:600;">${_estH(s.savedBy||'-')}</td><td>${_estH(s.date||'-')}</td>
+      <td style="font-weight:600;min-width:120px;">${_estH(s.location||'-')}</td>
       <td>${mapBtn}</td>
-      <td>${s.state||'-'}</td><td>${s.district||'-'}</td><td>${s.zone||'—'}</td>
+      <td>${_estH(s.state||'-')}</td><td>${_estH(s.district||'-')}</td><td>${_estH(s.zone||'—')}</td>
       <td><span class="badge ${s.collType==='resting'?'rest':'hlc'}">${typeLabel}</span></td>
-      <td>${s.collectors||1}</td>
+      <td>${_estH(s.collectors||1)}</td>
       <td>${s.totalManHours?.toFixed?s.totalManHours.toFixed(2):'-'}</td>
-      <td>${s.nights||1}</td>
-      <td>${s.officers||'-'}</td>
+      <td>${_estH(s.nights||1)}</td>
+      <td>${_estH(s.officers||'-')}</td>
       <td style="font-size:10px;font-family:monospace;">${gps}</td>
       <td>${saved}</td>
       <td><span class="badge ${s.synced?'synced':'pend'}">${s.synced?'✓ Synced':'Local'}</span></td>
@@ -3338,20 +3350,20 @@ function renderLarval(){
     return `<tr>
       <td><input type="checkbox" class="row-cb larval-cb" data-idx="${i}"></td>
       <td>${editBtn}</td>
-      <td>${i+1}</td><td style="font-family:monospace;font-size:11px;color:var(--blue);">${fmtSid('larval',s.id,s.date)}</td><td style="font-weight:600;">${s.savedBy||'-'}</td><td>${s.date||'-'}</td>
-      <td style="font-weight:600;min-width:120px;">${s.location||'-'}</td>
+      <td>${i+1}</td><td style="font-family:monospace;font-size:11px;color:var(--blue);">${fmtSid('larval',s.id,s.date)}</td><td style="font-weight:600;">${_estH(s.savedBy||'-')}</td><td>${_estH(s.date||'-')}</td>
+      <td style="font-weight:600;min-width:120px;">${_estH(s.location||'-')}</td>
       <td>${mapBtn}</td>
-      <td>${s.state||'-'}</td><td>${s.district||'-'}</td><td>${s.zone||'—'}</td>
+      <td>${_estH(s.state||'-')}</td><td>${_estH(s.district||'-')}</td><td>${_estH(s.zone||'—')}</td>
       <td>${_hEx(s)}</td>
       <td class="idx-cell blue" style="font-weight:700;">${posH}</td>
       <td>${_tCont(s)}</td>
       <td class="idx-cell blue">${_tPos(s)}</td>
       <td style="color:#1565c0;font-weight:600;">${pupAedes}</td>
-      <td>${s.totalDips||0}</td>
-      <td>${s.totalLarvae||0}</td>
+      <td>${_estH(s.totalDips||0)}</td>
+      <td>${_estH(s.totalLarvae||0)}</td>
       <td style="color:var(--primary);font-weight:600;">${pupAnCx}</td>
-      <td>${s.workers||'-'}</td>
-      <td>${s.officers||'-'}</td>
+      <td>${_estH(s.workers||'-')}</td>
+      <td>${_estH(s.officers||'-')}</td>
       <td style="font-size:10px;font-family:monospace;">${gps}</td>
       <td>${saved}</td>
       <td><span class="badge ${s.synced?'synced':'pend'}">${s.synced?'✓ Synced':'Local'}</span></td>
@@ -3368,8 +3380,8 @@ function renderUsers(){
   }
   function rowHTML(u,i){
     return`<div class="user-row">
-      <input value="${u.username||''}" placeholder="Username" onchange="usersCfg[${i}].username=this.value">
-      <input value="${u.password||''}" placeholder="Password" type="password" onchange="usersCfg[${i}].password=this.value">
+      <input value="${_estH(u.username||'')}" placeholder="Username" onchange="usersCfg[${i}].username=this.value">
+      <input value="${_estH(u.password||'')}" placeholder="Password" type="password" onchange="usersCfg[${i}].password=this.value">
       <label style="display:flex;align-items:center;gap:5px;font-size:12px;">
         <input type="checkbox" ${u.active!==false?'checked':''} onchange="usersCfg[${i}].active=this.checked" style="accent-color:var(--teal);width:16px;height:16px;">Active
       </label>
@@ -3413,16 +3425,16 @@ function renderManualAdult(){
         <td>${editBtn}</td>
         <td>${i+1}</td>
         <td style="font-family:monospace;font-size:11px;color:var(--warn);">${fmtSid('adult',s.id,s.date)}</td>
-        <td style="font-weight:600;">${s.savedBy||'-'}</td>
-        <td>${s.date||'-'}</td>
-        <td style="font-weight:600;">${s.location||'-'}</td>
-        <td>${s.state||'-'}</td><td>${s.district||'-'}</td><td>${s.zone||'—'}</td>
+        <td style="font-weight:600;">${_estH(s.savedBy||'-')}</td>
+        <td>${_estH(s.date||'-')}</td>
+        <td style="font-weight:600;">${_estH(s.location||'-')}</td>
+        <td>${_estH(s.state||'-')}</td><td>${_estH(s.district||'-')}</td><td>${_estH(s.zone||'—')}</td>
         <td><span class="badge rest">${typeLabel}</span></td>
-        <td>${s.collectors||1}</td>
+        <td>${_estH(s.collectors||1)}</td>
         <td>${s.totalManHours?.toFixed?s.totalManHours.toFixed(2):'-'}</td>
-        <td>${s.housesExamined||0}</td><td>${s.housePositive||0}</td>
-        <td>${s.totNonCulex||0}</td><td>${s.totCulex||0}</td><td>${s.totalMosq||0}</td>
-        <td>${s.officers||'-'}</td>
+        <td>${_estH(s.housesExamined||0)}</td><td>${_estH(s.housePositive||0)}</td>
+        <td>${_estH(s.totNonCulex||0)}</td><td>${_estH(s.totCulex||0)}</td><td>${_estH(s.totalMosq||0)}</td>
+        <td>${_estH(s.officers||'-')}</td>
         <td>${saved}</td>
         <td><span class="badge ${s.synced?'synced':'pend'}">${s.synced?'✓':'Pending'}</span></td>
         <td>${delBtn}</td>
@@ -3455,15 +3467,15 @@ function renderManualLarval(){
         <td>${editBtn}</td>
         <td>${i+1}</td>
         <td style="font-family:monospace;font-size:11px;color:var(--warn);">${fmtSid('larval',s.id,s.date)}</td>
-        <td style="font-weight:600;">${s.savedBy||'-'}</td>
-        <td>${s.date||'-'}</td>
-        <td style="font-weight:600;">${s.location||'-'}</td>
-        <td>${s.state||'-'}</td><td>${s.district||'-'}</td><td>${s.zone||'—'}</td>
-        <td>${s.housesExamined||0}</td><td>${s.housePositive||0}</td>
-        <td>${s.totalContainers||0}</td><td>${s.totalPositive||0}</td><td>${s.totalPupalContainers||0}</td>
-        <td>${s.totalDips||0}</td><td>${s.totalLarvae||0}</td><td>${s.totalPupae||0}</td>
-        <td>${s.HI||'0'}</td><td>${s.CI||'0'}</td><td>${s.PI||'0'}</td>
-        <td>${s.officers||'-'}</td>
+        <td style="font-weight:600;">${_estH(s.savedBy||'-')}</td>
+        <td>${_estH(s.date||'-')}</td>
+        <td style="font-weight:600;">${_estH(s.location||'-')}</td>
+        <td>${_estH(s.state||'-')}</td><td>${_estH(s.district||'-')}</td><td>${_estH(s.zone||'—')}</td>
+        <td>${_estH(s.housesExamined||0)}</td><td>${_estH(s.housePositive||0)}</td>
+        <td>${_estH(s.totalContainers||0)}</td><td>${_estH(s.totalPositive||0)}</td><td>${_estH(s.totalPupalContainers||0)}</td>
+        <td>${_estH(s.totalDips||0)}</td><td>${_estH(s.totalLarvae||0)}</td><td>${_estH(s.totalPupae||0)}</td>
+        <td>${_estH(s.HI||'0')}</td><td>${_estH(s.CI||'0')}</td><td>${_estH(s.PI||'0')}</td>
+        <td>${_estH(s.officers||'-')}</td>
         <td>${saved}</td>
         <td><span class="badge ${s.synced?'synced':'pend'}">${s.synced?'✓':'Pending'}</span></td>
         <td>${delBtn}</td>
@@ -4400,7 +4412,7 @@ const _TileMap=(()=>{
         if(!h.lat||!h.lng)return;
         const s=scr(parseFloat(h.lat),parseFloat(h.lng)),pos=h.housePositive||(h.total>0)||(h.positive>0);
         c+=`<circle cx="${s.x.toFixed(1)}" cy="${s.y.toFixed(1)}" r="4" fill="${pos?'#e53935':'#1565c0'}" stroke="#fff" stroke-width="1.5"/>`;
-        lbl+=`<text x="${(s.x+5).toFixed(1)}" y="${(s.y+4).toFixed(1)}" font-size="9" font-family="system-ui,sans-serif" font-weight="700" fill="#fff" stroke="#000" stroke-width="2.5" paint-order="stroke">${h.houseNo}</text>`;
+        lbl+=`<text x="${(s.x+5).toFixed(1)}" y="${(s.y+4).toFixed(1)}" font-size="9" font-family="system-ui,sans-serif" font-weight="700" fill="#fff" stroke="#000" stroke-width="2.5" paint-order="stroke">${_estH(h.houseNo)}</text>`;
       });
       c+=lbl;
       if(pts.length>=1){
@@ -4446,7 +4458,7 @@ function showTrackMap(idx,type){
   if(!s||!s.track||!s.track.waypoints||s.track.waypoints.length<2){alert('No path data recorded for this survey.');return;}
   document.getElementById('map-modal').style.display='flex';
   const t=s.track;
-  document.getElementById('map-meta').innerHTML=`<strong>${s.location||'—'}</strong> · ${s.date||'—'} &nbsp;|&nbsp; <span style="color:#ffd600;font-weight:700;">${t.distanceKm.toFixed(2)} km</span> &nbsp;|&nbsp; ${_fmtDur(t.durationSec)} &nbsp;|&nbsp; ${t.waypoints.length} pts`;
+  document.getElementById('map-meta').innerHTML=`<strong>${_estH(s.location||'—')}</strong> · ${_estH(s.date||'—')} &nbsp;|&nbsp; <span style="color:#ffd600;font-weight:700;">${t.distanceKm.toFixed(2)} km</span> &nbsp;|&nbsp; ${_fmtDur(t.durationSec)} &nbsp;|&nbsp; ${t.waypoints.length} pts`;
   setTimeout(()=>{_TileMap.build(document.getElementById('map-body'),t,s.houses);},60);
 }
 function _fmtDur(s){if(!s)return'—';const m=Math.floor(s/60),h=Math.floor(m/60);return h>0?h+'h '+String(m%60).padStart(2,'0')+'m':m+'m '+String(s%60).padStart(2,'0')+'s';}
@@ -4485,7 +4497,7 @@ function renderAlerts(){
   const sec=document.getElementById('alert-section');
   if(!sec)return;
   if(!alerts.length){sec.style.display='none';return;}
-  document.getElementById('alert-list').innerHTML=alerts.map(a=>`<div class="alert-item ${a.t}"><div class="alert-dot ${a.t}"></div><span>${a.m}</span></div>`).join('');
+  document.getElementById('alert-list').innerHTML=alerts.map(a=>`<div class="alert-item ${_estH(a.t)}"><div class="alert-dot ${_estH(a.t)}"></div><span>${_estH(a.m)}</span></div>`).join('');
   sec.style.display='block';
 }
 
@@ -4527,7 +4539,7 @@ function renderCarouselThumbs(){
       <div class="mth-ic ${s._type==='adult'?'adult':'larval'}">${s._type==='adult'?icoAdult:icoLarval}</div>
       <div class="mth-body">
         <div class="mth-t">${(s.location||s.district||'Unknown').replace(/</g,'&lt;')}</div>
-        <div class="mth-meta"><span class="mth-d">${s._type==='adult'?'Adult':'Larval'} · ${s.date||'—'}</span></div>
+        <div class="mth-meta"><span class="mth-d">${s._type==='adult'?'Adult':'Larval'} · ${_estH(s.date||'—')}</span></div>
       </div>
       <div class="mth-dist mth-d" style="color:var(--muted);">${s.track&&s.track.distanceKm!=null?s.track.distanceKm.toFixed(2)+' km':''}</div>
     </div>`).join('');
@@ -4867,15 +4879,15 @@ function _hsRenderRegionTree(q){
     html+=`<div class="hs-district">
       <div class="hs-dist-hdr" onclick="hsToggleDist(this)">
         <input type="checkbox" ${isSel?'checked':''} onclick="event.stopPropagation();hsCheckDist(this,'${distSafe}')">
-        <span class="hs-dist-name">${dist}</span>
-        <span class="hs-dist-count">${dd.count}</span>
+        <span class="hs-dist-name">${_estH(dist)}</span>
+        <span class="hs-dist-count">${_estH(dd.count)}</span>
         <span class="hs-dist-arrow">▶</span>
       </div>
       <div class="hs-zones">`;
     Object.entries(dd.zones).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([zone,cnt])=>{
       const zMatch=!sq||zone.toLowerCase().includes(sq)||dist.toLowerCase().includes(sq);
       if(!zMatch)return;
-      html+=`<div class="hs-zone-row"><input type="checkbox" checked><span class="hs-zone-name">${zone}</span><span class="hs-zone-count">${cnt}</span></div>`;
+      html+=`<div class="hs-zone-row"><input type="checkbox" checked><span class="hs-zone-name">${_estH(zone)}</span><span class="hs-zone-count">${cnt}</span></div>`;
     });
     html+='</div></div>';
   });
@@ -5199,8 +5211,8 @@ function buildHotspotMap(){
             .setHTML(`<div style="font-family:Plus Jakarta Sans,sans-serif;font-size:12px;">
               <div style="font-weight:800;color:${col};font-size:13px;margin-bottom:8px;padding-bottom:5px;border-bottom:2px solid ${col}44;">${p.location||p.district||'Survey Site'}</div>
               <div style="display:grid;grid-template-columns:auto 1fr;gap:3px 10px;">
-                <span style="color:#888;">District</span><span style="font-weight:600;">${p.district||'—'}</span>
-                <span style="color:#888;">Zone</span><span style="font-weight:600;">${p.zone||'—'}</span>
+                <span style="color:#888;">District</span><span style="font-weight:600;">${_estH(p.district||'—')}</span>
+                <span style="color:#888;">Zone</span><span style="font-weight:600;">${_estH(p.zone||'—')}</span>
                 <span style="color:#888;">House Index</span><span style="font-weight:700;color:${col};">${p.hi>0?p.hi.toFixed(1)+'%':'—'}</span>
                 <span style="color:#888;">Container Index</span><span style="font-weight:700;color:${col};">${p.ci>0?p.ci.toFixed(1)+'%':'—'}</span>
                 <span style="color:#888;">Risk</span><span style="font-weight:700;color:${col};">${risk}</span>
@@ -5346,7 +5358,7 @@ function _populateSeasonalSelects(){
   [...allLarval,...allManualLarval].forEach(s=>{if(s.district)dists.add(s.district);});
   const curD=ds.value;
   ds.innerHTML='<option value="all">All Districts</option>'+
-    [...dists].sort().map(d=>`<option value="${d}"${d===curD?'selected':''}>${d}</option>`).join('');
+    [...dists].sort().map(d=>`<option value="${_estH(d)}"${d===curD?'selected':''}>${_estH(d)}</option>`).join('');
 }
 
 function buildSeasonalChart(){
@@ -5843,14 +5855,14 @@ function renderOfficerTable(){
     const scoreLabel=scoreNum>=80?'Excellent':scoreNum>=60?'Good':scoreNum>=40?'Fair':'Poor';
     const scoreCls=scoreNum>=80?'excellent':scoreNum>=60?'good':scoreNum>=40?'fair':'poor';
     return `<tr>
-      <td style="font-weight:700;">${o.name}</td>
-      <td>${o.total}</td>
-      <td>${o.larval}</td>
-      <td>${o.adult}</td>
+      <td style="font-weight:700;">${_estH(o.name)}</td>
+      <td>${_estH(o.total)}</td>
+      <td>${_estH(o.larval)}</td>
+      <td>${_estH(o.adult)}</td>
       <td><span style="font-weight:700;color:${gpcPct>=80?'#4CAF50':gpcPct>=50?'#FF9800':'#ef5350'}">${gpcPct}%</span></td>
       <td style="color:${hiAvg!==null?(hiAvg>=10?'#ef5350':hiAvg>=1?'#FF9800':'#4CAF50'):'var(--muted)'};font-weight:${hiAvg!==null?'700':'400'}">${hiAvg!==null?hiAvg+'%':'—'}</td>
       <td style="color:${ciAvg!==null?(ciAvg>=10?'#ef5350':ciAvg>=1?'#FF9800':'#4CAF50'):'var(--muted)'};font-weight:${ciAvg!==null?'700':'400'}">${ciAvg!==null?ciAvg+'%':'—'}</td>
-      <td>${o.positive}</td>
+      <td>${_estH(o.positive)}</td>
       <td style="color:var(--muted);font-size:11px;white-space:nowrap;">${lastActive}</td>
       <td><span class="officer-score ${scoreCls}">${scoreLabel} ${scoreNum}%</span></td>
     </tr>`;
@@ -5885,7 +5897,7 @@ function _populateInterventionSelects(){
     [...zones].sort().map(z=>{
       const [type,name]=z.split(':');
       const label=type==='zone'?'Zone: '+name:'District: '+name;
-      return `<option value="${z}"${z===cur?'selected':''}>${label}</option>`;
+      return `<option value="${_estH(z)}"${z===cur?'selected':''}>${_estH(label)}</option>`;
     }).join('');
 }
 
@@ -5937,7 +5949,7 @@ function buildInterventionView(){
     return `<span class="intv-card-change ${cls}">${arrow} ${Math.abs(d)} (${p!==null?(p>0?'+':'')+p+'%':'—'})</span>`;
   };
   const card=(label,b,a)=>`<div class="intv-card">
-    <div class="intv-card-label">${label}</div>
+    <div class="intv-card-label">${_estH(label)}</div>
     <div style="display:flex;gap:16px;margin-top:8px;">
       <div style="text-align:center;"><div style="font-size:9px;color:var(--muted);margin-bottom:2px;">BEFORE</div><div class="intv-card-val" style="font-size:22px;color:var(--muted);">${b!==null?b+'%':'—'}</div></div>
       <div style="display:flex;align-items:center;color:var(--muted);font-size:18px;">→</div>
@@ -5950,7 +5962,7 @@ function buildInterventionView(){
 
   el.innerHTML=`
     <div style="margin-bottom:14px;font-size:12px;color:var(--txt2);">
-      <b>${type==='zone'?'Zone':'District'}:</b> ${name} &nbsp;|&nbsp;
+      <b>${type==='zone'?'Zone':'District'}:</b> ${_estH(name)} &nbsp;|&nbsp;
       <b>Before:</b> up to ${beforeDate} (${beforeSurveys.length} surveys) &nbsp;|&nbsp;
       <b>After:</b> from ${afterDate} (${afterSurveys.length} surveys)
       ${!beforeSurveys.length||!afterSurveys.length?'<br><span style="color:#FF9800;font-size:11px;">⚠ One or both periods have no data for this zone/district.</span>':''}
@@ -6003,7 +6015,7 @@ function exportKML(){
     const kmlColor=hi>=10?'ff0000ef':hi>=1?'ff0080ff':hi>0?'ff00c04c':'ffb027c0';
     return `  <Placemark>
     <name>${esc(s.location||s.district||s.zone||'Survey Site')}</name>
-    <description><![CDATA[<b>Date:</b> ${s.date||'—'}<br><b>District:</b> ${s.district||'—'}<br><b>Zone:</b> ${s.zone||'—'}<br><b>Officer:</b> ${s.savedBy||'—'}<br><b>HI:</b> ${s.HI||'—'} &nbsp; <b>CI:</b> ${s.CI||'—'} &nbsp; <b>BI:</b> ${s.BI||'—'}<br><b>Positive:</b> ${s.totalPositive||0}]]></description>
+    <description><![CDATA[<b>Date:</b> ${_estH(s.date||'—')}<br><b>District:</b> ${_estH(s.district||'—')}<br><b>Zone:</b> ${_estH(s.zone||'—')}<br><b>Officer:</b> ${_estH(s.savedBy||'—')}<br><b>HI:</b> ${_estH(s.HI||'—')} &nbsp; <b>CI:</b> ${_estH(s.CI||'—')} &nbsp; <b>BI:</b> ${_estH(s.BI||'—')}<br><b>Positive:</b> ${_estH(s.totalPositive||0)}]]></description>
     <Style><IconStyle><color>${kmlColor}</color><scale>0.9</scale><Icon><href>http://maps.google.com/mapfiles/ms/icons/red-dot.png</href></Icon></IconStyle></Style>
     <Point><coordinates>${parseFloat(s.lng)},${parseFloat(s.lat)},0</coordinates></Point>
   </Placemark>`;
@@ -6087,8 +6099,8 @@ function showDashUpdateBanner(ver){
 })();
 
 </script>
-<script src="ui/dash-fixes.js?v=mxonviic"></script>
-<script src="ui/dash-preview.js?v=mxonviic"></script>
-<script src="ui/dash-v3.js?v=mxonviic"></script>
+<script src="ui/dash-fixes.js?v=mxq5hmz2"></script>
+<script src="ui/dash-preview.js?v=mxq5hmz2"></script>
+<script src="ui/dash-v3.js?v=mxq5hmz2"></script>
 </body>
 </html>
