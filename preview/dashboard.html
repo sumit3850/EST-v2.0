@@ -774,7 +774,7 @@ tr:hover td{background:var(--teal-lt);}
   .breadcrumb{font-size:13px;}
 }
 </style>
-<link rel="stylesheet" href="ui/est.css?v=mxq39ukk">
+<link rel="stylesheet" href="ui/est.css?v=mxq3zbwz">
 <style>
   /* preview-only adjustments to the live page's shell classes */
   .topbar.etop{height:auto!important;box-shadow:none!important;padding:0 30px!important;}
@@ -825,7 +825,7 @@ tr:hover td{background:var(--teal-lt);}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin=""></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js" crossorigin=""></script>
-<script src="ui/est.js?v=mxq39ukk" defer></script>
+<script src="ui/est.js?v=mxq3zbwz" defer></script>
 </head>
 <body>
 
@@ -898,13 +898,13 @@ tr:hover td{background:var(--teal-lt);}
       <div class="lf-rem"><input type="checkbox" id="lf-rem"><label for="lf-rem">Remember me on this device</label></div>
       <button class="login-btn" onclick="doLogin()">SIGN IN TO DASHBOARD</button>
       <div class="login-err" id="lf-err">Invalid credentials. Please try again.</div>
-      <div style="margin-top:10px;text-align:center;"><a href="../signin.html#forgot" style="color:#8fd3b3;font-size:12px;text-decoration:underline;">Forgot password?</a></div>
+      <div style="margin-top:10px;text-align:center;"><a href="signin.html#forgot" style="color:#8fd3b3;font-size:12px;text-decoration:underline;">Forgot password?</a></div>
       <div style="margin-top:14px;text-align:center;">
         <button class="install-btn" id="install-btn-login" onclick="installDashApp()" title="Install EST Dashboard as an app" style="margin:0 auto;">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           Install Dashboard App
         </button>
-        <a href="../signin.html" style="display:inline-block;margin-top:10px;color:var(--muted,#8fa89b);font-size:12px;text-decoration:underline;">Operations Console →</a>
+        <a href="signin.html" style="display:inline-block;margin-top:10px;color:var(--muted,#8fa89b);font-size:12px;text-decoration:underline;">Operations Console →</a>
         <a href="https://estweb-git-main-explorer3850.vercel.app/" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;margin-left:12px;color:#3ecf8e;font-size:12px;text-decoration:underline;">EST Website ↗</a>
       </div>
     </div>
@@ -1877,7 +1877,7 @@ tr:hover td{background:var(--teal-lt);}
 
 
 <script>
-const DASH_U='ANIENTO', DASH_P=null, DASH_KEY='est_dash_creds';
+const DASH_U='ANIENTO', DASH_P=null, DASH_KEY='est_dash_creds'; // PINs are checked by the database (schema v9), never by the page
 let GH={owner:'sumit3850',repo:'EST-v2.0',token:''};
 function _deb(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms);};}
 // GPS surveys store house records in houses[] and leave housesExamined/housePositive/totalContainers null
@@ -1923,6 +1923,7 @@ function fmtSid(type,id,sdate){
 
 /* ── AUTH ── */
 function validateDashLogin(u,p){
+  return false; // preview: every login goes through Supabase (legacy_login for the station PINs)
   if(!u||!p) return false;
   if(u.trim()===DASH_U && p===DASH_P) return true;
   // Also allow GitHub-configured credentials (cached)
@@ -1955,7 +1956,7 @@ async function doLogin(){
   try{
     // 1) Supabase Auth account — the sign-in every administrator migrates to
     const r=await _sbAdminSignIn(u,p);
-    if(r&&r.ok){_sbLogSignin(u,'supabase');enter();return;}
+    if(r&&r.ok){_sbLogSignin(u,r.profile&&r.profile.legacy?'legacy':'supabase');enter();return;}
     if(r&&!r.ok&&r.msg){showErr(r.msg);return;}
     // 2) Legacy credential list — kept only until every admin has a Supabase account
     if(validateDashLogin(u,p)){_sbLogSignin(u,'legacy');enter();return;}
@@ -2249,9 +2250,14 @@ function _sbLogSignin(username,method){try{fetch(SB_URL+'/rest/v1/signin_log',{m
    Returns {ok:true,profile} | {ok:false,msg} (msg '' = wrong password, caller may try legacy) | null (service unavailable). */
 async function _sbAdminSignIn(u,p){
   if(!_sbAuth||!navigator.onLine)return null;
-  let email=u.toLowerCase()+EST_EMAIL_DOMAIN;
-  try{const {data:prow}=await _sbAuth.from('profiles').select('email').ilike('username',u).maybeSingle();if(prow&&prow.email&&prow.email.indexOf('@')>0)email=prow.email;}catch(e){}
-  let res;try{res=await _sbAuth.auth.signInWithPassword({email,password:p});}catch(e){return null;}
+
+  let email=u.toLowerCase()+EST_EMAIL_DOMAIN, pw=p, legacy=null;
+  try{const {data:lg}=await _sbAuth.rpc('legacy_login',{p_username:u,p_pin:p});
+    if(lg&&lg.ok){legacy=lg;email=lg.email;pw=lg.secret;}
+    else if(lg&&lg.reason==='locked'){return {ok:false,msg:'Too many wrong PINs — this login is locked for 15 minutes.'};}
+  }catch(e){}
+  if(!legacy){try{const {data:em}=await _sbAuth.rpc('signin_email_for',{p_username:u});if(em&&String(em).indexOf('@')>0)email=em;}catch(e){}}
+  let res;try{res=await _sbAuth.auth.signInWithPassword({email,password:pw});}catch(e){return null;}
   if(res.error){
     const m=res.error.message||'';
     // Network-level failure (offline, Supabase project paused, host blocked) is NOT a credential
@@ -2265,6 +2271,7 @@ async function _sbAdminSignIn(u,p){
   if(!profile)return bail('Signed in, but no profile record exists — ask the EST admin to run the schema script.');
   if(profile.status!=='approved')return bail(profile.status==='pending'?'Your account is awaiting admin approval.':'This account was rejected by an administrator.');
   if(profile.role!=='admin')return bail('This is a field account. The dashboard needs an administrator account — use the field app instead.');
+  if(legacy)profile.legacy=true;
   return {ok:true,profile};
 }
 function _sbTableFor(mod,manual){return (manual?'manual_':'')+(mod==='adult'?'adult':'larval')+'_surveys';}
@@ -6093,8 +6100,8 @@ function showDashUpdateBanner(ver){
 })();
 
 </script>
-<script src="ui/dash-fixes.js?v=mxq39ukk"></script>
-<script src="ui/dash-preview.js?v=mxq39ukk"></script>
-<script src="ui/dash-v3.js?v=mxq39ukk"></script>
+<script src="ui/dash-fixes.js?v=mxq3zbwz"></script>
+<script src="ui/dash-preview.js?v=mxq3zbwz"></script>
+<script src="ui/dash-v3.js?v=mxq3zbwz"></script>
 </body>
 </html>

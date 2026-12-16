@@ -212,6 +212,9 @@
   window.updateStats = function(){ _updateStats.apply(this, arguments); try{ estRenderAlerts(); }catch(e){} try{ estRenderOverview(); }catch(e){} try{ const sp = $('#est-sync-pill'); if (sp){ sp.textContent = 'Synced ' + new Date().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' }); sp.style.display = ''; } }catch(e){} };
   const _loadAll = window.loadAll;
   window.loadAll = async function(){ const r = _loadAll.apply(this, arguments);
+    // after sign-in the reference tables are readable (schema v10 closes them to the anon key): load them again and tell the other modules
+    try{ estLoadThresholds().then(() => { try{ estRenderAlerts(); }catch(e){} }); }catch(e){}
+    try{ document.dispatchEvent(new CustomEvent('est:signedin')); }catch(e){}
     (async () => { try{ let u = ''; if (_sbSession && _sbSession.user){ const p = await _sbProfileFor(_sbSession.user.id); u = (p && p.username) || (_sbSession.user.user_metadata || {}).username || (_sbSession.user.email || '').split('@')[0]; } u = u || 'Administrator'; window._estUser = { username:u }; const n = $('#est-user-name'); if (n) n.textContent = u; const a = $('#est-avatar'); if (a) a.textContent = u.slice(0, 2).toUpperCase(); }catch(e){} })();
     return r; };
 

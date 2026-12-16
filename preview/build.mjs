@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(here, '..');
 const V = Date.now().toString(36); // cache-busting stamp: the live service worker caches non-HTML files cache-first
-const stamp = (html, live) => { html = html.replace(/ui\/(est\.css|est\.js|dash-fixes\.js|dash-preview\.js|dash-v3\.js)"/g, 'ui/$1?v=' + V + '"'); return live ? html : html.replace(/href="signin\.html/g, 'href="../signin.html'); };
+const stamp = (html, live) => { html = html.replace(/ui\/(est\.css|est\.js|dash-fixes\.js|dash-preview\.js|dash-v3\.js)"/g, 'ui/$1?v=' + V + '"'); return html; };
 
 function transform(name, src, steps){
   let s = src;
@@ -43,6 +43,20 @@ const ic = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
   upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
   pin:'<path d="M12 22s7-7.5 7-13a7 7 0 1 0-14 0c0 5.5 7 13 7 13z"/><circle cx="12" cy="9" r="2.5"/>',
 }[name]}</svg>`;
+
+
+/* ═══════════════════════ LEGACY LOGINS THROUGH THE DATABASE ═══════════════════════
+   The four station logins keep their username + PIN boxes, but the PIN is checked by
+   legacy_login() in Supabase (schema v9). On success the function returns the account's
+   e-mail and hidden password for one real Supabase sign-in, so every later request runs
+   as a signed-in user — what lets schema v10 close the anon key. No PIN lives in the page. */
+const legacyLookup = (client) => `
+  let email=u.toLowerCase()+EST_EMAIL_DOMAIN, pw=p, legacy=null;
+  try{const {data:lg}=await ${client}.rpc('legacy_login',{p_username:u,p_pin:p});
+    if(lg&&lg.ok){legacy=lg;email=lg.email;pw=lg.secret;}
+    else if(lg&&lg.reason==='locked'){return {ok:false,msg:'Too many wrong PINs — this login is locked for 15 minutes.'};}
+  }catch(e){}
+  if(!legacy){try{const {data:em}=await ${client}.rpc('signin_email_for',{p_username:u});if(em&&String(em).indexOf('@')>0)email=em;}catch(e){}}`;
 
 /* ═══════════════════════ DASHBOARD ═══════════════════════ */
 function buildDashboard(live){
@@ -201,6 +215,13 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
     ['no service worker', "  navigator.serviceWorker.register('./sw.js',{scope:'./'})", live ? "  navigator.serviceWorker.register('./sw.js',{scope:'./'})" : "  return; // preview: no service worker\n  navigator.serviceWorker.register('./sw.js',{scope:'./'})"],
     // ── review fixes applied to the live code (dashboard only) ──
     // no password in browser storage: remember the username only; a per-tab flag keeps the session until the tab closes
+    ['legacy login via db', "  let email=u.toLowerCase()+EST_EMAIL_DOMAIN;\n  try{const {data:prow}=await _sbAuth.from('profiles').select('email').ilike('username',u).maybeSingle();if(prow&&prow.email&&prow.email.indexOf('@')>0)email=prow.email;}catch(e){}\n  let res;try{res=await _sbAuth.auth.signInWithPassword({email,password:p});}catch(e){return null;}", legacyLookup('_sbAuth') + "\n  let res;try{res=await _sbAuth.auth.signInWithPassword({email,password:pw});}catch(e){return null;}"],
+    ['legacy flag on profile', "  return {ok:true,profile};\n}\nfunction _sbTableFor(mod,manual)", "  if(legacy)profile.legacy=true;\n  return {ok:true,profile};\n}\nfunction _sbTableFor(mod,manual)"],
+    ['legacy method logged', "if(r&&r.ok){_sbLogSignin(u,'supabase');enter();return;}", "if(r&&r.ok){_sbLogSignin(u,r.profile&&r.profile.legacy?'legacy':'supabase');enter();return;}"],
+    ...(live ? [] : [
+      ['no PIN in page', "const DASH_U='ANIENTO', DASH_P=null, DASH_KEY='est_dash_creds';", "const DASH_U='ANIENTO', DASH_P=null, DASH_KEY='est_dash_creds'; // PINs are checked by the database (schema v9), never by the page"],
+      ['no cached credential list', "function validateDashLogin(u,p){\n  if(!u||!p) return false;", "function validateDashLogin(u,p){\n  return false; // preview: every login goes through Supabase (legacy_login for the station PINs)\n  if(!u||!p) return false;"],
+    ]),
     ['no stored password', "if(rem)localStorage.setItem(DASH_KEY,JSON.stringify({u,p}));else localStorage.removeItem(DASH_KEY);", "localStorage.setItem(DASH_KEY,JSON.stringify({u}));try{sessionStorage.setItem('est_dash_live','1');}catch(e){}"],
     ['session flag sso', "if(s&&s.u&&s.role==='admin'&&c&&c.u===s.u&&c.p&&validateDashLogin(c.u,c.p)){", "if(s&&s.u&&s.role==='admin'&&c&&c.u===s.u&&sessionStorage.getItem('est_dash_live')==='1'){"],
     ['session flag local', `    if(c&&c.u&&c.p&&validateDashLogin(c.u,c.p)){
@@ -289,7 +310,61 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
 }
 
 
+/* ═══════════════════════ FIELD APP (logic only — the design is untouched) ═══════════════════════ */
+function buildApp(){
+  const src = readFileSync(join(ROOT, 'app.html'), 'utf8');
+  const out = transform('app', src, [
+    ['preview marker', "<link rel=\"manifest\" href=\"./manifest.json\" id=\"pwa-manifest\">", "<link rel=\"manifest\" href=\"../manifest.json\" id=\"pwa-manifest\">\n<script>window.__EST_PREVIEW=true;</script>"],
+    ['offline css path', 'href="./offline-styles.css"', 'href="../offline-styles.css"'],
+    ['no service worker in preview', "  if (!('serviceWorker' in navigator)) return;\n  if (window.__EST_NATIVE", "  if (!('serviceWorker' in navigator) || window.__EST_PREVIEW) return;\n  if (window.__EST_NATIVE"],
+    // sign-in: station PINs are checked by the database, and the username → e-mail lookup no longer reads profiles with the anon key
+    ['legacy login via db', "  let email=u.toLowerCase()+EST_EMAIL_DOMAIN;\n  try{const {data:prow}=await _sbAuth.from('profiles').select('email').ilike('username',u).maybeSingle();if(prow&&prow.email&&prow.email.indexOf('@')>0)email=prow.email;}catch(e){}\n  let res;try{res=await _sbAuth.auth.signInWithPassword({email,password:p});}catch(e){return null;}", legacyLookup('_sbAuth') + "\n  let res;try{res=await _sbAuth.auth.signInWithPassword({email,password:pw});}catch(e){return null;}"],
+    ['station admin may use the app as before', "  if(profile.role==='admin')return bail('Admin accounts can only log in to the dashboard, not the field app.');\n  return {ok:true,profile};", "  if(profile.role==='admin'&&!legacy)return bail('Admin accounts can only log in to the dashboard, not the field app.');\n  if(legacy){profile.legacy=true;try{await _estLegacyRemember(u,p);}catch(e){}}\n  return {ok:true,profile};"],
+    ['legacy method logged', "if(sbr&&sbr.ok){result={valid:true,role:sbr.profile.role||'field',source:'supabase'};_sbLogSignin(u,'supabase');}", "if(sbr&&sbr.ok){result={valid:true,role:sbr.profile.role||'field',source:sbr.profile.legacy?'legacy':'supabase'};_sbLogSignin(u,sbr.profile.legacy?'legacy':'supabase');}"],
+    // offline: a station login that has signed in online on this device once can still open the app without network
+    ['offline verifier before legacy list', "  if(!result){result=validateCredentials(u,p);if(result.valid)_sbLogSignin(u,'legacy');}", "  if(!result){window._estLegacyOk=await _estLegacyVerify(u,p);result=validateCredentials(u,p);if(result.valid)_sbLogSignin(u,'legacy');}"],
+    ['no PINs in the page', "const VALID_USERS=[\n  {username:'ANIENTO', password:null, role:'admin', active:true},\n  {username:'Sumit-1', password:null, role:'field', active:true},\n  {username:'Shiva-1', password:null, role:'field', active:true},\n  {username:'Shivan-1',password:null, role:'field', active:true}", "/* PINs are checked by the database (schema v9: legacy_login). Offline, a device verifier saved at the last online sign-in is used. */\nconst VALID_USERS=[\n  {username:'ANIENTO', password:null, role:'admin', active:true},\n  {username:'Sumit-1', password:null, role:'field', active:true},\n  {username:'Shiva-1', password:null, role:'field', active:true},\n  {username:'Shivan-1',password:null, role:'field', active:true}"],
+    ['tier 1 uses verifier', "    if(local.password===pass) return {valid:true,role:local.role,source:'hardcoded'};", "    if(local.password==null?window._estLegacyOk===true:local.password===pass) return {valid:true,role:local.role,source:'hardcoded'};"],
+    ['config never overrides station PINs', "    const idx=VALID_USERS.findIndex(v=>v.username===c.username.trim());\n    if(idx>=0){", "    const idx=VALID_USERS.findIndex(v=>v.username===c.username.trim());\n    if(GRANDFATHERED_USERS.has(c.username.trim())){c={...c};delete c.password;}\n    if(idx>=0){"],
+    ['verifier helpers', "const EST_EMAIL_DOMAIN='@est-andaman.in';", "const EST_EMAIL_DOMAIN='@est-andaman.in';\n/* device verifier for offline station sign-in: salted SHA-256 of the PIN, saved only after a successful online sign-in */\nasync function _estLegacyHash(salt,u,p){const b=new TextEncoder().encode(salt+'|'+u.toLowerCase()+'|'+p);const h=await crypto.subtle.digest('SHA-256',b);return Array.from(new Uint8Array(h)).map(x=>x.toString(16).padStart(2,'0')).join('');}\nasync function _estLegacyRemember(u,p){const salt=Array.from(crypto.getRandomValues(new Uint8Array(12))).map(x=>x.toString(16).padStart(2,'0')).join('');const all=JSON.parse(localStorage.getItem('est_legacy_v')||'{}');all[u.toLowerCase()]={salt,hash:await _estLegacyHash(salt,u,p)};localStorage.setItem('est_legacy_v',JSON.stringify(all));}\nasync function _estLegacyVerify(u,p){try{const v=JSON.parse(localStorage.getItem('est_legacy_v')||'{}')[String(u||'').toLowerCase()];if(!v||!p)return false;return (await _estLegacyHash(v.salt,u,p))===v.hash;}catch(e){return false;}}"],
+  ]);
+  writeFileSync(join(here, 'app.html'), out);
+  console.log('preview/app.html built:', (out.length/1024).toFixed(0), 'KB');
+}
+
+/* ═══════════════════════ SIGN-IN PAGE (Operations Console) ═══════════════════════ */
+function buildSignin(){
+  const src = readFileSync(join(ROOT, 'signin.html'), 'utf8');
+  const legacyStart = src.indexOf('/* ══ Legacy EST credentials (config.json + built-in admins) ══ */');
+  const legacyEnd = src.indexOf('/* ══ Sign in ══ */');
+  if (legacyStart < 0 || legacyEnd < 0) throw new Error('signin: legacy block not found');
+  let out = src.slice(0, legacyStart) + `/* ══ Station logins (the old config.json list) now live in the database: legacy_login() checks the PIN ══ */
+async function legacyCheck(u,p){
+  if(!_sb)return null;
+  let lg=null;try{const r=await _sb.rpc('legacy_login',{p_username:u,p_pin:p});lg=r.data;}catch(e){return null;}
+  if(!lg||!lg.ok){if(lg&&lg.reason==='locked')return {locked:true};return null;}
+  const {data,error}=await _sb.auth.signInWithPassword({email:lg.email,password:lg.secret});
+  if(error)return null;
+  let profile=null;try{const r=await _sb.from('profiles').select('*').eq('id',data.user.id).single();profile=r.data;}catch(e){}
+  return {username:(profile&&profile.username)||lg.username,role:(profile&&profile.role)||lg.role,status:'approved',user:data.user};
+}
+
+` + src.slice(legacyEnd);
+  out = transform('signin', out, [
+    ['manifest path', '<link rel="manifest" href="manifest.json">', '<link rel="manifest" href="../manifest.json">'],
+    ['no service worker in preview', "if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0&&", "if(false&&'serviceWorker' in navigator&&location.protocol.indexOf('http')===0&&"],
+    ['legacy result', "    const legacy=await legacyCheck(u,p);\n    if(legacy){\n      localStorage.setItem('est_console_rem',$('si-rem').checked?'1':'0');\n      storeSSO(legacy.username,p,legacy.role,'legacy');\n      showAcct(legacy,null);\n      return;\n    }", "    const legacy=await legacyCheck(u,p);\n    if(legacy&&legacy.locked){showMsg('si-msg','err','Too many wrong PINs — this login is locked for 15 minutes.');return;}\n    if(legacy){\n      localStorage.setItem('est_console_rem',$('si-rem').checked?'1':'0');\n      storeSSO(legacy.username,p,legacy.role,'legacy');\n      showAcct(legacy,legacy.user);\n      return;\n    }"],
+    ['email lookup via rpc', "      const {data:prow}=await _sb.from('profiles').select('email').ilike('username',u).maybeSingle();\n      if(prow&&prow.email&&prow.email.indexOf('@')>0)email=prow.email;", "      const {data:em}=await _sb.rpc('signin_email_for',{p_username:u});\n      if(em&&String(em).indexOf('@')>0)email=em;"],
+    ['username check via rpc', "    const {data:taken}=await _sb.from('profiles').select('id').ilike('username',u).maybeSingle();", "    const {data:free}=await _sb.rpc('username_available',{p_username:u});const taken=free===false?{id:true}:null;"],
+    ['no password in storage', "    localStorage.setItem('est_creds',JSON.stringify({u,p}));\n    if(role==='admin')localStorage.setItem('est_dash_creds',JSON.stringify({u,p}));", "    localStorage.setItem('est_creds',JSON.stringify({u}));\n    if(role==='admin')localStorage.setItem('est_dash_creds',JSON.stringify({u}));"],
+  ]);
+  writeFileSync(join(here, 'signin.html'), out);
+  console.log('preview/signin.html built:', (out.length/1024).toFixed(0), 'KB');
+}
+
 buildDashboard(false);
+buildApp();
+buildSignin();
 if (process.argv.includes('--live')){ // preview first; the live page is rebuilt only on request:  node preview/build.mjs --live
   buildDashboard(true);
   mkdirSync(join(ROOT, 'ui'), { recursive: true });

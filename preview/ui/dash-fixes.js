@@ -138,4 +138,5 @@
   const _us = window.updateStats;
   if (typeof _us === 'function') window.updateStats = function(){ const r = _us.apply(this, arguments); try{ estRenderChecks(); }catch(e){} return r; };
   document.addEventListener('DOMContentLoaded', () => { loadAliases(); });
+  document.addEventListener('est:signedin', () => { loadAliases(); });
 })();
