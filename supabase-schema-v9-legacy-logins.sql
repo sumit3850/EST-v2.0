@@ -68,6 +68,7 @@ declare
   v_uid    uuid;
 begin
   if v_user = '' or coalesce(p_pin, '') = '' then raise exception 'username and PIN are required'; end if;
+  if p_pin like '<%>' or p_pin ilike '%pin%' then raise exception 'replace <PIN> with the real PIN for % before running', v_user; end if;
   if p_role not in ('admin', 'field') then raise exception 'role must be admin or field'; end if;
   -- callable from the SQL editor (no JWT) or by an approved admin; never by anon
   -- through the API (any JWT present) only an approved admin may call this; the SQL editor always may
