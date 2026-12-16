@@ -3156,6 +3156,7 @@ function gpsOK(pfx,lat,lng,acc){
   const latF=parseFloat(lat),lngF=parseFloat(lng);
   if(isNaN(latF)||isNaN(lngF)){gpsFail(pfx,'Invalid coordinates received');return;}
   state.lat=latF.toFixed(6);state.lng=lngF.toFixed(6);
+  state.gpsSource='device';state.gpsAccuracy=(acc&&/^±(\d+)m/.test(acc))?parseInt(acc.slice(1)):null;
   const latV=latF.toFixed(5),lngV=lngF.toFixed(5);
   const dot=document.getElementById(pfx+'-gps-dot');
   if(dot){dot.style.animation='none';dot.style.background='rgba(62,207,142,.28)';}
@@ -3186,22 +3187,7 @@ function tryIP(pfx){
     navigator.geolocation.getCurrentPosition(
       function(pos){gpsOK(pfx,pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy?'±'+Math.round(pos.coords.accuracy)+'m':'device GPS');},
       function(){
-        if(statEl)statEl.textContent='Trying network location...';
-        const apis=[
-          {url:'https://freeipapi.com/api/json',p:function(d){return d.latitude&&d.longitude&&Math.abs(d.latitude)>0.01?[d.latitude,d.longitude]:null;}},
-          {url:'https://ipapi.co/json/',p:function(d){return d.latitude&&d.longitude&&!d.error?[d.latitude,d.longitude]:null;}},
-          {url:'https://ip-api.com/json/?fields=lat,lon,status',p:function(d){return d.status==='success'&&d.lat&&d.lon?[d.lat,d.lon]:null;}}
-        ];
-        var i=0;
-        function next(){
-          if(i>=apis.length){gpsFail(pfx,'GPS unavailable — enter coordinates manually');return;}
-          var api=apis[i++];
-          fetch(api.url,{cache:'no-store'})
-            .then(function(r){return r.json();})
-            .then(function(d){var c=api.p(d);if(c&&!isNaN(c[0])&&!isNaN(c[1]))gpsOK(pfx,c[0],c[1],'≈city via network');else next();})
-            .catch(function(){next();});
-        }
-        next();
+        gpsFail(pfx,'GPS unavailable — move to open sky and retry, or type the coordinates');
       },
       {enableHighAccuracy:false,timeout:10000,maximumAge:60000}
     );
@@ -3294,8 +3280,8 @@ document.addEventListener('visibilitychange', () => {
     TrackRecorder.pauseGPS();
   }
 });
-function liveCoords(pfx){const lat=parseFloat(document.getElementById(pfx+'-mlat').value);const lng=parseFloat(document.getElementById(pfx+'-mlng').value);if(!isNaN(lat)&&!isNaN(lng)){const s=pfx==='a'?aS:lS;s.lat=lat.toFixed(6);s.lng=lng.toFixed(6);document.getElementById(pfx+'-gps-status').textContent='Manual Location';document.getElementById(pfx+'-gps-coords').textContent=lat.toFixed(5)+'N  '+lng.toFixed(5)+'E';setGpsPill(pfx,'Manual coordinates set','ok');}}
-function applyCoords(pfx){const lat=parseFloat(document.getElementById(pfx+'-mlat').value);const lng=parseFloat(document.getElementById(pfx+'-mlng').value);if(isNaN(lat)||isNaN(lng)){showToast('Enter valid coordinates','warn');return;}const s=pfx==='a'?aS:lS;s.lat=lat.toFixed(6);s.lng=lng.toFixed(6);document.getElementById(pfx+'-gps-status').textContent='Manual Location';document.getElementById(pfx+'-gps-coords').textContent=lat.toFixed(5)+'N  '+lng.toFixed(5)+'E';setGpsPill(pfx,'Coordinates applied','ok');showToast('Coordinates applied','check');}
+function liveCoords(pfx){const lat=parseFloat(document.getElementById(pfx+'-mlat').value);const lng=parseFloat(document.getElementById(pfx+'-mlng').value);if(!isNaN(lat)&&!isNaN(lng)){const s=pfx==='a'?aS:lS;s.lat=lat.toFixed(6);s.lng=lng.toFixed(6);s.gpsSource='manual';s.gpsAccuracy=null;document.getElementById(pfx+'-gps-status').textContent='Manual Location';document.getElementById(pfx+'-gps-coords').textContent=lat.toFixed(5)+'N  '+lng.toFixed(5)+'E';setGpsPill(pfx,'Manual coordinates set','ok');}}
+function applyCoords(pfx){const lat=parseFloat(document.getElementById(pfx+'-mlat').value);const lng=parseFloat(document.getElementById(pfx+'-mlng').value);if(isNaN(lat)||isNaN(lng)){showToast('Enter valid coordinates','warn');return;}const s=pfx==='a'?aS:lS;s.lat=lat.toFixed(6);s.lng=lng.toFixed(6);s.gpsSource='manual';s.gpsAccuracy=null;document.getElementById(pfx+'-gps-status').textContent='Manual Location';document.getElementById(pfx+'-gps-coords').textContent=lat.toFixed(5)+'N  '+lng.toFixed(5)+'E';setGpsPill(pfx,'Coordinates applied','ok');showToast('Coordinates applied','check');}
 function setNow(pfx,which){const now=new Date();const ts=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');const el=document.getElementById(pfx+'-'+which);if(el)el.value=ts;if(pfx==='a')updateTimeCalc('a');showToast((which==='start'?'Start':'End')+': '+ts,'check');}
 function updateTimeCalc(pfx){
   const s=document.getElementById(pfx+'-start')?.value,e=document.getElementById(pfx+'-end')?.value,h=calcHrs(s,e);
@@ -3549,9 +3535,15 @@ function aSnap(){
   const isR=aS.collType==='resting';
   const spB=ASP.map((sp,i)=>({name:sp.n,genus:sp.g,isCulex:!!sp.cx,indoor:aS.houses.reduce((s,h)=>s+h.counts[i][0],0),outdoor:isR?aS.houses.reduce((s,h)=>s+h.counts[i][1],0):0}));
   const collPeriodSnap=aS.days>0&&aS.nights>0?'Day & Night Collection':aS.days>0?'Day Collection':aS.nights>0?'Night Collection':'';
-  return {id:Date.now(),savedAt:new Date().toISOString(),savedBy:window._estUser?.username||'',appType:'adult',v:'2.0',collType:aS.collType,date:aS.date,state:(aS.state||''),district:aS.district,location:aS.location,zone:getZone('a'),workers:aS.workers,officers:aS.officers,collectors:aS.collectors,days:aS.days,nights:aS.nights,collectionPeriod:collPeriodSnap,lat:aS.lat,lng:aS.lng,houses:aS.houses.map(h=>({...h,counts:h.counts.map(r=>[...r])})),speciesBreakdown:spB,MHD:calcMHD(),TMHD:calcTMHD(),indoorDensity:calcIndoorDensity(),outdoorDensity:calcOutdoorDensity(),roomDensity:calcRoomDensity(),HBR:calcHBR(),HBRHr:calcHBRHr(),ALR:calcALR(),ALRNight:calcALRNight(),ALRSimple:calcALRSimple(),totalMosq:aTotAll(),totIndoor:aTotIndoor(),totOutdoor:aTotOutdoor(),totNonCulex:aTotNonCulex(),totCulex:aTotCulex(),totalRooms:aTotRooms(),totalManHours:aManHours(),track:TrackRecorder.getTrack()};
+  return {id:Date.now(),savedAt:new Date().toISOString(),savedBy:window._estUser?.username||'',appType:'adult',v:'2.0',collType:aS.collType,date:aS.date,state:(aS.state||''),district:aS.district,location:aS.location,zone:getZone('a'),workers:aS.workers,officers:aS.officers,collectors:aS.collectors,days:aS.days,nights:aS.nights,collectionPeriod:collPeriodSnap,lat:aS.lat,lng:aS.lng,gpsSource:aS.gpsSource||'',gpsAccuracy:(aS.gpsAccuracy==null?null:aS.gpsAccuracy),houses:aS.houses.map(h=>({...h,counts:h.counts.map(r=>[...r])})),speciesBreakdown:spB,MHD:calcMHD(),TMHD:calcTMHD(),indoorDensity:calcIndoorDensity(),outdoorDensity:calcOutdoorDensity(),roomDensity:calcRoomDensity(),HBR:calcHBR(),HBRHr:calcHBRHr(),ALR:calcALR(),ALRNight:calcALRNight(),ALRSimple:calcALRSimple(),totalMosq:aTotAll(),totIndoor:aTotIndoor(),totOutdoor:aTotOutdoor(),totNonCulex:aTotNonCulex(),totCulex:aTotCulex(),totalRooms:aTotRooms(),totalManHours:aManHours(),track:TrackRecorder.getTrack()};
 }
-function saveAdultSurvey(){TrackRecorder.stop();saveLastZone('a');const s=aSnap();let saved=[];try{saved=JSON.parse(localStorage.getItem(A_SAVED)||'[]');}catch(e){}saved.unshift(s);try{localStorage.setItem(A_SAVED,JSON.stringify(saved));}catch(e){showToast('Storage full','warn');return;}clearDraft('adult');_clearFormFields('a');activeSavedTab='adult';lastSavedId=s.id;lastSavedType='adult';document.getElementById('success-modal').classList.add('open');ghAutoSync(s,'adult');_resetFormAfterSave('adult');}
+function saveAdultSurvey(){
+  if(window._estSaving)return; // a second tap while the first save runs must not create a second record
+  if(!parseFloat(aS.lat)||!parseFloat(aS.lng)){const p=TrackRecorder.getLastPos()||aS.houses.find(h=>h.lat&&h.lng);if(p){aS.lat=String(p.lat);aS.lng=String(p.lng);aS.gpsSource=aS.gpsSource||'device';}}
+  if(!parseFloat(aS.lat)||!parseFloat(aS.lng)){showToast('No location yet — get a GPS fix (or type the coordinates) before saving','warn');return;}
+  if(!aS.houses.length){showToast('No collection data — log at least one house / station before saving','warn');return;}
+  window._estSaving=true;setTimeout(()=>{window._estSaving=false;},2500);
+  TrackRecorder.stop();saveLastZone('a');const s=aSnap();let saved=[];try{saved=JSON.parse(localStorage.getItem(A_SAVED)||'[]');}catch(e){}saved.unshift(s);try{localStorage.setItem(A_SAVED,JSON.stringify(saved));}catch(e){showToast('Storage full','warn');return;}clearDraft('adult');_clearFormFields('a');activeSavedTab='adult';lastSavedId=s.id;lastSavedType='adult';document.getElementById('success-modal').classList.add('open');ghAutoSync(s,'adult');_resetFormAfterSave('adult');}
 
 
 /* ── CONTAINER TYPES ────────────────────────────────────── */
@@ -3688,11 +3680,23 @@ function logLarvalHouse(){
   lS.curContainers=totExamined;lS.curPositive=totPositive;
   const hpDisp=document.getElementById('l-housepos-disp');
   const pupalFromSp=counts.reduce((s,r)=>s+r[1],0);
-  const isHousePositive=(hpDisp?parseInt(hpDisp.textContent)>0:false)||(totPositive>0)||(pupalFromSp>0);
+  // Aedes indices (HI / CI / BI / PI) count Aedes breeding only. When the surveyor identified the immatures of this
+  // house and none were Aedes (Culex / Anopheles only), the house and its containers do not count as Aedes-positive.
+  // Houses with positive containers but no species identified are kept as positive, as before.
+  const spTotal=counts.reduce((s,r)=>s+r[0]+r[1],0);
+  const aedesIdx=LSP.map((sp,i)=>sp.g==='AEDES'?i:-1).filter(i=>i>=0);
+  const aedesTotal=aedesIdx.reduce((s,i)=>s+counts[i][0]+counts[i][1],0);
+  const aedesPupae=aedesIdx.reduce((s,i)=>s+counts[i][1],0);
+  const nonAedesOnly=spTotal>0&&aedesTotal===0;
+  const isHousePositiveAny=(hpDisp?parseInt(hpDisp.textContent)>0:false)||(totPositive>0)||(pupalFromSp>0);
+  const isHousePositive=nonAedesOnly?false:isHousePositiveAny;
+  const totPositiveAedes=nonAedesOnly?0:totPositive;
+  if(nonAedesOnly)contSnap.forEach(c=>{c.positiveAll=c.positive;c.positive=0;});
+  const pupalAedes=spTotal>0?aedesPupae:pupalFromSp;
   const cached=TrackRecorder.getLastPos();
   const lOtherLog=[...lS.curOtherLog];
   const lRemarks=document.getElementById('l-remarks')?.value.trim()||'';
-  const entry={id:Date.now(),houseNo:code,rooms:lS.curRooms,start:start||'-',end:end||'-',containers:totExamined,positive:totPositive,pupal:pupalFromSp,dips:0,larvae:0,pupae:0,housePositive:isHousePositive,counts,contDetails:contSnap,otherSpLog:lOtherLog,remarks:lRemarks,lat:cached?.lat||'',lng:cached?.lng||''};
+  const entry={id:Date.now(),houseNo:code,rooms:lS.curRooms,start:start||'-',end:end||'-',containers:totExamined,positive:totPositiveAedes,positiveAll:totPositive,pupal:pupalAedes,pupalAll:pupalFromSp,dips:0,larvae:0,pupae:0,housePositive:isHousePositive,housePositiveAny:isHousePositiveAny,speciesIdentified:spTotal>0,nonAedesOnly,counts,contDetails:contSnap,otherSpLog:lOtherLog,remarks:lRemarks,lat:cached?.lat||'',lng:cached?.lng||''};
   lS.houses.push(entry);
   lS.curHN++;const nc=hCode(lS.curHN);
   const lhd=document.getElementById('l-hnum-disp');if(lhd)lhd.textContent=nc;
@@ -3811,9 +3815,12 @@ function populateLarvalReview(){
 }
 function lSnap(){
   const allCont=lS.houses.reduce((acc,h)=>{(h.contDetails||[]).forEach((c,i)=>{if(!acc[i])acc[i]={name:c.name,examined:0,positive:0};acc[i].examined+=c.examined;acc[i].positive+=c.positive;});return acc;},{});
-  return {id:Date.now(),savedAt:new Date().toISOString(),savedBy:window._estUser?.username||'',appType:'larval',larvalType:(lS.larvalType||''),v:'2.0',date:lS.date,state:lS.state,district:lS.district,location:lS.location,zone:getZone('l'),workers:lS.workers,officers:lS.officers,lat:lS.lat,lng:lS.lng,houses:lS.houses.map(h=>({...h,counts:h.counts.map(r=>[...r])})),dipSites:lS.dipSites||[],containerSummary:Object.values(allCont),HI:calcHI(),CI:calcCI(),BI:calcBI(),PI:calcPI(),LD:calcLD(),PD:calcPD(),totalLarvae:lTotLarvae(),totalPupae:lTotPupae(),totalDips:lTotDips(),totalContainers:lTotContainers(),totalPositive:lTotPositive(),track:TrackRecorder.getTrack()};
+  return {id:Date.now(),savedAt:new Date().toISOString(),savedBy:window._estUser?.username||'',appType:'larval',larvalType:(lS.larvalType||''),v:'2.0',date:lS.date,state:lS.state,district:lS.district,location:lS.location,zone:getZone('l'),workers:lS.workers,officers:lS.officers,lat:lS.lat,lng:lS.lng,gpsSource:lS.gpsSource||'',gpsAccuracy:(lS.gpsAccuracy==null?null:lS.gpsAccuracy),houses:lS.houses.map(h=>({...h,counts:h.counts.map(r=>[...r])})),dipSites:lS.dipSites||[],containerSummary:Object.values(allCont),HI:calcHI(),CI:calcCI(),BI:calcBI(),PI:calcPI(),LD:calcLD(),PD:calcPD(),totalLarvae:lTotLarvae(),totalPupae:lTotPupae(),totalDips:lTotDips(),totalContainers:lTotContainers(),totalPositive:lTotPositive(),track:TrackRecorder.getTrack()};
 }
-function saveLarvalSurvey(){TrackRecorder.stop();saveLastZone('l');const s=lSnap();let saved=[];try{saved=JSON.parse(localStorage.getItem(L_SAVED)||'[]');}catch(e){}saved.unshift(s);try{localStorage.setItem(L_SAVED,JSON.stringify(saved));}catch(e){showToast('Storage full','warn');return;}clearDraft('larval');_clearFormFields('l');activeSavedTab='larval';lastSavedId=s.id;lastSavedType='larval';document.getElementById('success-modal').classList.add('open');ghAutoSync(s,'larval');_resetFormAfterSave('larval');}
+function saveLarvalSurvey(){
+  if(window._estSaving)return;
+  window._estSaving=true;setTimeout(()=>{window._estSaving=false;},2500);
+  TrackRecorder.stop();saveLastZone('l');const s=lSnap();let saved=[];try{saved=JSON.parse(localStorage.getItem(L_SAVED)||'[]');}catch(e){}saved.unshift(s);try{localStorage.setItem(L_SAVED,JSON.stringify(saved));}catch(e){showToast('Storage full','warn');return;}clearDraft('larval');_clearFormFields('l');activeSavedTab='larval';lastSavedId=s.id;lastSavedType='larval';document.getElementById('success-modal').classList.add('open');ghAutoSync(s,'larval');_resetFormAfterSave('larval');}
 
 /* ── CSV EXPORT ─────────────────────────────────────────── */
 function buildAdultCSV(s){
