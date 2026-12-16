@@ -960,7 +960,6 @@ tr:hover td{background:var(--teal-lt);}
   <div id="setup-banner" class="hidden">
     <div style="flex:1;min-width:200px;font-size:12px;color:var(--txt2);line-height:1.6;">All survey data is stored in the <strong>Supabase cloud database</strong>. Use the button to do a one-time import of any legacy survey records still in the old GitHub archive.</div>
     <button class="sf-btn" onclick="syncAuthContacts()" title="Copy each user's phone and email from their profile onto their sign-in account, so one-time codes for 'Forgot password / username' can reach them">☎ Sync contacts for sign-in codes</button>
-    <button class="sf-btn" onclick="migrateToSupabase()" style="background:linear-gradient(180deg,#46e09d,#3ecf8e);color:#04140c;" title="One-time import of any legacy GitHub survey records into the cloud database">⇪ Import legacy GitHub data</button>
     <button class="sf-dismiss" onclick="toggleSetup()">Hide</button>
   </div>
   <div id="status-bar" class="status-bar"></div>
@@ -3586,8 +3585,8 @@ async function saveManualDashEdit(){
   const updated=_meBuildUpdated(s,mod);
   setStatus('Saving edit to the database…','info');
   const sbOk=await sbUpsertRow(mod,isManual,updated);
-  if(path&&sha&&GH.owner&&GH.token){try{await ghPut(path,updated,sha);}catch(e){}}
-  if(sbOk||path){
+  // GitHub data/ archive retired: Supabase is the only store
+  if(sbOk){
     setStatus('✓ Survey updated — change synced to the surveyor\'s account','ok');
     document.getElementById('manual-edit-modal').style.display='none';
     // Instant refresh: patch the record in memory and re-render (respecting the
@@ -3758,10 +3757,8 @@ async function _delRows(list,mod,manual){
   let ok=0,fail=0;
   for(const s of list){
     const sbOk=await sbDeleteRow(mod,manual,s.id);
-    if(s._path&&s._sha&&GH.owner&&GH.token){
-      try{await fetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}/contents/${s._path}`,{method:'DELETE',headers:{...ghH(),'Content-Type':'application/json'},body:JSON.stringify({message:'[EST Dashboard] Delete survey',sha:s._sha,branch:'main'})});}catch(e){}
-    }
-    if(sbOk||s._path)ok++;else fail++;
+    // GitHub data/ archive retired: Supabase is the only store
+    if(sbOk)ok++;else fail++;
   }
   return {ok,fail};
 }
@@ -5548,8 +5545,8 @@ async function saveSurveyEdit(){
   };
   setStatus('Saving edit to the database…','info');
   const sbOk=await sbUpsertRow(type,false,updated);
-  if(path&&sha&&GH.owner&&GH.token){try{await ghPut(path,updated,sha);}catch(e){}}
-  if(sbOk||path){
+  // GitHub data/ archive retired: Supabase is the only store
+  if(sbOk){
     setStatus('✓ Survey updated — change will sync to the surveyor\'s account','ok');
     document.getElementById('survey-edit-modal').style.display='none';
     loadAll();
