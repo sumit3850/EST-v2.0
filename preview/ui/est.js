@@ -3,8 +3,10 @@
 (function(){
   const EST = window.EST = window.EST || {};
   const $ = (s, r) => (r || document).querySelector(s);
-  const esc = v => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const esc = v => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   EST.esc = esc;
+  // for values passed through inline handlers: encodeURIComponent output has no quotes or angle brackets
+  EST.arg = v => encodeURIComponent(String(v == null ? '' : v)).replace(/'/g, '%27'); EST.dec = v => { try{ return decodeURIComponent(String(v)); }catch(e){ return String(v); } };
 
   /* ── theme (light default; persisted; follows the live pages' data-theme attribute) ── */
   EST.theme = {

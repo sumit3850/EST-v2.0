@@ -90,6 +90,9 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
   const panels = readFileSync(join(here, 'ui', 'dash-panels.html'), 'utf8');
   out = transform('dashboard', out, [
     ['title', '<title>EST v2.0 — Database Dashboard</title>', live ? '<title>EST Console — Dashboard</title>' : '<title>EST Console — v3 preview</title>'],
+    ['csp first in head', '<meta charset="utf-8">\n', '<meta charset="utf-8">\n'+`<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com; img-src * data: blob:; connect-src 'self' https://fivqdckmtymtuxlhjjoj.supabase.co wss://fivqdckmtymtuxlhjjoj.supabase.co https://api.github.com https://raw.githubusercontent.com https://server.arcgisonline.com https://*.google.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://demotiles.maplibre.org; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">`+'\n'],
+    ['global escaper', '<meta name="viewport" content="width=device-width,initial-scale=1">', '<meta name="viewport" content="width=device-width,initial-scale=1">\n<script>window._estH=function(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/\'/g,"&#39;");};window._estA=function(v){return encodeURIComponent(String(v==null?"":v)).replace(/\'/g,"%27");};</script>'],
+    ['signup delete arg', "onclick=\"deleteSignup('${s.id}','${(s.username||'').replace(/'/g,'')}')\"", "onclick=\"deleteSignup(decodeURIComponent('${_estA(s.id)}'),decodeURIComponent('${_estA(s.username||'')}'))\""],
     ['head: kit', '</head>\n<body', `<link rel="stylesheet" href="ui/est.css">
 <style>
   /* preview-only adjustments to the live page's shell classes */
@@ -197,6 +200,30 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
     ['panels', '<div class="main-content">\n', '<div class="main-content">\n' + panels],
     ['no service worker', "  navigator.serviceWorker.register('./sw.js',{scope:'./'})", live ? "  navigator.serviceWorker.register('./sw.js',{scope:'./'})" : "  return; // preview: no service worker\n  navigator.serviceWorker.register('./sw.js',{scope:'./'})"],
     // ── review fixes applied to the live code (dashboard only) ──
+    // no password in browser storage: remember the username only; a per-tab flag keeps the session until the tab closes
+    ['no stored password', "if(rem)localStorage.setItem(DASH_KEY,JSON.stringify({u,p}));else localStorage.removeItem(DASH_KEY);", "localStorage.setItem(DASH_KEY,JSON.stringify({u}));try{sessionStorage.setItem('est_dash_live','1');}catch(e){}"],
+    ['session flag sso', "if(s&&s.u&&s.role==='admin'&&c&&c.u===s.u&&c.p&&validateDashLogin(c.u,c.p)){", "if(s&&s.u&&s.role==='admin'&&c&&c.u===s.u&&sessionStorage.getItem('est_dash_live')==='1'){"],
+    ['session flag local', `    if(c&&c.u&&c.p&&validateDashLogin(c.u,c.p)){
+      document.getElementById('lf-user').value=c.u;
+      document.getElementById('lf-pass').value=c.p;
+      document.getElementById('lf-rem').checked=true;
+      // Pre-fill credentials but require explicit click — do NOT auto-login
+      const btn=document.querySelector('.login-btn');
+      if(btn){btn.textContent='Continue as '+c.u;btn.style.background='linear-gradient(135deg,#2b9d6c,#1a7a4a)';}
+    }`, `    if(c&&c.u){
+      document.getElementById('lf-user').value=c.u;
+      document.getElementById('lf-rem').checked=true;
+      // same browser tab (reload): continue without re-typing; new tab or restart: password required, never stored
+      if(sessionStorage.getItem('est_dash_live')==='1'){
+        document.getElementById('login-screen').classList.add('gone');
+        document.getElementById('app').classList.add('show');
+        loadSetup();loadAll();
+        return;
+      }
+    }`],
+    ['logout clears flag', "function doLogout(){if(_sbAuth){try{_sbAuth.auth.signOut().catch(()=>{});}catch(e){}}_sbSession=null;localStorage.removeItem(DASH_KEY);", "function doLogout(){if(_sbAuth){try{_sbAuth.auth.signOut().catch(()=>{});}catch(e){}}_sbSession=null;try{sessionStorage.removeItem('est_dash_live');sessionStorage.removeItem('est_dash_tok');}catch(e){}localStorage.removeItem('est_creds');localStorage.removeItem(DASH_KEY);"],
+    ['no stored token', "localStorage.setItem('est_dash_cfg',JSON.stringify(GH));", "localStorage.setItem('est_dash_cfg',JSON.stringify({owner:GH.owner,repo:GH.repo}));try{sessionStorage.setItem('est_dash_tok',GH.token||'');}catch(e){}"],
+    ['token from session', "if(c){GH={owner:c.owner||'sumit3850',repo:c.repo||'EST-v2.0',token:c.token||''};}", "if(c){GH={owner:c.owner||'sumit3850',repo:c.repo||'EST-v2.0',token:(function(){try{return sessionStorage.getItem('est_dash_tok')||'';}catch(e){return '';}})()};}"],
     ['paged load 1', "let r=await fetch(SB_URL+'/rest/v1/'+t+'?select=data,username,survey_date,location,zone,district&order=created_at.desc',{headers:sbH()});", "let r=await _estPagedFetch(t,'select=data,username,survey_date,location,zone,district&order=created_at.desc');"],
     ['paged load 2', "if(!r.ok)r=await fetch(SB_URL+'/rest/v1/'+t+'?select=data,username&order=created_at.desc',{headers:sbH()});", "if(!r.ok)r=await _estPagedFetch(t,'select=data,username&order=created_at.desc');"],
     ['paged load 3', "const r2=await fetch(SB_URL+'/rest/v1/'+t+'?select=data,username&order=created_at.desc',{headers:sbH()});", "const r2=await _estPagedFetch(t,'select=data,username&order=created_at.desc');"],
@@ -224,6 +251,38 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
   // every risk classification reads the settings thresholds instead of the hard-coded 5/10/50
   let nThr = 0; out = out.replace(/\b(rLvl|rClr|riskLvl)\((\w[\w.]*),5,(10|50)\)/g, (m, f, v, hi) => { nThr++; const k = hi === '50' ? 'BI' : /ci/i.test(v.split('.').pop()) ? 'CI' : 'HI'; return `${f}(${v},_estT.${k}.mod,_estT.${k}.high)`; });
   if (nThr < 20) throw new Error('dashboard: expected many threshold call sites, patched ' + nThr);
+  // survey text is data, never markup: inside the live page's render functions every `${obj.field}` /
+  // `${obj.field||'-'}` that lands in innerHTML goes through the HTML escaper (CSV/JSON exporters are not listed)
+  const ESC_FNS = ['renderAdult', 'renderLarval', 'renderManualAdult', 'renderManualLarval', 'showTrackMap', 'renderCarouselThumbs',
+    'buildHotspotMap', 'renderOfficerTable', 'updateRiskCard', 'exportRiskPDF', 'overlay', 'renderAlerts', 'rowHTML', 'renderSignups',
+    'renderResets', '_hsRenderRegionTree', 'exportKML'];
+  let nEsc = 0;
+  for (const fn of ESC_FNS){
+    const re = new RegExp('function\\s+' + fn + '\\s*\\(');
+    const m = re.exec(out); if (!m) throw new Error('dashboard: escaper could not find function ' + fn);
+    const start = m.index; let end = out.indexOf('\nfunction ', start + 1); if (end < 0) end = out.length;
+    const e2 = out.indexOf('\n  function ', start + 1); if (e2 > 0 && e2 < end) end = e2;
+    const body = out.slice(start, end).replace(/\$\{(?!_est)([A-Za-z_]\w{0,4}\.[A-Za-z_]\w*(?:\|\|(?:'[^'\n]*'|"[^"\n]*"|[\w.]+))?)\}/g, (all, inner) => { nEsc++; return '${_estH(' + inner + ')}'; });
+    out = out.slice(0, start) + body + out.slice(end);
+  }
+  if (nEsc < 60) throw new Error('dashboard: expected many interpolations to escape, patched ' + nEsc);
+  // plain variables that hold survey-derived names (district, zone, user, container) inside innerHTML templates
+  const PLAIN = [
+    ['<td>${lname} ${zoneTag}</td>', '<td>${_estH(lname)} ${zoneTag}</td>'],
+    ['<div class="bc-dist-title">${dk}</div>', '<div class="bc-dist-title">${_estH(dk)}</div>'],
+    ['<div class="bc-name">${name}</div>', '<div class="bc-name">${_estH(name)}</div>'],
+    ['<td>${name}</td><td style="font-weight:700;color:#1a7a4a;">${cnt}</td>', '<td>${_estH(name)}</td><td style="font-weight:700;color:#1a7a4a;">${cnt}</td>'],
+    ['<h3>${dk} — Breeding Preferred Containers</h3>', '<h3>${_estH(dk)} — Breeding Preferred Containers</h3>'],
+    ['<div class="act-dist-name" title="${dist}">${dist}</div>', '<div class="act-dist-name" title="${_estH(dist)}">${_estH(dist)}</div>'],
+    ['<div class="act-user-name">${user}</div>', '<div class="act-user-name">${_estH(user)}</div>'],
+    ['<span class="hs-dist-name">${dist}</span>', '<span class="hs-dist-name">${_estH(dist)}</span>'],
+    ['<span class="hs-zone-name">${zone}</span>', '<span class="hs-zone-name">${_estH(zone)}</span>'],
+    ['<option value="${d}"${d===curD?\'selected\':\'\'}>${d}</option>', '<option value="${_estH(d)}"${d===curD?\'selected\':\'\'}>${_estH(d)}</option>'],
+    ['<option value="${z}"${z===cur?\'selected\':\'\'}>${label}</option>', '<option value="${_estH(z)}"${z===cur?\'selected\':\'\'}>${_estH(label)}</option>'],
+    ['<div class="intv-card-label">${label}</div>', '<div class="intv-card-label">${_estH(label)}</div>'],
+    ['<b>${type===\'zone\'?\'Zone\':\'District\'}:</b> ${name} &nbsp;|&nbsp;', '<b>${type===\'zone\'?\'Zone\':\'District\'}:</b> ${_estH(name)} &nbsp;|&nbsp;'],
+  ];
+  for (const [a, b] of PLAIN){ const c = out.split(a).length - 1; if (c < 1) throw new Error('dashboard: escaper anchor missing: ' + a.slice(0, 50)); out = out.split(a).join(b); }
   const target = live ? join(ROOT, 'dashboard.html') : join(here, 'dashboard.html');
   writeFileSync(target, stamp(out, live));
   console.log((live ? 'dashboard.html (live)' : 'preview/dashboard.html') + ' built:', (out.length/1024).toFixed(0), 'KB');
