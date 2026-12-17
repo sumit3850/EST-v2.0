@@ -221,6 +221,21 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
     ['legacy flag on profile', "  return {ok:true,profile};\n}\nfunction _sbTableFor(mod,manual)", "  if(legacy)profile.legacy=true;\n  return {ok:true,profile};\n}\nfunction _sbTableFor(mod,manual)"],
     ['legacy method logged', "if(r&&r.ok){_sbLogSignin(u,'supabase');enter();return;}", "if(r&&r.ok){_sbLogSignin(u,r.profile&&r.profile.legacy?'legacy':'supabase');enter();return;}"],
     ['no cached credential list', "function validateDashLogin(u,p){\n  if(!u||!p) return false;", "function validateDashLogin(u,p){\n  return false; // every login goes through Supabase (legacy_login for the station PINs)\n  if(!u||!p) return false;"],
+    // ── dates in Indian local time, never UTC (17 Dec items) ──
+    ['local date helper', "function _parseSDate(d){", "function _estLocalDate(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');} // local calendar date; toISOString() gives the UTC date, a day early before 05:30 IST\nfunction _parseSDate(d){"],
+    ['normDate local fallback', "  if(!isNaN(p.getTime()))return p.toISOString().slice(0,10);", "  if(!isNaN(p.getTime()))return _estLocalDate(p);"],
+    ['risk PDF says when it fell back to all data', "  const _fellBack=!!(range.from||range.to)&&!src.length;\n  if(!src.length)src=allL;", "  const _fellBack=!!(range.from||range.to)&&!src.length;\n  if(!src.length){src=allL;if(range&&range.label)range.label+=' — no survey in this period, all data shown';}"],
+    // ── Annexure Excel from the Reports page: the dates picked there, Anopheles species filled, TMHD per 10 man-hours, no sex invented ──
+    ['annexure excel uses the reports range (larval)', "function exportMonthlyLarval(){\n  const range=_riskDateRange(_riskPeriod);", "function exportMonthlyLarval(){\n  const range=(window._estRpRange&&window._estRpRange())||_riskDateRange(_riskPeriod);"],
+    ['annexure excel uses the reports range (adult)', "function exportMonthlyAdult(){\n  const range=_riskDateRange(_riskPeriod);", "function exportMonthlyAdult(){\n  const range=(window._estRpRange&&window._estRpRange())||_riskDateRange(_riskPeriod);"],
+    ['annexure 1 excel rows', "  const dataRows=src.map((s,idx)=>{\n    const tmhd=s.totalManHours>0?parseFloat(((s.totCulex||0)*10/s.totalManHours).toFixed(4)):0;\n    const row=Array(88).fill(0);\n    row[0]=idx+1;row[1]=s.zone||'';row[2]=s.district||'';row[3]=s.location||'';row[4]=s.location||'';\n    row[5]=s.date||'';row[6]='';row[7]=s.totalManHours||0;row[8]=0;\n    row[37]=s.totCulex||0;row[38]=tmhd;\n    return row;\n  });",
+      "  r2[2]=H('Counts are totals (male / female not recorded in the field app); PMHD per man-hour, TMHD per 10 man-hours');\n  const hdrAt=i=>(r3vals[i]&&r3vals[i].v)?String(r3vals[i].v):'';\n  const dataRows=src.map((s,idx)=>{\n    const mh=parseFloat(s.totalManHours)||0;\n    const row=Array(88).fill('');\n    row[0]=idx+1;row[1]=s.zone||'';row[2]=s.district||'';row[3]=s.location||'';row[4]=s.location||'';\n    row[5]=s.date||'';row[6]='';row[7]=mh;row[8]=0;\n    const put=(col,n)=>{const isT=col===36||col===39;row[col+1]=(+row[col+1]||0)+n;row[col+2]=mh>0?parseFloat(((+row[col+1])*(isT?10:1)/mh).toFixed(2)):'';};\n    const sp=Array.isArray(s.speciesBreakdown)?s.speciesBreakdown:[];\n    if(sp.length){\n      sp.forEach(x=>{const n=(+x.indoor||0)+(+x.outdoor||0);if(!n)return;let col=-1;for(let c=9;c<81;c+=3){if(hdrAt(c).indexOf(x.name)>=0){col=c;break;}}\n        if(col<0){if(x.isCulex||/CULEX/i.test(x.genus||''))col=36;else if(/OTHER/i.test(x.genus||''))return;else col=39;}\n        put(col,n);});\n    }else{\n      if(+s.totCulex)put(36,+s.totCulex);\n      const nc=s.totNonCulex!=null?(+s.totNonCulex||0):Math.max(0,(+s.totalMosq||0)-(+s.totCulex||0));if(nc)put(39,nc);\n    }\n    return row;\n  });"],
+    // ── field activity (officer table): pooled HI / CI instead of averaged percentages ──
+    ['officer data pooled counts', "if(!byOfficer[name])byOfficer[name]={name,total:0,larval:0,adult:0,gps:0,his:[],cis:[],positive:0,savedAts:[]};", "if(!byOfficer[name])byOfficer[name]={name,total:0,larval:0,adult:0,gps:0,his:[],cis:[],positive:0,savedAts:[],hEx:0,hPos:0,tC:0,tP:0};"],
+    ['officer data pooled sums', "o.positive+=(parseInt(s.totalPositive)||0);}", "o.positive+=(parseInt(s.totalPositive)||0);o.hEx+=_hEx(s);o.hPos+=_hPos(s);o.tC+=_tCont(s);o.tP+=_tPos(s);}"],
+    ['officer table pooled indices', "    const hiAvg=avg(o.his),ciAvg=avg(o.cis);", "    const hiAvg=o.hEx?+(o.hPos/o.hEx*100).toFixed(1):null,ciAvg=o.tC?+(o.tP/o.tC*100).toFixed(1):null; // pooled: total positive ÷ total examined"],
+    // ── a manual summary duplicating a field survey (same place and day) is left out of the pooled risk figures ──
+    ['risk data leaves out duplicate manual entries', "  return[...(s.larval?allLarval:[]),...(s.manual?allManualLarval:[])];", "  return[...(s.larval?allLarval:[]),...(s.manual?allManualLarval.filter(x=>!x._dupOfField):[])];"],
     ['no stored password', "if(rem)localStorage.setItem(DASH_KEY,JSON.stringify({u,p}));else localStorage.removeItem(DASH_KEY);", "localStorage.setItem(DASH_KEY,JSON.stringify({u}));try{sessionStorage.setItem('est_dash_live','1');}catch(e){}"],
     ['session flag sso', "if(s&&s.u&&s.role==='admin'&&c&&c.u===s.u&&c.p&&validateDashLogin(c.u,c.p)){", "if(s&&s.u&&s.role==='admin'&&c&&c.u===s.u&&sessionStorage.getItem('est_dash_live')==='1'){"],
     ['session flag local', `    if(c&&c.u&&c.p&&validateDashLogin(c.u,c.p)){
@@ -271,6 +286,9 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
   // every risk classification reads the settings thresholds instead of the hard-coded 5/10/50
   let nThr = 0; out = out.replace(/\b(rLvl|rClr|riskLvl)\((\w[\w.]*),5,(10|50)\)/g, (m, f, v, hi) => { nThr++; const k = hi === '50' ? 'BI' : /ci/i.test(v.split('.').pop()) ? 'CI' : 'HI'; return `${f}(${v},_estT.${k}.mod,_estT.${k}.high)`; });
   if (nThr < 20) throw new Error('dashboard: expected many threshold call sites, patched ' + nThr);
+  // export file names carry the local date, not the UTC date
+  const nDn = out.split('new Date().toISOString().slice(0,10)').length - 1; if (nDn < 5) throw new Error('dashboard: date stamps not found: ' + nDn);
+  out = out.split('new Date().toISOString().slice(0,10)').join('_estLocalDate()');
   // survey text is data, never markup: inside the live page's render functions every `${obj.field}` /
   // `${obj.field||'-'}` that lands in innerHTML goes through the HTML escaper (CSV/JSON exporters are not listed)
   const ESC_FNS = ['renderAdult', 'renderLarval', 'renderManualAdult', 'renderManualLarval', 'showTrackMap', 'renderCarouselThumbs',
@@ -398,10 +416,90 @@ function buildApp(live){
     // a worker's own surveys uploaded under a differently-cased username (SHIVA-1 vs Shiva-1) never came back to the device
     ['pull own surveys case-insensitively', "?select=data,local_id&username=eq.'+encodeURIComponent(uname)+'&limit='+PAGE", "?select=data,local_id&username=ilike.'+encodeURIComponent(uname)+'&limit='+PAGE"],
     ['permissions case-insensitively', "user_permissions?select=perms&username=eq.'+encodeURIComponent(uname)", "user_permissions?select=perms&username=ilike.'+encodeURIComponent(uname)"],
+    // ── required fields, irregular-entry check and storage (17 Dec items) ──
+    ['larval save: required fields + irregular check', "function saveLarvalSurvey(){\n  if(window._estSaving)return;\n  window._estSaving=true;", "function saveLarvalSurvey(){\n  if(window._estSaving)return;\n  if(!_estLarvalReady())return;\n  const _irr=_estIrregular('larval');if(_irr.length&&!confirm('Please check before saving:\\n\\u2022 '+_irr.join('\\n\\u2022 ')+'\\n\\nSave anyway?'))return;\n  window._estSaving=true;"],
+    ['adult save: irregular check', "  if(!aS.houses.length){showToast('No collection data — log at least one house / station before saving','warn');return;}\n  window._estSaving=true;", "  if(!aS.houses.length){showToast('No collection data — log at least one house / station before saving','warn');return;}\n  if(!_estDateOk(aS.date))return;\n  const _irr=_estIrregular('adult');if(_irr.length&&!confirm('Please check before saving:\\n\\u2022 '+_irr.join('\\n\\u2022 ')+'\\n\\nSave anyway?'))return;\n  window._estSaving=true;"],
+    ['bottom Review goes through the checks', "  if(key==='review'){TrackRecorder.stop();if(activeModule==='adult'){populateAdultReview();showScreen('adult-review');}else{populateLarvalReview();showScreen('larval-review');}return;}", "  if(key==='review'){if(activeModule==='adult')proceedToAdultReview();else proceedToLarvalReview();return;}"],
+    ['bottom Collect needs the survey form first', "  if(key==='collect'){showScreen(activeModule+'-collect');return;}", "  if(key==='collect'){const p=activeModule==='adult'?'a':'l';const miss=['date','district','location'].filter(f=>!((document.getElementById(p+'-'+f)||{}).value||'').trim());if(miss.length){showToast('Fill date, district and place on the survey form first','warn');showScreen(activeModule+'-survey');return;}showScreen(activeModule+'-collect');return;}"],
+    ['positive containers cannot exceed checked', "  const contSnap=lContainers.map(c=>({...c}));\n  const totExamined=contSnap.reduce((s,c)=>s+c.examined,0);", "  const contSnap=lContainers.map(c=>({...c}));\n  if(contSnap.some(c=>(c.positive||0)>(c.examined||0))){showToast('Positive containers cannot be more than containers checked — correct the container table','warn');if(btn)btn.disabled=false;return;}\n  const totExamined=contSnap.reduce((s,c)=>s+c.examined,0);"],
+    ['station = signed-in login (canonical spelling)', "  window._estUser={username:u, role:result.role};", "  window._estUser={username:(sbr&&sbr.ok&&sbr.profile&&sbr.profile.username)||u, role:result.role};"],
+    // ── one rule for BI (blank under 100 houses), PI as houses with pupae, PMHD without Culex, densities per dip ──
+    ['app BI blank under 100', "function calcBI(){const n=lS.houses.length,pos=lTotPositive();return n>=100?((pos/n)*100).toFixed(1):n>0?'Nil*':'—';}", "function calcBI(){const n=lS.houses.length,pos=lTotPositive();return n>=100?((pos/n)*100).toFixed(1):'—';} // BI is defined per 100 houses: blank below that"],
+    ['app live BI blank under 100', "  if(lbiEl)lbiEl.textContent=curH>0?((curTotP/curH)*100).toFixed(1):'-';", "  if(lbiEl)lbiEl.textContent=curH>=100?((curTotP/curH)*100).toFixed(1):'-';"],
+    ['app BI csv note', "'(Positive containers / Total houses) x 100 — valid only when ≥100 houses inspected; shown as Nil* otherwise'", "'(Positive containers / Total houses) x 100 — needs 100 houses inspected; left blank below that'"],
+    ['app PI = houses with pupae', "function calcPI(){const n=lS.houses.length,pup=lTotPupal();return n>0?((pup/n)*100).toFixed(1)+'%':'—';}", "function calcPI(){const n=lS.houses.length,pup=lS.houses.filter(h=>(h.pupal||0)>0).length;return n>0?((pup/n)*100).toFixed(1)+'%':'—';} // houses with Aedes pupae ÷ houses"],
+    ['app PMHD without Culex', "function calcMHD(){const mh=aManHours(),t=aTotAll();return mh>0?(t/mh).toFixed(2):'—';}", "function aTotPMHD(){let t=0;for(let i=0;i<ANS;i++)if(!ASP[i].cx&&ASP[i].g!=='OTHER VECTORS')t+=aTotSp(i);return t;} // dengue/malaria vectors: Culex (TMHD) and sandflies left out\nfunction calcMHD(){const mh=aManHours(),t=aTotPMHD();return mh>0?(t/mh).toFixed(2):'—';}"],
+    ['app PMHD label', "Total Mosq. ÷ (Collectors × Time hrs)", "Non-Culex mosq. ÷ (Collectors × Time hrs)", 2],
+    ['app PMHD label HBR', "Total Mosq. ÷ (Volunteers × Time hrs)", "Non-Culex mosq. ÷ (Volunteers × Time hrs)"],
+    ['app LD per dip', "function calcLD(){const d=lTotDips(),l=lTotLarvae();return d>0?((l/d)*100).toFixed(1):'—';}\nfunction calcPD(){const d=lTotDips(),p=lTotPupae();return d>0?((p/d)*100).toFixed(1):'—';}", "function calcLD(){const d=lTotDips(),l=lTotLarvae();return d>0?(l/d).toFixed(2):'—';} // larvae per dip (NVBDCP), same as the dashboard\nfunction calcPD(){const d=lTotDips(),p=lTotPupae();return d>0?(p/d).toFixed(2):'—';}"],
+    ['app live densities per dip', "  if(ldEl)ldEl.textContent=totD>0?((totL/totD)*100).toFixed(1):'-';\n  if(pdEl)pdEl.textContent=totD>0?((totP2/totD)*100).toFixed(1):'-';\n  if(idEl)idEl.textContent=totD>0?(((totL+totP2)/totD)*100).toFixed(1):'-';", "  if(ldEl)ldEl.textContent=totD>0?(totL/totD).toFixed(2):'-';\n  if(pdEl)pdEl.textContent=totD>0?(totP2/totD).toFixed(2):'-';\n  if(idEl)idEl.textContent=totD>0?((totL+totP2)/totD).toFixed(2):'-';"],
+    ['app review immature density per dip', "imdEl.textContent=d>0?(((l+p)/d)*100).toFixed(1):'—';", "imdEl.textContent=d>0?((l+p)/d).toFixed(2):'—';"],
+    ['app density labels per dip', "larvae/100 dips", "larvae per dip"],
+    ['app density labels per dip 2', "pupae/100 dips", "pupae per dip"],
+    ['app csv density formula text', "  r('Larval Density',s.LD,'(Total larvae / Total dips) x 100');\n  r('Pupal Density',s.PD,'(Total pupae / Total dips) x 100');", "  r('Larval Density',s.LD,'Total larvae / Total dips (per dip)');\n  r('Pupal Density',s.PD,'Total pupae / Total dips (per dip)');"],
+    ['app excel larval formulas', "      {f:'IFERROR(I'+r+'/H'+r+'*100,0)'},\n      {f:'IFERROR(K'+r+'/J'+r+'*100,0)'},\n      {f:'IFERROR(K'+r+'/H'+r+'*100,0)'},\n      {f:'IFERROR(N'+r+'/H'+r+'*100,0)'},\n      {f:'IFERROR(M'+r+'/L'+r+',0)'},\n      {f:'IFERROR(SUM(N'+r+':O'+r+')/L'+r+',0)'},\n      {f:'IFERROR(SUM(L'+r+':N'+r+')/K'+r+',0)'},", "      {f:'IF(H'+r+'>0,I'+r+'/H'+r+'*100,\"\")'},\n      {f:'IF(J'+r+'>0,K'+r+'/J'+r+'*100,\"\")'},\n      {f:'IF(H'+r+'>=100,K'+r+'/H'+r+'*100,\"\")'},\n      {f:'IF(H'+r+'>0,N'+r+'/H'+r+'*100,\"\")'},\n      {f:'IF(L'+r+'>0,M'+r+'/L'+r+',\"\")'},\n      {f:'IF(L'+r+'>0,O'+r+'/L'+r+',\"\")'},\n      {f:'IF(L'+r+'>0,(M'+r+'+O'+r+')/L'+r+',\"\")'},"],
+    ['app excel man-hours header', "'Time Spent (hrs)','Total Male','Total Female','Collectors','PMHD','TMHD'", "'Man-hours (collectors × hrs)','Total Male','Total Female','Collectors','PMHD','TMHD'"],
+    ['app local export dates', "new Date().toISOString().slice(0,10)", "_estLocalDate()", 2],
+    ['app helpers', "const EST_EMAIL_DOMAIN='@est-andaman.in';", `const EST_EMAIL_DOMAIN='@est-andaman.in';
+/* local (Indian) calendar date as YYYY-MM-DD; toISOString() would give the UTC date, a day early before 05:30 */
+function _estLocalDate(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+/* survey date must be a real DD-MM-YYYY date, not in the future */
+function _estDateOk(dateStr){const d=_dmyValid(String(dateStr||''));if(!d){showToast('Survey date must be a real date as DD-MM-YYYY','warn');return false;}const p=d.split('-');const dt=new Date(+p[2],+p[1]-1,+p[0]);const t=new Date();t.setHours(23,59,59,999);if(dt>t){showToast('Survey date cannot be in the future','warn');return false;}return true;}
+/* a larval survey needs date, place, GPS and at least one house (Aedes) or dip site (An./Cx.) before it is saved */
+function _estLarvalReady(){
+  if(!_estDateOk(lS.date))return false;
+  if(!lS.district||!(lS.location||'').trim()){showToast('Fill district and place on the survey form first','warn');return false;}
+  const t=lS.larvalType||'';const nH=lS.houses.length,nD=(lS.dipSites||[]).length;
+  if(t==='aedes'?!nH:t==='ancx'?!nD:!(nH||nD)){showToast(t==='ancx'?'Log at least one dip site before saving':'Log at least one house before saving','warn');return false;}
+  const hasFix=(parseFloat(lS.lat)&&parseFloat(lS.lng))||lS.houses.some(h=>h.lat&&h.lng)||(lS.dipSites||[]).some(x=>x.lat&&x.lng)||TrackRecorder.getLastPos();
+  if(!hasFix){showToast('No location yet — get a GPS fix (or type the coordinates) before saving','warn');return false;}
+  if(!parseFloat(lS.lat)||!parseFloat(lS.lng)){const p=TrackRecorder.getLastPos()||lS.houses.find(h=>h.lat&&h.lng)||(lS.dipSites||[]).find(x=>x.lat&&x.lng);if(p){lS.lat=String(p.lat);lS.lng=String(p.lng);lS.gpsSource=lS.gpsSource||'device';}}
+  return true;
+}
+/* entries that look wrong — shown to the worker before saving so they can correct them */
+function _estIrregular(mod){
+  const out=[];
+  if(mod==='adult'){
+    const hs=aS.houses||[];const mh=aManHours();
+    if(!hs.length)out.push('no house / station logged');
+    hs.forEach(h=>{if(!(h.hours>0))out.push(h.houseNo+': no collection time');else if(h.hours>14)out.push(h.houseNo+': '+h.hours.toFixed(1)+' hours of collection looks too long');if((h.total||0)>2000)out.push(h.houseNo+': '+h.total+' mosquitoes in one house looks too many');});
+    if(hs.length&&hs.every(h=>!(h.total||0)))out.push('no mosquito counted in any house');
+    if(!(mh>0))out.push('man-hours are 0');
+    if(aS.gpsAccuracy!=null&&aS.gpsAccuracy>50)out.push('GPS accuracy is poor (±'+Math.round(aS.gpsAccuracy)+' m)');
+  }else{
+    const hs=lS.houses||[],ds=lS.dipSites||[];
+    hs.forEach(h=>{if(!(h.containers>0))out.push(h.houseNo+': 0 containers checked');if((h.positive||0)>(h.containers||0))out.push(h.houseNo+': positive containers more than checked');if((h.containers||0)>200)out.push(h.houseNo+': '+h.containers+' containers in one house looks too many');if(h.start&&h.end&&h.start!=='-'&&h.end!=='-'&&h.start===h.end)out.push(h.houseNo+': start and end time are the same');});
+    ds.forEach(d=>{if(!(d.dips>0)&&((d.larvae||0)+(d.pupae||0))>0)out.push(d.siteNo+': larvae recorded with 0 dips');if((d.larvae||0)>5000)out.push(d.siteNo+': '+d.larvae+' larvae looks too many');});
+    if(hs.length&&hs.every(h=>!(h.containers||0)))out.push('no container checked in any house');
+    if(lS.gpsAccuracy!=null&&lS.gpsAccuracy>50)out.push('GPS accuracy is poor (±'+Math.round(lS.gpsAccuracy)+' m)');
+  }
+  const d=_dmyValid(String((mod==='adult'?aS:lS).date||''));if(d){const p=d.split('-');const age=(Date.now()-new Date(+p[2],+p[1]-1,+p[0]).getTime())/864e5;if(age>60)out.push('survey date is '+Math.round(age)+' days ago');}
+  return out;
+}
+/* ── phone storage: every saved survey, draft and recording is mirrored into IndexedDB (far larger than
+   localStorage) and restored from there if localStorage is cleared or full; low space shows a warning ── */
+(function(){
+  const KEYS=/^(est_adult_saved|est_larval_saved|est_manual_adult_saved|est_manual_larval_saved|est_adult_draft|est_larval_draft|est_track_live:.*)$/;
+  const mem={};let db=null;
+  function open(){return new Promise(res=>{try{const r=indexedDB.open('est-store',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);}catch(e){res(null);}});}
+  function put(k,v){if(!db)return;try{const tx=db.transaction('kv','readwrite');v==null?tx.objectStore('kv').delete(k):tx.objectStore('kv').put(v,k);}catch(e){}}
+  function getAll(){return new Promise(res=>{if(!db)return res({});try{const out={};const tx=db.transaction('kv','readonly');const st=tx.objectStore('kv');const rq=st.openCursor();rq.onsuccess=()=>{const c=rq.result;if(c){out[c.key]=c.value;c.continue();}else res(out);};rq.onerror=()=>res(out);}catch(e){res({});}});}
+  const LS=Storage.prototype,_set=LS.setItem,_get=LS.getItem,_rm=LS.removeItem;
+  LS.setItem=function(k,v){if(this===localStorage&&KEYS.test(k)){mem[k]=String(v);put(k,String(v));try{_set.call(this,k,v);}catch(e){window._estStorageFull=true;showToast&&showToast('Phone storage is full — kept in the app\\'s database; free some space soon','warn');return;}return;}return _set.call(this,k,v);};
+  LS.getItem=function(k){if(this===localStorage&&KEYS.test(k)){const v=_get.call(this,k);if(v!=null)return v;return mem[k]!=null?mem[k]:null;}return _get.call(this,k);};
+  LS.removeItem=function(k){if(this===localStorage&&KEYS.test(k)){delete mem[k];put(k,null);}return _rm.call(this,k);};
+  window._estStoreReady=open().then(async d=>{db=d;if(!db)return;const all=await getAll();let restored=0;Object.keys(all).forEach(k=>{if(!KEYS.test(k))return;mem[k]=all[k];if(_get.call(localStorage,k)==null){try{_set.call(localStorage,k,all[k]);}catch(e){}restored++;}});
+    // first run with the mirror: copy what localStorage already holds
+    Object.keys(localStorage).forEach(k=>{if(KEYS.test(k)&&all[k]==null){const v=_get.call(localStorage,k);mem[k]=v;put(k,v);}});
+    if(restored){try{checkDrafts();}catch(e){}try{renderSaved();}catch(e){}}
+    try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+    try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();const free=(e.quota||0)-(e.usage||0);if(e.quota&&(free<50*1048576||e.usage/e.quota>0.85)){const last=+(_get.call(localStorage,'est_space_warned')||0);if(Date.now()-last>86400000){_set.call(localStorage,'est_space_warned',String(Date.now()));setTimeout(()=>showToast('Phone storage is nearly full ('+Math.round(free/1048576)+' MB free) — surveys are safe in the cloud, but free some space','warn'),3000);}}}}catch(e){}
+  });
+})();`],
+    ['draft save failure is visible', "function saveDraft(mod){try{", "function saveDraft(mod){if(window._estStorageFull&&!window._estDraftWarned){window._estDraftWarned=true;showToast('Phone storage is full — the draft is kept in the app\\'s database','warn');}try{"],
     // ── survey clock and GPS track (review items: time stopped at Review, draft restart wiped the track, GPS paused when hidden) ──
     ['recorder: keep running in Review (adult)', "document.getElementById('a-coll-warn').style.display='none';TrackRecorder.stop();populateAdultReview();showScreen('adult-review');}", "document.getElementById('a-coll-warn').style.display='none';populateAdultReview();showScreen('adult-review');}"],
     ['recorder: keep running in Review (larval)', "  if(warn)warn.style.display='none';TrackRecorder.stop();populateLarvalReview();showScreen('larval-review');", "  if(warn)warn.style.display='none';populateLarvalReview();showScreen('larval-review');"],
-    ['recorder: keep running in Review (nav)', "  if(key==='review'){TrackRecorder.stop();if(activeModule==='adult')", "  if(key==='review'){if(activeModule==='adult')"],
     ['recorder: new survey starts a fresh clock', "    if(mode==='new')resetStateOnly(mod);", "    if(mode==='new'){resetStateOnly(mod);TrackRecorder.reset(mod);}"],
     ['recorder: draft resume continues the clock', "  if(mode==='draft'){loadDraft(mod);showScreen(mod+'-collect');TrackRecorder.start();}", "  if(mode==='draft'){loadDraft(mod);showScreen(mod+'-collect');TrackRecorder.start(mod);}"],
     ['recorder: discard draft clears the track', "  resetStateOnly(mod);clearDraft(mod);", "  resetStateOnly(mod);clearDraft(mod);TrackRecorder.reset(mod);"],
