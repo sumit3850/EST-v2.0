@@ -88,7 +88,8 @@
     return Object.values(out).map(o => {
       o.HI = o.hEx > 0 ? o.hPos / o.hEx * 100 : null; o.CI = o.tCont > 0 ? o.tPos / o.tCont * 100 : null; o.BI = o.hEx >= 100 ? o.tPos / o.hEx * 100 : null; o.PMHD = o.adultMH > 0 ? o.adultN / o.adultMH : null;
       // BI is defined per 100 houses: under 100 houses it is shown with * but does not set the level
-      const levels = { HI:lvl('HI', o.HI), CI:lvl('CI', o.CI), BI:lvl('BI', o.BI), PMHD:lvl('PMHD', o.PMHD) };
+      const sel = window._estIdx || { HI:1, CI:1, BI:1 };
+      const levels = { PMHD:lvl('PMHD', o.PMHD) }; ['HI','CI','BI'].forEach(k => { if (sel[k]) levels[k] = lvl(k, o[k]); });
       o.level = Object.keys(levels).reduce((a, k) => rank[levels[k]] > rank[a] ? levels[k] : a, 'na'); o.levels = levels; return o;
     }).sort((a, b) => rank[b.level] - rank[a.level] || (b.HI || 0) - (a.HI || 0));
   }
@@ -107,11 +108,12 @@
     const hl = $('#al-headline'); if (hl) hl.textContent = above.length ? `${high} high and ${above.length - high} moderate localities, ${winLabel()}` : `No locality above the action level, ${winLabel()}`;
     const kp = $('#al-kpis'); if (kp){ const tot = stats.length; kp.innerHTML = [['Localities surveyed', tot, winLabel()], ['High', high, 'need source reduction now'], ['Moderate', above.length - high, 'schedule a re-survey'], ['Low / nil', tot - above.length, 'routine']].map(([l, v, s], i) => `<div class="ecard ecard-p ekpi"><div class="ekpi-lab">${l}</div><div class="ekpi-val" style="color:${i===1?'var(--e-err)':i===2?'var(--e-mod)':'var(--e-head)'}">${v}</div><div class="ekpi-sub">${s}</div></div>`).join(''); }
     const cnt = $('#al-count'); if (cnt) cnt.textContent = above.length + ' of ' + stats.length;
+    const sel = window._estIdx || { HI:1, CI:1, BI:1 }; const th = document.querySelector('#al-table thead tr'); if (th) th.innerHTML = '<th>Locality</th><th>Last survey</th>' + ['HI','CI','BI'].filter(k => sel[k]).map(k => `<th class="num">${k}</th>`).join('') + '<th class="num">PMHD</th><th>Level</th><th>Next step</th>';
     tb.innerHTML = above.length ? above.map(o => { const key = enc(o.locality + '|' + o.district); const f = v => v == null ? '—' : v.toFixed(1);
       const step = o.level === 'high' ? `<button class="ebtn ebtn-sm ebtn-primary" onclick="estScheduleResurvey(EST.dec('${key}'),'high')">Source reduction + re-survey in ${rsRule.high} d</button>` : `<button class="ebtn ebtn-sm" onclick="estScheduleResurvey(EST.dec('${key}'),'moderate')">Re-survey in ${rsRule.mod} d</button>`;
-      return `<tr><td><div class="strong">${esc(o.locality)}</div><div class="esub" style="font-size:11.5px">${esc(o.district)}${o.zone && o.zone !== o.district ? ' · ' + esc(o.zone) : ''}</div></td><td>${fmtD(o.last)}<div class="esub" style="font-size:11.5px">${num(o.n)} survey${o.n===1?'':'s'}</div></td><td class="num" style="color:${o.levels.HI==='high'?'var(--e-err)':''}">${f(o.HI)}</td><td class="num" style="color:${o.levels.CI==='high'?'var(--e-err)':''}">${f(o.CI)}</td><td class="num strong">${o.hEx >= 100 ? f(o.BI) : (o.BI == null ? '—' : f(o.BI) + '*')}</td><td class="num">${f(o.PMHD)}</td><td>${pill(o.level)}</td><td>${step}</td></tr>`; }).join('')
-      : `<tr><td colspan="8" class="esub" style="padding:18px 12px">Nothing above the action level in this window.${stats.length ? '' : ' No surveys loaded for the period.'}</td></tr>`;
-    const sub = $('#al-sub'); if (sub) sub.innerHTML = `HI / CI high ≥ ${thresholds.HI.high}, moderate ≥ ${thresholds.HI.mod} · BI high ≥ ${thresholds.BI.high} · PMHD high ≥ ${thresholds.PMHD.high}. * BI provisional under 100 houses.`;
+      return `<tr><td><div class="strong">${esc(o.locality)}</div><div class="esub" style="font-size:11.5px">${esc(o.district)}${o.zone && o.zone !== o.district ? ' · ' + esc(o.zone) : ''}</div></td><td>${fmtD(o.last)}<div class="esub" style="font-size:11.5px">${num(o.n)} survey${o.n===1?'':'s'}</div></td>${['HI','CI','BI'].filter(k => sel[k]).map(k => `<td class="num${k === 'BI' ? ' strong' : ''}" style="color:${o.levels[k]==='high'?'var(--e-err)':''}">${f(o[k])}</td>`).join('')}<td class="num">${f(o.PMHD)}</td><td>${pill(o.level)}</td><td>${step}</td></tr>`; }).join('')
+      : `<tr><td colspan="${5 + ['HI','CI','BI'].filter(k => sel[k]).length}" class="esub" style="padding:18px 12px">Nothing above the action level in this window.${stats.length ? '' : ' No surveys loaded for the period.'}</td></tr>`;
+    const sub = $('#al-sub'); if (sub) sub.innerHTML = `HI / CI high ≥ ${thresholds.HI.high}, moderate ≥ ${thresholds.HI.mod} · BI high ≥ ${thresholds.BI.high} · PMHD high ≥ ${thresholds.PMHD.high}. BI blank under 100 houses. ${window.estIdxBar ? estIdxBar() : ''}`;
     estLoadResurveys();
   };
   window.estScheduleResurvey = async function(key, level){

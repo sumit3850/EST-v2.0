@@ -242,6 +242,17 @@ body{font-family:var(--sans);background:var(--primary);color:var(--os);-webkit-t
 .email-inp:focus{outline:none;border-color:var(--primary);}
 .email-send{height:42px;padding:0 12px;background:var(--primary);color:#fff;border:none;border-radius:var(--rmd);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:5px;}
 .saved-tabs{display:flex;border-radius:var(--rlg);overflow:hidden;border:1px solid var(--olv);margin-bottom:14px;}
+.sdf{margin-bottom:14px;background:var(--sfc);border:1px solid var(--olv);border-radius:var(--rmd);padding:10px 11px;}
+.sdf-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
+.sdf-ttl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--osv);}
+.sdf-lbl{font-size:11px;font-weight:600;color:var(--primary);text-align:right;}
+.sdf-chips{display:flex;gap:6px;flex-wrap:wrap;}
+.sdf-chip{height:32px;padding:0 12px;border-radius:999px;border:1.5px solid var(--olv);background:var(--sf);color:var(--osv);font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;transition:all var(--tr,.15s);}
+.sdf-chip.active{background:var(--adultl);border-color:var(--primary);color:var(--primary);}
+.sdf-range{display:none;align-items:center;gap:8px;margin-top:9px;}
+.sdf-range.on{display:flex;}
+.sdf-date{flex:1;min-width:110px;height:36px;padding:0 10px;border:1.5px solid var(--olv);border-radius:var(--rsm);font-size:12px;color:var(--os);background:var(--sf);font-family:inherit;}
+.sdf-to{font-size:11px;font-weight:600;color:var(--osv);}
 .stab{flex:1;height:44px;border:none;background:var(--sfc);font-size:12px;font-weight:700;cursor:pointer;color:var(--osv);border-right:1px solid var(--olv);transition:all var(--tr);display:flex;align-items:center;justify-content:center;gap:6px;}
 .stab:last-child{border-right:none;}
 .stab.active.adult{background:var(--gbg);color:var(--primary);}
@@ -1481,12 +1492,20 @@ body.lt-aedes #larval-ancx-block,body.lt-aedes #l-rev-dips{display:none !importa
       <button class="stab" id="stab-larval" onclick="showSavedTab('larval')"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c-5.33 4.55-8 8.48-8 11.8 0 4.98 3.8 8.2 8 8.2s8-3.22 8-8.2c0-3.32-2.67-7.25-8-11.8z"/></svg>Larval Surveillance</button>
       <button class="stab" id="stab-manual" onclick="showSavedTab('manual')"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>Manual Entries</button>
     </div>
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;background:var(--sfc);border:1px solid var(--olv);border-radius:var(--rmd);padding:9px 11px;">
-      <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--osv);">📅 Survey date</span>
-      <input type="date" id="saved-from" onchange="applySavedDateFilter()" style="flex:1;min-width:120px;height:34px;padding:0 8px;border:1.5px solid var(--olv);border-radius:var(--rsm);font-size:12px;color:var(--os);background:var(--sf);">
-      <span style="font-size:11px;font-weight:600;color:var(--osv);">to</span>
-      <input type="date" id="saved-to" onchange="applySavedDateFilter()" style="flex:1;min-width:120px;height:34px;padding:0 8px;border:1.5px solid var(--olv);border-radius:var(--rsm);font-size:12px;color:var(--os);background:var(--sf);">
-      <button onclick="clearSavedDateFilter()" title="Clear date filter" style="height:34px;padding:0 11px;background:var(--sf);border:1.5px solid var(--olv);border-radius:var(--rsm);font-size:13px;font-weight:700;color:var(--osv);cursor:pointer;">✕</button>
+    <div class="sdf" id="saved-date-filter">
+      <div class="sdf-top"><span class="sdf-ttl">Survey date</span><span class="sdf-lbl" id="saved-date-label">All dates</span></div>
+      <div class="sdf-chips">
+        <button class="sdf-chip active" data-p="all" onclick="setSavedDatePreset('all')">All</button>
+        <button class="sdf-chip" data-p="today" onclick="setSavedDatePreset('today')">Today</button>
+        <button class="sdf-chip" data-p="week" onclick="setSavedDatePreset('week')">Last 7 days</button>
+        <button class="sdf-chip" data-p="month" onclick="setSavedDatePreset('month')">This month</button>
+        <button class="sdf-chip" data-p="custom" onclick="setSavedDatePreset('custom')">Custom</button>
+      </div>
+      <div class="sdf-range" id="saved-custom-range">
+        <input type="date" id="saved-from" class="sdf-date" onchange="applySavedDateFilter('custom')">
+        <span class="sdf-to">to</span>
+        <input type="date" id="saved-to" class="sdf-date" onchange="applySavedDateFilter('custom')">
+      </div>
     </div>
     <div id="saved-adult-panel">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:7px;">
@@ -4901,8 +4920,29 @@ function _savedDatePass(s){
   if(to&&sd>to)return false;
   return true;
 }
-function applySavedDateFilter(){renderSavedMod(activeSavedTab||'adult');}
-function clearSavedDateFilter(){const f=document.getElementById('saved-from'),t=document.getElementById('saved-to');if(f)f.value='';if(t)t.value='';renderSavedMod(activeSavedTab||'adult');}
+/* saved folder date filter: quick chips set the From/To boxes (local Indian dates); Custom shows the range picker */
+let _savedPreset='all';
+function _dmyOf(iso){const p=String(iso||'').split('-');return p.length===3?p[2]+'-'+p[1]+'-'+p[0]:iso;}
+function setSavedDatePreset(p){
+  const f=document.getElementById('saved-from'),t=document.getElementById('saved-to'),rng=document.getElementById('saved-custom-range');
+  const now=new Date(),today=_estLocalDate(now);
+  _savedPreset=p;
+  if(p==='all'){if(f)f.value='';if(t)t.value='';}
+  else if(p==='today'){if(f)f.value=today;if(t)t.value=today;}
+  else if(p==='week'){const d=new Date(now);d.setDate(d.getDate()-6);if(f)f.value=_estLocalDate(d);if(t)t.value=today;}
+  else if(p==='month'){if(f)f.value=_estLocalDate(new Date(now.getFullYear(),now.getMonth(),1));if(t)t.value=today;}
+  if(rng)rng.classList.toggle('on',p==='custom');
+  document.querySelectorAll('#saved-date-filter .sdf-chip').forEach(b=>b.classList.toggle('active',b.dataset.p===p));
+  applySavedDateFilter(p);
+}
+function applySavedDateFilter(p){
+  if(p==='custom'){_savedPreset='custom';document.querySelectorAll('#saved-date-filter .sdf-chip').forEach(b=>b.classList.toggle('active',b.dataset.p==='custom'));}
+  const f=document.getElementById('saved-from')?.value||'',t=document.getElementById('saved-to')?.value||'';
+  const lbl=document.getElementById('saved-date-label');
+  if(lbl){lbl.textContent=!f&&!t?'All dates':f&&t&&f===t?_dmyOf(f):(f?_dmyOf(f):'…')+' to '+(t?_dmyOf(t):'today');}
+  renderSavedMod(activeSavedTab||'adult');
+}
+function clearSavedDateFilter(){setSavedDatePreset('all');}
 function _savedListEl(){return document.getElementById((activeSavedTab||'adult')+'-saved-list');}
 function _scrollSavedTop(){const el=_savedListEl();if(el)el.scrollTo({top:0,behavior:'smooth'});}
 document.addEventListener('DOMContentLoaded',()=>{
@@ -5961,8 +6001,8 @@ function saveManualLarval(){
   const housePos=parseInt(document.getElementById('ml-housepos')?.value)||0;
   const containers=parseInt(document.getElementById('ml-containers')?.value)||0;
   const posContainers=parseInt(document.getElementById('ml-poscontainers')?.value)||0;
-  if(housePos>houses&&houses>0){if(errEl){errEl.textContent='House Positive ('+housePos+') cannot exceed Houses Examined ('+houses+')';errEl.style.display='block';}return;}
-  if(posContainers>containers&&containers>0){if(errEl){errEl.textContent='Positive Containers ('+posContainers+') cannot exceed Containers Examined ('+containers+')';errEl.style.display='block';}return;}
+  if(housePos>houses){if(errEl){errEl.textContent='House Positive ('+housePos+') cannot exceed Houses Examined ('+houses+')';errEl.style.display='block';}return;}
+  if(posContainers>containers){if(errEl){errEl.textContent='Positive Containers ('+posContainers+') cannot exceed Containers Examined ('+containers+')';errEl.style.display='block';}return;}
   const pupalCont=parseInt(document.getElementById('ml-pupalcont')?.value)||0;
   const dips=parseInt(document.getElementById('ml-dips')?.value)||0;
   const anLarvae=parseInt(document.getElementById('ml-larvae')?.value)||0;

@@ -167,7 +167,7 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
       <section class="ecard ecard-p" style="margin:4px 0 14px">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
           <div><div class="eh2" style="margin:0 0 2px">Summary</div><div class="esub" id="ex-sub">This month</div></div>
-          <div class="eseg" id="ex-presets"><button onclick="estExPreset('week',this)">Last 7 days</button><button onclick="estExPreset('30',this)">Last 30 days</button><button class="on" onclick="estExPreset('month',this)">This month</button><button onclick="estExPreset('year',this)">Year to date</button><button onclick="estExPreset('custom',this)">Custom</button></div>
+          <div class="eseg" id="ex-presets"><button onclick="estExPreset('week',this)">Last 7 days</button><button onclick="estExPreset('30',this)">Last 30 days</button><button class="on" onclick="estExPreset('month',this)">This month</button><button onclick="estExPreset('year',this)">Year to date</button><button onclick="estExPreset('custom',this)">Custom</button></div><div><label class="elab">Indices</label><div id="ex-idx"></div></div>
         </div>
         <div class="efilters" style="margin-bottom:14px">
           <div><label class="elab">From</label><input class="ein" type="date" id="ex-from" onchange="estExRender()"></div>
@@ -416,6 +416,54 @@ function buildApp(live){
     // a worker's own surveys uploaded under a differently-cased username (SHIVA-1 vs Shiva-1) never came back to the device
     ['pull own surveys case-insensitively', "?select=data,local_id&username=eq.'+encodeURIComponent(uname)+'&limit='+PAGE", "?select=data,local_id&username=ilike.'+encodeURIComponent(uname)+'&limit='+PAGE"],
     ['permissions case-insensitively', "user_permissions?select=perms&username=eq.'+encodeURIComponent(uname)", "user_permissions?select=perms&username=ilike.'+encodeURIComponent(uname)"],
+    // ── saved folder: a clean date filter — quick chips (All, Today, Last 7 days, This month, Custom) and a From/To range ──
+    ['saved date filter css', ".saved-tabs{display:flex;border-radius:var(--rlg);overflow:hidden;border:1px solid var(--olv);margin-bottom:14px;}", ".saved-tabs{display:flex;border-radius:var(--rlg);overflow:hidden;border:1px solid var(--olv);margin-bottom:14px;}\n.sdf{margin-bottom:14px;background:var(--sfc);border:1px solid var(--olv);border-radius:var(--rmd);padding:10px 11px;}\n.sdf-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}\n.sdf-ttl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--osv);}\n.sdf-lbl{font-size:11px;font-weight:600;color:var(--primary);text-align:right;}\n.sdf-chips{display:flex;gap:6px;flex-wrap:wrap;}\n.sdf-chip{height:32px;padding:0 12px;border-radius:999px;border:1.5px solid var(--olv);background:var(--sf);color:var(--osv);font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;transition:all var(--tr,.15s);}\n.sdf-chip.active{background:var(--adultl);border-color:var(--primary);color:var(--primary);}\n.sdf-range{display:none;align-items:center;gap:8px;margin-top:9px;}\n.sdf-range.on{display:flex;}\n.sdf-date{flex:1;min-width:110px;height:36px;padding:0 10px;border:1.5px solid var(--olv);border-radius:var(--rsm);font-size:12px;color:var(--os);background:var(--sf);font-family:inherit;}\n.sdf-to{font-size:11px;font-weight:600;color:var(--osv);}"],
+    ['saved date filter markup', `    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;background:var(--sfc);border:1px solid var(--olv);border-radius:var(--rmd);padding:9px 11px;">
+      <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--osv);">📅 Survey date</span>
+      <input type="date" id="saved-from" onchange="applySavedDateFilter()" style="flex:1;min-width:120px;height:34px;padding:0 8px;border:1.5px solid var(--olv);border-radius:var(--rsm);font-size:12px;color:var(--os);background:var(--sf);">
+      <span style="font-size:11px;font-weight:600;color:var(--osv);">to</span>
+      <input type="date" id="saved-to" onchange="applySavedDateFilter()" style="flex:1;min-width:120px;height:34px;padding:0 8px;border:1.5px solid var(--olv);border-radius:var(--rsm);font-size:12px;color:var(--os);background:var(--sf);">
+      <button onclick="clearSavedDateFilter()" title="Clear date filter" style="height:34px;padding:0 11px;background:var(--sf);border:1.5px solid var(--olv);border-radius:var(--rsm);font-size:13px;font-weight:700;color:var(--osv);cursor:pointer;">✕</button>
+    </div>`, `    <div class="sdf" id="saved-date-filter">
+      <div class="sdf-top"><span class="sdf-ttl">Survey date</span><span class="sdf-lbl" id="saved-date-label">All dates</span></div>
+      <div class="sdf-chips">
+        <button class="sdf-chip active" data-p="all" onclick="setSavedDatePreset('all')">All</button>
+        <button class="sdf-chip" data-p="today" onclick="setSavedDatePreset('today')">Today</button>
+        <button class="sdf-chip" data-p="week" onclick="setSavedDatePreset('week')">Last 7 days</button>
+        <button class="sdf-chip" data-p="month" onclick="setSavedDatePreset('month')">This month</button>
+        <button class="sdf-chip" data-p="custom" onclick="setSavedDatePreset('custom')">Custom</button>
+      </div>
+      <div class="sdf-range" id="saved-custom-range">
+        <input type="date" id="saved-from" class="sdf-date" onchange="applySavedDateFilter('custom')">
+        <span class="sdf-to">to</span>
+        <input type="date" id="saved-to" class="sdf-date" onchange="applySavedDateFilter('custom')">
+      </div>
+    </div>`],
+    ['saved date filter js', "function applySavedDateFilter(){renderSavedMod(activeSavedTab||'adult');}\nfunction clearSavedDateFilter(){const f=document.getElementById('saved-from'),t=document.getElementById('saved-to');if(f)f.value='';if(t)t.value='';renderSavedMod(activeSavedTab||'adult');}", `/* saved folder date filter: quick chips set the From/To boxes (local Indian dates); Custom shows the range picker */
+let _savedPreset='all';
+function _dmyOf(iso){const p=String(iso||'').split('-');return p.length===3?p[2]+'-'+p[1]+'-'+p[0]:iso;}
+function setSavedDatePreset(p){
+  const f=document.getElementById('saved-from'),t=document.getElementById('saved-to'),rng=document.getElementById('saved-custom-range');
+  const now=new Date(),today=_estLocalDate(now);
+  _savedPreset=p;
+  if(p==='all'){if(f)f.value='';if(t)t.value='';}
+  else if(p==='today'){if(f)f.value=today;if(t)t.value=today;}
+  else if(p==='week'){const d=new Date(now);d.setDate(d.getDate()-6);if(f)f.value=_estLocalDate(d);if(t)t.value=today;}
+  else if(p==='month'){if(f)f.value=_estLocalDate(new Date(now.getFullYear(),now.getMonth(),1));if(t)t.value=today;}
+  if(rng)rng.classList.toggle('on',p==='custom');
+  document.querySelectorAll('#saved-date-filter .sdf-chip').forEach(b=>b.classList.toggle('active',b.dataset.p===p));
+  applySavedDateFilter(p);
+}
+function applySavedDateFilter(p){
+  if(p==='custom'){_savedPreset='custom';document.querySelectorAll('#saved-date-filter .sdf-chip').forEach(b=>b.classList.toggle('active',b.dataset.p==='custom'));}
+  const f=document.getElementById('saved-from')?.value||'',t=document.getElementById('saved-to')?.value||'';
+  const lbl=document.getElementById('saved-date-label');
+  if(lbl){lbl.textContent=!f&&!t?'All dates':f&&t&&f===t?_dmyOf(f):(f?_dmyOf(f):'…')+' to '+(t?_dmyOf(t):'today');}
+  renderSavedMod(activeSavedTab||'adult');
+}
+function clearSavedDateFilter(){setSavedDatePreset('all');}`],
+    ['manual larval: positives need examined', "  if(housePos>houses&&houses>0){", "  if(housePos>houses){"],
+    ['manual larval: positive containers need examined', "  if(posContainers>containers&&containers>0){", "  if(posContainers>containers){"],
     // ── required fields, irregular-entry check and storage (17 Dec items) ──
     ['larval save: required fields + irregular check', "function saveLarvalSurvey(){\n  if(window._estSaving)return;\n  window._estSaving=true;", "function saveLarvalSurvey(){\n  if(window._estSaving)return;\n  if(!_estLarvalReady())return;\n  const _irr=_estIrregular('larval');if(_irr.length&&!confirm('Please check before saving:\\n\\u2022 '+_irr.join('\\n\\u2022 ')+'\\n\\nSave anyway?'))return;\n  window._estSaving=true;"],
     ['adult save: irregular check', "  if(!aS.houses.length){showToast('No collection data — log at least one house / station before saving','warn');return;}\n  window._estSaving=true;", "  if(!aS.houses.length){showToast('No collection data — log at least one house / station before saving','warn');return;}\n  if(!_estDateOk(aS.date))return;\n  const _irr=_estIrregular('adult');if(_irr.length&&!confirm('Please check before saving:\\n\\u2022 '+_irr.join('\\n\\u2022 ')+'\\n\\nSave anyway?'))return;\n  window._estSaving=true;"],
