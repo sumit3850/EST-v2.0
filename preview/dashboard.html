@@ -774,7 +774,7 @@ tr:hover td{background:var(--teal-lt);}
   .breadcrumb{font-size:13px;}
 }
 </style>
-<link rel="stylesheet" href="ui/est.css?v=mxrs53f0">
+<link rel="stylesheet" href="ui/est.css?v=mxrt91zm">
 <style>
   /* preview-only adjustments to the live page's shell classes */
   .topbar.etop{height:auto!important;box-shadow:none!important;padding:0 30px!important;}
@@ -825,7 +825,7 @@ tr:hover td{background:var(--teal-lt);}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin=""></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js" crossorigin=""></script>
-<script src="ui/est.js?v=mxrs53f0" defer></script>
+<script src="ui/est.js?v=mxrt91zm" defer></script>
 </head>
 <body>
 
@@ -1222,18 +1222,20 @@ tr:hover td{background:var(--teal-lt);}
       <!-- preview: summary cards and results (data explorer) -->
       <section class="ecard ecard-p" style="margin:4px 0 14px">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
-          <div><div class="eh2" style="margin:0 0 2px">Summary</div><div class="esub" id="ex-sub">This month</div></div>
+          <div><div class="eh2" style="margin:0 0 2px">Dashboard period and filters</div><div class="esub" id="ex-sub">This month</div></div>
           <div class="eseg" id="ex-presets"><button onclick="estExPreset('week',this)">Last 7 days</button><button onclick="estExPreset('30',this)">Last 30 days</button><button class="on" onclick="estExPreset('month',this)">This month</button><button onclick="estExPreset('year',this)">Year to date</button><button onclick="estExPreset('custom',this)">Custom</button></div>
         </div>
         <div class="efilters" style="margin-bottom:14px">
           <div><label class="elab">From</label><input class="ein" type="date" id="ex-from" onchange="estExRender()"></div>
           <div><label class="elab">To</label><input class="ein" type="date" id="ex-to" onchange="estExRender()"></div>
           <div><label class="elab">District</label><select class="ein" id="ex-dist" onchange="estExRender()"></select></div>
+          <div><label class="elab">Data</label><select class="ein" id="ex-mod" onchange="estExRender()"><option value="all">All surveys</option><option value="larval">Larval (field app)</option><option value="adult">Adult (field app)</option><option value="manual">Manual entries</option></select></div>
+          <div style="align-self:end;display:flex;gap:8px"><button class="ebtn" onclick="estExReset()">Reset</button><button class="ebtn" id="ex-more-btn" onclick="const m=document.getElementById('ex-more');m.style.display=m.style.display==='none'?'':'none';this.textContent=m.style.display==='none'?'More filters':'Fewer filters'">More filters</button></div>
+        </div>
+        <div class="efilters" id="ex-more" style="display:none;margin:-4px 0 14px">
           <div><label class="elab">PHC / zone</label><select class="ein" id="ex-zone" onchange="estExRender()"></select></div>
           <div><label class="elab">Locality</label><input class="ein" id="ex-loc" list="ex-loc-list" placeholder="type to filter" oninput="estExRender()"><datalist id="ex-loc-list"></datalist></div>
           <div><label class="elab">Species</label><select class="ein" id="ex-species" onchange="estExRender()"></select></div>
-          <div><label class="elab">Data</label><select class="ein" id="ex-mod" onchange="estExRender()"><option value="all">All surveys</option><option value="larval">Larval (field app)</option><option value="adult">Adult (field app)</option><option value="manual">Manual entries</option></select></div>
-          <div style="align-self:end"><button class="ebtn" onclick="estExReset()">Reset</button></div>
         </div>
         <div class="ov-kpis" id="ov-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px"></div>
       </section>
@@ -1472,15 +1474,7 @@ tr:hover td{background:var(--teal-lt);}
 
     <!-- Analytics Panel -->
     <div class="panel" id="panel-analytics">
-      <div id="an-head" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 14px">
-        <div><h2 class="eh2" style="margin:0">Analytics</h2><div class="esub">Vector indices against WHO / NVBDCP action levels, with cases and rainfall where entered.</div></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <div class="eseg"><button onclick="estAnSet('preset','month')">This month</button><button onclick="estAnSet('preset','90')">90 days</button><button class="on" onclick="estAnSet('preset','year')">Year to date</button><button onclick="estAnSet('preset','all')">All</button></div>
-          <input class="ein" type="date" id="an-from" style="width:150px" onchange="estAnSet('from',this.value)" title="From"><input class="ein" type="date" id="an-to" style="width:150px" onchange="estAnSet('to',this.value)" title="To">
-          <select class="ein" id="an-dist" style="width:190px" onchange="estAnSet('dist',this.value)"></select>
-          <button class="ebtn ebtn-sm" onclick="estAnReset()" title="Back to year to date, all districts, all indices">Clear</button>
-        </div>
-      </div>
+      <div id="an-head" style="margin:6px 0 10px"><h2 class="eh2" style="margin:0">Analytics</h2><div class="esub">Vector indices against WHO / NVBDCP action levels for the period and district chosen above, with cases and rainfall where entered.</div></div>
       <div id="an-v3" class="an-section"></div>
 
       <!-- Tab: Aedes Risk Assessment -->
@@ -6114,8 +6108,8 @@ function showDashUpdateBanner(ver){
 })();
 
 </script>
-<script src="ui/dash-fixes.js?v=mxrs53f0"></script>
-<script src="ui/dash-preview.js?v=mxrs53f0"></script>
-<script src="ui/dash-v3.js?v=mxrs53f0"></script>
+<script src="ui/dash-fixes.js?v=mxrt91zm"></script>
+<script src="ui/dash-preview.js?v=mxrt91zm"></script>
+<script src="ui/dash-v3.js?v=mxrt91zm"></script>
 </body>
 </html>
