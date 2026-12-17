@@ -15,7 +15,7 @@ name: Android app (Capacitor)
 on:
   push:
     branches: [main]
-    paths: ['app.html', 'signin.html', 'dashboard.html', 'ui/**', 'offline-helper.js', 'offline-styles.css', 'manifest.json', 'privacy.html', 'terms.html', 'native/**', '.github/workflows/android-build.yml']
+    paths: ['app.html', 'signin.html', 'dashboard.html', 'ui/**', 'preview/**', 'offline-helper.js', 'offline-styles.css', 'manifest.json', 'privacy.html', 'terms.html', 'native/**', '.github/workflows/android-build.yml']
     tags: ['v*']
   workflow_dispatch:
     inputs:
