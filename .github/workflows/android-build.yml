@@ -90,7 +90,10 @@ jobs:
       - name: Upload debug APK
         if: env.RELEASE != 'true'
         uses: actions/upload-artifact@v4
-        with: { name: EST-debug-apk-${{ env.EST_WWW_SOURCE }}, path: native/android/app/build/outputs/apk/debug/*.apk, retention-days: 30 }
+        with:
+          name: EST-debug-apk-${{ matrix.source }}
+          path: native/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 30
 
       - name: Upload release bundle (.aab)
         if: env.RELEASE == 'true'
