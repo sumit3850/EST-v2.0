@@ -774,7 +774,7 @@ tr:hover td{background:var(--teal-lt);}
   .breadcrumb{font-size:13px;}
 }
 </style>
-<link rel="stylesheet" href="ui/est.css?v=mxru6jhy">
+<link rel="stylesheet" href="ui/est.css?v=mxruvcz8">
 <style>
   /* preview-only adjustments to the live page's shell classes */
   .topbar.etop{height:auto!important;box-shadow:none!important;padding:0 30px!important;}
@@ -825,7 +825,7 @@ tr:hover td{background:var(--teal-lt);}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin=""></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js" crossorigin=""></script>
-<script src="ui/est.js?v=mxru6jhy" defer></script>
+<script src="ui/est.js?v=mxruvcz8" defer></script>
 </head>
 <body>
 
@@ -928,6 +928,7 @@ tr:hover td{background:var(--teal-lt);}
     <button class="nav-item eni" id="nav-manual" onclick="switchSection('manual',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg><span style="flex:1">Manual entries</span></button>
     <button class="nav-item eni" id="nav-explore" onclick="estGo('explore',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span style="flex:1">Survey list</span></button>
     <button class="nav-item eni" id="nav-interventions" onclick="estGo('interventions',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span style="flex:1">Interventions</span></button>
+    <button class="nav-item eni" id="nav-cases" onclick="estGo('cases',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-7.5 7-13a7 7 0 1 0-14 0c0 5.5 7 13 7 13z"/><circle cx="12" cy="9" r="2.5"/></svg><span style="flex:1">Case response</span></button>
     <div class="eng">Reports</div>
     <button class="nav-item eni" id="nav-monthly" onclick="estGo('reports',this,'monthly')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v18H3zM3 9h18M8 2v4M16 2v4"/></svg><span style="flex:1">Monthly formats</span></button>
     <button class="nav-item eni" id="nav-risk" onclick="estGo('risk',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M7 14l4-4 3 3 5-6"/></svg><span style="flex:1">Aedes risk report</span></button>
@@ -1138,6 +1139,41 @@ tr:hover td{background:var(--teal-lt);}
       </div>
 
       <!-- ═══ Aedes risk report (preview) — the live risk-card and the on-screen report are moved in here ═══ -->
+    <div class="panel" id="panel-cases">
+      <div class="econtent" style="padding:0;gap:20px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;">
+          <div style="flex:1;min-width:260px;"><h1 class="eh1">Case response</h1><div class="esub">A dengue, malaria or chikungunya case creates a task for the station of that locality: survey around the case within 48 hours. Status shows on the risk maps; overdue cases go into Needs action. No patient name or phone number is stored.</div></div>
+          <button class="ebtn ebtn-primary" onclick="estCaseForm(true)">+ Case entry</button>
+        </div>
+        <div id="cs-notice"></div>
+        <section class="ecard ecard-p" id="cs-form" style="display:none;">
+          <h2 class="eh2" style="margin-bottom:14px;">New case</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;">
+            <div><label class="elab" for="cs-date">Date of onset / report</label><input class="ein" id="cs-date" type="date"></div>
+            <div><label class="elab" for="cs-disease">Disease</label><select class="ein" id="cs-disease"><option value="dengue">Dengue</option><option value="malaria">Malaria</option><option value="chikungunya">Chikungunya</option><option value="other">Other</option></select></div>
+            <div><label class="elab" for="cs-district">District</label><select class="ein" id="cs-district" onchange="estCasePlace()"></select></div>
+            <div><label class="elab" for="cs-locality">Locality / village</label><input class="ein" id="cs-locality" list="cs-loc-list" placeholder="Start typing…" onchange="estCasePlace()" oninput="estCasePlace()"><datalist id="cs-loc-list"></datalist></div>
+            <div><label class="elab" for="cs-address">Address (text)</label><input class="ein" id="cs-address" placeholder="Street, landmark, house"></div>
+            <div><label class="elab" for="cs-source">Source</label><select class="ein" id="cs-source"><option value="hospital">Hospital</option><option value="idsp">IDSP</option><option value="other">Other</option></select></div>
+            <div><label class="elab" for="cs-ref">Case reference no. (optional)</label><input class="ein" id="cs-ref" placeholder="Hospital / IDSP reference"></div>
+            <div><label class="elab" for="cs-team">Assign to (station / team)</label><input class="ein" id="cs-team" list="cs-team-list" placeholder="Suggested from past surveys" oninput="estCaseTeam(this)"><datalist id="cs-team-list"></datalist></div>
+            <div><label class="elab" for="cs-radius">Response radius (m)</label><input class="ein" id="cs-radius" type="number" min="50" max="2000" step="50" value="400" oninput="estCaseRadius()"></div>
+          </div>
+          <div style="margin-top:14px;"><label class="elab">Position</label><div id="cs-map" style="height:300px;position:relative;border-radius:6px;overflow:hidden;background:var(--e-map)"></div><div class="esub" id="cs-pos-note" style="margin-top:6px">Type the locality to place the case.</div></div>
+          <div style="display:flex;gap:10px;margin-top:14px;"><button class="ebtn ebtn-primary" onclick="estSaveCase()">Save case and create the task</button><button class="ebtn" onclick="estCaseForm(false)">Cancel</button></div>
+        </section>
+        <div id="cs-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px"></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">
+          <section class="ecard ecard-p" style="min-width:0"><h2 class="eh2" style="margin:0 0 4px">Cases per week</h2><div class="esub" style="margin-bottom:8px">Last 12 weeks, by disease</div><div id="cs-chart"></div></section>
+          <section class="ecard ecard-p" style="min-width:0"><h2 class="eh2" style="margin:0 0 4px">Response within 48 h</h2><div class="esub" style="margin-bottom:8px">All tasks</div><div id="cs-resp"></div></section>
+        </div>
+        <section class="ecard">
+          <div class="ecard-head" style="padding:12px 16px 6px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 class="eh2" style="margin:0">Cases</h2><span class="esub" id="cs-count"></span></div>
+          <div class="esub" style="padding:0 16px 8px">Before = Aedes indices from houses inside the circle in the 30 days up to the case date · After = the 30 days from the response survey.</div>
+          <div class="etbl-wrap"><table class="etbl" id="cs-table"><thead><tr><th>Date</th><th>Disease</th><th>Locality</th><th>Response</th><th>Due</th><th>Assigned</th><th>Done</th><th class="num">HI before → after</th><th class="num">CI</th><th class="num">BI</th><th></th></tr></thead><tbody></tbody></table></div>
+        </section>
+      </div>
+    </div>
       <div class="panel" id="panel-risk">
         <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column" id="risk-host">
           <div><h1 class="eh1" style="margin:0">Aedes breeding risk assessment</h1><div class="esub">The same figures and tables as the PDF report, drawn live for the selected period and data source. Export PDF / Excel use exactly this selection.</div></div>
@@ -6140,8 +6176,9 @@ function showDashUpdateBanner(ver){
 })();
 
 </script>
-<script src="ui/dash-fixes.js?v=mxru6jhy"></script>
-<script src="ui/dash-preview.js?v=mxru6jhy"></script>
-<script src="ui/dash-v3.js?v=mxru6jhy"></script>
+<script src="ui/dash-fixes.js?v=mxruvcz8"></script>
+<script src="ui/dash-preview.js?v=mxruvcz8"></script>
+<script src="ui/dash-v3.js?v=mxruvcz8"></script>
+<script src="ui/dash-cases.js"></script>
 </body>
 </html>
