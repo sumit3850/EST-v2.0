@@ -13,6 +13,10 @@ const ROOT = join(here, '..', '..');          // repository root
 const WWW = join(here, '..', 'www');
 const BRIDGE = join(here, '..', 'bridge', 'native-bridge.js');
 
+// EST_WWW_SOURCE=preview bundles the preview pages (preview/*.html + preview/ui) for a test build
+const PREVIEW = process.env.EST_WWW_SOURCE === 'preview';
+const PAGE_DIR = PREVIEW ? join(ROOT, 'preview') : ROOT;
+const UI_DIR = PREVIEW ? join(ROOT, 'preview', 'ui') : join(ROOT, 'ui');
 const PAGES = ['app.html', 'signin.html', 'dashboard.html'];
 const STATIC = ['manifest.json', 'dashboard-manifest.json', 'offline-helper.js', 'offline-styles.css', 'config.json', 'privacy.html', 'terms.html', 'LICENSE'];
 // NOTE: the root data/ folder is the legacy survey archive (real field records) — it is
@@ -25,9 +29,10 @@ mkdirSync(WWW, { recursive: true });
 const NATIVE_HEAD = `<script>window.__EST_NATIVE=true;</script>\n<script src="./native-bridge.js" defer></script>\n`;
 
 for (const page of PAGES) {
-  const src = join(ROOT, page);
+  const src = join(PAGE_DIR, page);
   if (!existsSync(src)) continue;
   let html = readFileSync(src, 'utf8');
+  if (PREVIEW) html = html.replace(/(href|src)="\.\.\//g, '$1="./');   // preview pages point one level up for shared files
   // inject the native marker + bridge right after <head> (first occurrence only)
   html = html.replace(/<head>/i, (m) => m + '\n' + NATIVE_HEAD);
   writeFileSync(join(WWW, page), html);
@@ -38,10 +43,10 @@ for (const f of STATIC) {
   if (existsSync(src)) cpSync(src, join(WWW, f));
 }
 for (const d of DIRS) {
-  const src = join(ROOT, d);
+  const src = d === 'ui' ? UI_DIR : join(ROOT, d);
   if (existsSync(src) && statSync(src).isDirectory()) cpSync(src, join(WWW, d), { recursive: true });
 }
 cpSync(BRIDGE, join(WWW, 'native-bridge.js'));
 
 const count = (dir) => readdirSync(dir, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? count(join(dir, e.name)) : 1), 0);
-console.log(`www built: ${count(WWW)} files → ${WWW}`);
+console.log(`www built (${PREVIEW ? 'preview' : 'live'} pages): ${count(WWW)} files → ${WWW}`);

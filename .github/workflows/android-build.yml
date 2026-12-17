@@ -24,6 +24,11 @@ on:
         default: 'debug'
         type: choice
         options: [debug, release]
+      source:
+        description: 'web pages to bundle: live (app.html at the root) or preview (preview/app.html, for testers)'
+        default: 'live'
+        type: choice
+        options: [live, preview]
 
 jobs:
   android:
@@ -33,6 +38,8 @@ jobs:
       RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.kind == 'release' }}
       # Play requires a strictly increasing versionCode; the run number guarantees it.
       EST_VERSION_CODE: ${{ github.run_number }}
+      # workflow_dispatch with source=preview bundles the preview pages (test APK); pushes always bundle the live pages
+      EST_WWW_SOURCE: ${{ inputs.source || 'live' }}
       EST_VERSION_NAME: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('2.9.{0}', github.run_number) }}
     steps:
       - uses: actions/checkout@v5
@@ -83,7 +90,7 @@ jobs:
       - name: Upload debug APK
         if: env.RELEASE != 'true'
         uses: actions/upload-artifact@v4
-        with: { name: EST-debug-apk, path: native/android/app/build/outputs/apk/debug/*.apk, retention-days: 30 }
+        with: { name: EST-debug-apk-${{ env.EST_WWW_SOURCE }}, path: native/android/app/build/outputs/apk/debug/*.apk, retention-days: 30 }
 
       - name: Upload release bundle (.aab)
         if: env.RELEASE == 'true'

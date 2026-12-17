@@ -1983,6 +1983,10 @@ async function _appStatusProbe(){
   }catch(e){dot.style.background='#ff4d4f';if(txt)txt.textContent='cloud: unreachable';}
 }
 window.addEventListener('online',()=>{try{_appStatusProbe();}catch(e){}});
+/* Saved surveys reach the cloud within a minute: retried every 60 s while online, and right after the connection or the app comes back */
+setInterval(()=>{try{if(navigator.onLine&&window._estLoggedIn&&typeof sbSyncAll==='function')sbSyncAll().catch(()=>{});}catch(e){}},60000);
+window.addEventListener('online',()=>{setTimeout(()=>{try{if(window._estLoggedIn)sbSyncAll().catch(()=>{});}catch(e){}},2500);});
+document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&navigator.onLine&&window._estLoggedIn)sbSyncAll().catch(()=>{});}catch(e){}});
 window.addEventListener('offline',()=>{try{_appStatusProbe();}catch(e){}});
 
 const SB_KEY='sb_publishable_SUdRGiarUt92Tl67FzBCvw_Vsf4G_aW';
@@ -2914,7 +2918,7 @@ function goTo(key){
   if(!activeModule){showToast('Select a module first','warn');return;}
   if(key==='survey'){showScreen(activeModule+'-survey');return;}
   if(key==='collect'){showScreen(activeModule+'-collect');return;}
-  if(key==='review'){TrackRecorder.stop();if(activeModule==='adult'){populateAdultReview();showScreen('adult-review');}else{populateLarvalReview();showScreen('larval-review');}return;}
+  if(key==='review'){if(activeModule==='adult'){populateAdultReview();showScreen('adult-review');}else{populateLarvalReview();showScreen('larval-review');}return;}
 }
 function selectAdultSubmod(sub){
   // sub: 'amd' | 'hbr' | 'alr'
@@ -2930,9 +2934,9 @@ function selectAdultSubmod(sub){
 }
 function startModule(mod,mode){
   activeModule=mod;
-  if(mode==='draft'){loadDraft(mod);showScreen(mod+'-collect');TrackRecorder.start();}
+  if(mode==='draft'){loadDraft(mod);showScreen(mod+'-collect');TrackRecorder.start(mod);}
   else{
-    if(mode==='new')resetStateOnly(mod);
+    if(mode==='new'){resetStateOnly(mod);TrackRecorder.reset(mod);}
     if(mod==='adult'){
       if(mode==='new'){showScreen('adult-submod');return;}
       document.getElementById('a-date').value=todayStr();buildAdultMatrix();
@@ -3038,7 +3042,7 @@ function resetStateOnly(mod){
 }
 function resetModule(mod){
   if(!confirm('Reset all data for this survey?'))return;
-  resetStateOnly(mod);clearDraft(mod);
+  resetStateOnly(mod);clearDraft(mod);TrackRecorder.reset(mod);
   if(mod==='adult'){
     ['a-date','a-location','a-workers','a-officers'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=id==='a-date'?todayStr():'';});
     document.getElementById('a-district').selectedIndex=0;
@@ -3241,45 +3245,56 @@ function openGoogleMaps(){
   window.open('https://maps.google.com','_blank');
 }
 const TrackRecorder=(()=>{
-  let _wid=null,_pts=[],_dist=0,_t0=0,_t1=0,_timer=null,_on=false;
+  /* Survey clock + GPS track.
+     - The clock runs from the moment the survey form opens until the final Save; opening Review no longer stops it.
+     - Time, points and distance are written to localStorage after every point, so a draft re-opened later (or after the
+       app was closed) continues the same clock and track instead of starting again.
+     - The GPS watch is re-attached whenever the page returns to the foreground; inside the Android app a foreground
+       service (background-geolocation plugin, window.__estBgGeo) keeps recording while the screen is locked. */
+  let _wid=null,_bg=null,_pts=[],_dist=0,_t0=0,_t1=0,_timer=null,_on=false,_last=null,_mod='';
+  const KEY='est_track_live';
   function _hav(a,b,c,d){const R=6371,dA=(c-a)*Math.PI/180,dB=(d-b)*Math.PI/180;const x=Math.sin(dA/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dB/2)**2;return R*2*Math.asin(Math.sqrt(x));}
   function _fmt(s){const m=Math.floor(s/60),h=Math.floor(m/60);return h>0?h+':'+String(m%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0'):String(m).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
-  function _ui(){const d=document.getElementById('trk-dist'),t=document.getElementById('trk-time');if(d)d.textContent=_dist.toFixed(2)+' km';if(t)t.textContent=_fmt(Math.floor((Date.now()-_t0)/1000));}
+  function _ui(){const d=document.getElementById('trk-dist'),t=document.getElementById('trk-time');if(d)d.textContent=_dist.toFixed(2)+' km';if(t)t.textContent=_fmt(Math.max(0,Math.floor((Date.now()-_t0)/1000)));}
+  function _persist(){try{localStorage.setItem(KEY,JSON.stringify({mod:_mod,t0:_t0,pts:_pts,dist:_dist,on:_on}));}catch(e){}}
+  function _onPos(la,lo,acc,ts){
+    if(typeof la!=='number'||typeof lo!=='number')return;
+    if((acc||999)>40)return;
+    if(_last){const d=_hav(_last.la,_last.lo,la,lo);if(d<0.01)return;if(_last.ts){const dtH=(ts-_last.ts)/3600000;if(dtH>0&&d/dtH>35)return;}_dist+=d;}
+    _pts.push({lat:la,lng:lo,ts});_last={la,lo,ts};_ui();_persist();
+  }
+  function _unwatch(){if(_wid!==null){try{navigator.geolocation.clearWatch(_wid);}catch(e){}_wid=null;}if(_bg){try{window.__estBgGeo.stop(_bg);}catch(e){}_bg=null;}}
+  function _watch(){
+    _unwatch();
+    if(window.__estBgGeo){try{_bg=window.__estBgGeo.start(p=>_onPos(p.latitude,p.longitude,p.accuracy,p.time||Date.now()));return;}catch(e){_bg=null;}}
+    if(navigator.geolocation){_wid=navigator.geolocation.watchPosition(pos=>_onPos(pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy,Date.now()),()=>{},{enableHighAccuracy:true,timeout:20000,maximumAge:3000});}
+  }
+  function _show(on){const bar=document.getElementById('track-rec-bar');if(bar)bar.style.display=on?'flex':'none';document.body.classList.toggle('tracking',!!on);}
   return{
-    start(){
-      if(_wid!==null)navigator.geolocation.clearWatch(_wid);
-      clearInterval(_timer);
-      _pts=[];_dist=0;_t0=Date.now();_t1=0;_on=true;
-      let _last=null;
-      const bar=document.getElementById('track-rec-bar');if(bar)bar.style.display='flex';
-      document.body.classList.add('tracking');
-      if(navigator.geolocation){
-        _wid=navigator.geolocation.watchPosition(pos=>{
-          const{latitude:la,longitude:lo}=pos.coords,ts=Date.now();
-          const acc=pos.coords.accuracy||999;if(acc>40)return;
-          if(_last){const d=_hav(_last.la,_last.lo,la,lo);if(d<0.01)return;if(_last.ts){const dtH=(ts-_last.ts)/3600000;if(dtH>0&&d/dtH>35)return;}_dist+=d;}
-          _pts.push({lat:la,lng:lo,ts});_last={la,lo,ts};_ui();
-        },()=>{},{enableHighAccuracy:true,timeout:20000,maximumAge:3000});
-      }
-      _timer=setInterval(_ui,1000);
+    start(mod){
+      mod=mod||(typeof activeModule!=='undefined'&&activeModule)||'';
+      if(_on&&(!mod||_mod===mod)){_watch();_show(true);return;}          // same survey: keep the clock and the points
+      let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
+      if(saved&&saved.on&&saved.mod===mod&&saved.t0){                     // a recording interrupted by a reload / app close
+        _t0=saved.t0;_pts=Array.isArray(saved.pts)?saved.pts:[];_dist=+saved.dist||0;
+        _last=_pts.length?{la:_pts[_pts.length-1].lat,lo:_pts[_pts.length-1].lng,ts:_pts[_pts.length-1].ts}:null;
+      }else{_pts=[];_dist=0;_t0=Date.now();_last=null;}
+      _t1=0;_on=true;_mod=mod;_persist();
+      _show(true);_watch();clearInterval(_timer);_timer=setInterval(_ui,1000);_ui();
     },
-    stop(){
-      if(_wid!==null){navigator.geolocation.clearWatch(_wid);_wid=null;}
-      clearInterval(_timer);_timer=null;_on=false;_t1=Date.now();
-      const bar=document.getElementById('track-rec-bar');if(bar)bar.style.display='none';
-      document.body.classList.remove('tracking');
-    },
+    stop(){_unwatch();clearInterval(_timer);_timer=null;if(_on)_t1=Date.now();_on=false;_show(false);try{localStorage.removeItem(KEY);}catch(e){}},
+    reset(mod){if(_on&&mod&&_mod&&_mod!==mod)return;this.stop();_pts=[];_dist=0;_t0=0;_t1=0;_last=null;_mod='';},
+    resume(){if(_on)_watch();},
+    isOn(){return _on;},
     getLastPos(){return _pts.length?{lat:_pts[_pts.length-1].lat,lng:_pts[_pts.length-1].lng}:null;},
-    getTrack(){const end=_on?Date.now():(_t1||Date.now());return{waypoints:[..._pts],distanceKm:parseFloat(_dist.toFixed(3)),durationSec:Math.floor((end-_t0)/1000),startTime:new Date(_t0).toISOString(),endTime:new Date(end).toISOString()};},
-    pauseGPS(){if(_wid!==null){navigator.geolocation.clearWatch(_wid);_wid=null;}}
+    getTrack(){const end=_on?Date.now():(_t1||Date.now());const t0=_t0||end;return{waypoints:[..._pts],distanceKm:parseFloat(_dist.toFixed(3)),durationSec:Math.max(0,Math.floor((end-t0)/1000)),startTime:new Date(t0).toISOString(),endTime:new Date(end).toISOString()};},
+    pauseGPS(){/* kept for compatibility: recording now continues in the background */}
   };
 })();
-// Release GPS when app goes to background to save battery
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && typeof TrackRecorder !== 'undefined') {
-    TrackRecorder.pauseGPS();
-  }
-});
+// The recording must survive screen lock and app switching: re-attach the GPS watch whenever the page is back in front.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&typeof TrackRecorder!=='undefined')TrackRecorder.resume();});
+window.addEventListener('pageshow',()=>{if(typeof TrackRecorder!=='undefined')TrackRecorder.resume();});
+window.addEventListener('focus',()=>{if(typeof TrackRecorder!=='undefined')TrackRecorder.resume();});
 function liveCoords(pfx){const lat=parseFloat(document.getElementById(pfx+'-mlat').value);const lng=parseFloat(document.getElementById(pfx+'-mlng').value);if(!isNaN(lat)&&!isNaN(lng)){const s=pfx==='a'?aS:lS;s.lat=lat.toFixed(6);s.lng=lng.toFixed(6);s.gpsSource='manual';s.gpsAccuracy=null;document.getElementById(pfx+'-gps-status').textContent='Manual Location';document.getElementById(pfx+'-gps-coords').textContent=lat.toFixed(5)+'N  '+lng.toFixed(5)+'E';setGpsPill(pfx,'Manual coordinates set','ok');}}
 function applyCoords(pfx){const lat=parseFloat(document.getElementById(pfx+'-mlat').value);const lng=parseFloat(document.getElementById(pfx+'-mlng').value);if(isNaN(lat)||isNaN(lng)){showToast('Enter valid coordinates','warn');return;}const s=pfx==='a'?aS:lS;s.lat=lat.toFixed(6);s.lng=lng.toFixed(6);s.gpsSource='manual';s.gpsAccuracy=null;document.getElementById(pfx+'-gps-status').textContent='Manual Location';document.getElementById(pfx+'-gps-coords').textContent=lat.toFixed(5)+'N  '+lng.toFixed(5)+'E';setGpsPill(pfx,'Coordinates applied','ok');showToast('Coordinates applied','check');}
 function setNow(pfx,which){const now=new Date();const ts=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');const el=document.getElementById(pfx+'-'+which);if(el)el.value=ts;if(pfx==='a')updateTimeCalc('a');showToast((which==='start'?'Start':'End')+': '+ts,'check');}
@@ -3384,7 +3399,7 @@ function logAdultHouse(){
   showToast(code+' logged — '+total+' mosquito'+(total!==1?'es':'')+' ✓','check');
   if(navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>{const h=aS.houses.find(h=>h.id===entry.id);if(h){h.lat=p.coords.latitude;h.lng=p.coords.longitude;saveDraft('adult');}},()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:8000});}
 }
-function proceedToAdultReview(){if(!aS.houses.length){document.getElementById('a-coll-warn').style.display='flex';return;}document.getElementById('a-coll-warn').style.display='none';TrackRecorder.stop();populateAdultReview();showScreen('adult-review');}
+function proceedToAdultReview(){if(!aS.houses.length){document.getElementById('a-coll-warn').style.display='flex';return;}document.getElementById('a-coll-warn').style.display='none';populateAdultReview();showScreen('adult-review');}
 function renderAdultHouses(){
   const list=document.getElementById('a-houses-list'),empty=document.getElementById('a-houses-empty');
   list.innerHTML='';if(!aS.houses.length){empty.style.display='block';return;}empty.style.display='none';
@@ -3719,7 +3734,7 @@ function proceedToLarvalReview(){
     if(warn){warn.querySelector('span')||null;warn.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>'+(needDip?'Log at least one dip site first.':needHouse?'Log at least one house first.':'Log at least one house or dip site first.');warn.style.display='flex';}
     return;
   }
-  if(warn)warn.style.display='none';TrackRecorder.stop();populateLarvalReview();showScreen('larval-review');
+  if(warn)warn.style.display='none';populateLarvalReview();showScreen('larval-review');
 }
 function changeSiteN(d){lS.curSiteN=Math.max(1,lS.curSiteN+d);const code=dsCode(lS.curSiteN);const sd=document.getElementById('ds-num-disp');if(sd)sd.textContent=code;const slb=document.getElementById('ds-log-btn-code');if(slb)slb.textContent=code;const snn=document.getElementById('ds-next-num');if(snn)snn.textContent=lS.curSiteN;}
 function logDipSite(){

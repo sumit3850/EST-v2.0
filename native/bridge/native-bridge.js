@@ -14,6 +14,37 @@
     try { if (P.Geolocation) { const s = await P.Geolocation.checkPermissions(); if (s.location !== 'granted') await P.Geolocation.requestPermissions(); } } catch (e) {}
   })();
 
+  /* ── background GPS: the survey track keeps recording while the screen is locked.
+        The web app's TrackRecorder uses window.__estBgGeo when it exists (foreground service with a
+        persistent notification, @capacitor-community/background-geolocation); otherwise it falls back
+        to navigator.geolocation. start() returns a handle; stop(handle) removes the watcher. ── */
+  try {
+    const BG = (Cap.registerPlugin && Cap.registerPlugin('BackgroundGeolocation')) || P.BackgroundGeolocation;
+    if (BG && BG.addWatcher) {
+      let warned = false;
+      window.__estBgGeo = {
+        start(cb) {
+          const h = { id: null, stopped: false };
+          BG.addWatcher({
+            backgroundTitle: 'EST survey in progress',
+            backgroundMessage: 'Recording the survey track. Open EST and save the survey to stop.',
+            requestPermissions: true,
+            stale: false,
+            distanceFilter: 3
+          }, (loc, err) => {
+            if (err) {
+              if (err.code === 'NOT_AUTHORIZED' && !warned) { warned = true; if (confirm('EST needs location permission to record the survey track. Open settings now?')) { try { BG.openSettings(); } catch (e) {} } }
+              return;
+            }
+            if (loc && !h.stopped) cb(loc);
+          }).then(id => { h.id = id; if (h.stopped) BG.removeWatcher({ id }).catch(() => {}); }).catch(() => {});
+          return h;
+        },
+        stop(h) { if (!h) return; h.stopped = true; if (h.id) BG.removeWatcher({ id: h.id }).catch(() => {}); }
+      };
+    }
+  } catch (e) {}
+
   /* ── status bar & splash ── */
   try { P.StatusBar && P.StatusBar.setBackgroundColor && P.StatusBar.setBackgroundColor({ color: '#0d2018' }); } catch (e) {}
   try { P.StatusBar && P.StatusBar.setStyle && P.StatusBar.setStyle({ style: 'DARK' }); } catch (e) {}

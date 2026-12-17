@@ -310,6 +310,57 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
 
 
 /* ═══════════════════════ FIELD APP (logic only — the design is untouched) ═══════════════════════ */
+const REC = String.raw`const TrackRecorder=(()=>{
+  /* Survey clock + GPS track.
+     - The clock runs from the moment the survey form opens until the final Save; opening Review no longer stops it.
+     - Time, points and distance are written to localStorage after every point, so a draft re-opened later (or after the
+       app was closed) continues the same clock and track instead of starting again.
+     - The GPS watch is re-attached whenever the page returns to the foreground; inside the Android app a foreground
+       service (background-geolocation plugin, window.__estBgGeo) keeps recording while the screen is locked. */
+  let _wid=null,_bg=null,_pts=[],_dist=0,_t0=0,_t1=0,_timer=null,_on=false,_last=null,_mod='';
+  const KEY='est_track_live';
+  function _hav(a,b,c,d){const R=6371,dA=(c-a)*Math.PI/180,dB=(d-b)*Math.PI/180;const x=Math.sin(dA/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dB/2)**2;return R*2*Math.asin(Math.sqrt(x));}
+  function _fmt(s){const m=Math.floor(s/60),h=Math.floor(m/60);return h>0?h+':'+String(m%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0'):String(m).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+  function _ui(){const d=document.getElementById('trk-dist'),t=document.getElementById('trk-time');if(d)d.textContent=_dist.toFixed(2)+' km';if(t)t.textContent=_fmt(Math.max(0,Math.floor((Date.now()-_t0)/1000)));}
+  function _persist(){try{localStorage.setItem(KEY,JSON.stringify({mod:_mod,t0:_t0,pts:_pts,dist:_dist,on:_on}));}catch(e){}}
+  function _onPos(la,lo,acc,ts){
+    if(typeof la!=='number'||typeof lo!=='number')return;
+    if((acc||999)>40)return;
+    if(_last){const d=_hav(_last.la,_last.lo,la,lo);if(d<0.01)return;if(_last.ts){const dtH=(ts-_last.ts)/3600000;if(dtH>0&&d/dtH>35)return;}_dist+=d;}
+    _pts.push({lat:la,lng:lo,ts});_last={la,lo,ts};_ui();_persist();
+  }
+  function _unwatch(){if(_wid!==null){try{navigator.geolocation.clearWatch(_wid);}catch(e){}_wid=null;}if(_bg){try{window.__estBgGeo.stop(_bg);}catch(e){}_bg=null;}}
+  function _watch(){
+    _unwatch();
+    if(window.__estBgGeo){try{_bg=window.__estBgGeo.start(p=>_onPos(p.latitude,p.longitude,p.accuracy,p.time||Date.now()));return;}catch(e){_bg=null;}}
+    if(navigator.geolocation){_wid=navigator.geolocation.watchPosition(pos=>_onPos(pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy,Date.now()),()=>{},{enableHighAccuracy:true,timeout:20000,maximumAge:3000});}
+  }
+  function _show(on){const bar=document.getElementById('track-rec-bar');if(bar)bar.style.display=on?'flex':'none';document.body.classList.toggle('tracking',!!on);}
+  return{
+    start(mod){
+      mod=mod||(typeof activeModule!=='undefined'&&activeModule)||'';
+      if(_on&&(!mod||_mod===mod)){_watch();_show(true);return;}          // same survey: keep the clock and the points
+      let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
+      if(saved&&saved.on&&saved.mod===mod&&saved.t0){                     // a recording interrupted by a reload / app close
+        _t0=saved.t0;_pts=Array.isArray(saved.pts)?saved.pts:[];_dist=+saved.dist||0;
+        _last=_pts.length?{la:_pts[_pts.length-1].lat,lo:_pts[_pts.length-1].lng,ts:_pts[_pts.length-1].ts}:null;
+      }else{_pts=[];_dist=0;_t0=Date.now();_last=null;}
+      _t1=0;_on=true;_mod=mod;_persist();
+      _show(true);_watch();clearInterval(_timer);_timer=setInterval(_ui,1000);_ui();
+    },
+    stop(){_unwatch();clearInterval(_timer);_timer=null;if(_on)_t1=Date.now();_on=false;_show(false);try{localStorage.removeItem(KEY);}catch(e){}},
+    reset(mod){if(_on&&mod&&_mod&&_mod!==mod)return;this.stop();_pts=[];_dist=0;_t0=0;_t1=0;_last=null;_mod='';},
+    resume(){if(_on)_watch();},
+    isOn(){return _on;},
+    getLastPos(){return _pts.length?{lat:_pts[_pts.length-1].lat,lng:_pts[_pts.length-1].lng}:null;},
+    getTrack(){const end=_on?Date.now():(_t1||Date.now());const t0=_t0||end;return{waypoints:[..._pts],distanceKm:parseFloat(_dist.toFixed(3)),durationSec:Math.max(0,Math.floor((end-t0)/1000)),startTime:new Date(t0).toISOString(),endTime:new Date(end).toISOString()};},
+    pauseGPS(){/* kept for compatibility: recording now continues in the background */}
+  };
+})();
+// The recording must survive screen lock and app switching: re-attach the GPS watch whenever the page is back in front.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&typeof TrackRecorder!=='undefined')TrackRecorder.resume();});
+window.addEventListener('pageshow',()=>{if(typeof TrackRecorder!=='undefined')TrackRecorder.resume();});
+window.addEventListener('focus',()=>{if(typeof TrackRecorder!=='undefined')TrackRecorder.resume();});`;
 function buildApp(live){
   const src = readFileSync(join(ROOT, 'app-base.html'), 'utf8');
   let out = transform('app', src, [
@@ -340,7 +391,22 @@ function buildApp(live){
     // 3. no double save; an adult survey needs a location and at least one collection record before it saves
     ['adult save guard', "function saveAdultSurvey(){TrackRecorder.stop();", "function saveAdultSurvey(){\n  if(window._estSaving)return; // a second tap while the first save runs must not create a second record\n  if(!parseFloat(aS.lat)||!parseFloat(aS.lng)){const p=TrackRecorder.getLastPos()||aS.houses.find(h=>h.lat&&h.lng);if(p){aS.lat=String(p.lat);aS.lng=String(p.lng);aS.gpsSource=aS.gpsSource||'device';}}\n  if(!parseFloat(aS.lat)||!parseFloat(aS.lng)){showToast('No location yet — get a GPS fix (or type the coordinates) before saving','warn');return;}\n  if(!aS.houses.length){showToast('No collection data — log at least one house / station before saving','warn');return;}\n  window._estSaving=true;setTimeout(()=>{window._estSaving=false;},2500);\n  TrackRecorder.stop();"],
     ['larval save guard', "function saveLarvalSurvey(){TrackRecorder.stop();", "function saveLarvalSurvey(){\n  if(window._estSaving)return;\n  window._estSaving=true;setTimeout(()=>{window._estSaving=false;},2500);\n  TrackRecorder.stop();"],
+    // ── survey clock and GPS track (review items: time stopped at Review, draft restart wiped the track, GPS paused when hidden) ──
+    ['recorder: keep running in Review (adult)', "document.getElementById('a-coll-warn').style.display='none';TrackRecorder.stop();populateAdultReview();showScreen('adult-review');}", "document.getElementById('a-coll-warn').style.display='none';populateAdultReview();showScreen('adult-review');}"],
+    ['recorder: keep running in Review (larval)', "  if(warn)warn.style.display='none';TrackRecorder.stop();populateLarvalReview();showScreen('larval-review');", "  if(warn)warn.style.display='none';populateLarvalReview();showScreen('larval-review');"],
+    ['recorder: keep running in Review (nav)', "  if(key==='review'){TrackRecorder.stop();if(activeModule==='adult')", "  if(key==='review'){if(activeModule==='adult')"],
+    ['recorder: new survey starts a fresh clock', "    if(mode==='new')resetStateOnly(mod);", "    if(mode==='new'){resetStateOnly(mod);TrackRecorder.reset(mod);}"],
+    ['recorder: draft resume continues the clock', "  if(mode==='draft'){loadDraft(mod);showScreen(mod+'-collect');TrackRecorder.start();}", "  if(mode==='draft'){loadDraft(mod);showScreen(mod+'-collect');TrackRecorder.start(mod);}"],
+    ['recorder: discard draft clears the track', "  resetStateOnly(mod);clearDraft(mod);", "  resetStateOnly(mod);clearDraft(mod);TrackRecorder.reset(mod);"],
+    // ── cloud sync: retry every minute while online, and as soon as the connection or the app comes back ──
+    ['sync: retry loop', "window.addEventListener('online',()=>{try{_appStatusProbe();}catch(e){}});", "window.addEventListener('online',()=>{try{_appStatusProbe();}catch(e){}});\n/* Saved surveys reach the cloud within a minute: retried every 60 s while online, and right after the connection or the app comes back */\nsetInterval(()=>{try{if(navigator.onLine&&window._estLoggedIn&&typeof sbSyncAll==='function')sbSyncAll().catch(()=>{});}catch(e){}},60000);\nwindow.addEventListener('online',()=>{setTimeout(()=>{try{if(window._estLoggedIn)sbSyncAll().catch(()=>{});}catch(e){}},2500);});\ndocument.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&navigator.onLine&&window._estLoggedIn)sbSyncAll().catch(()=>{});}catch(e){}});"],
   ]);
+  // survey clock + GPS track: the recorder is replaced as a block (see REC)
+  const recStart = out.indexOf('const TrackRecorder=(()=>{');
+  const recEndMarker = "document.addEventListener('visibilitychange', () => {\n  if (document.hidden && typeof TrackRecorder !== 'undefined') {\n    TrackRecorder.pauseGPS();\n  }\n});";
+  const recEnd = out.indexOf(recEndMarker);
+  if (recStart < 0 || recEnd < 0 || recEnd < recStart) throw new Error('app: TrackRecorder block not found');
+  out = out.slice(0, recStart) + REC + out.slice(recEnd + recEndMarker.length);
   // the network (IP address) location fallback is removed: it placed surveys at the city centre and labelled it as a fix
   const ipStart = out.indexOf("        if(statEl)statEl.textContent='Trying network location...';");
   const ipEndMarker = "        next();\n      },\n      {enableHighAccuracy:false,timeout:10000,maximumAge:60000}";

@@ -2,7 +2,7 @@
   "name": "est-native",
   "version": "2.9.22",
   "private": true,
-  "description": "EST — Entomological Surveillance Tool: native Android/iOS shell (Capacitor) around the field app",
+  "description": "EST \u2014 Entomological Surveillance Tool: native Android/iOS shell (Capacitor) around the field app",
   "type": "module",
   "scripts": {
     "build:www": "node scripts/build-www.mjs",
@@ -15,6 +15,7 @@
     "android:apk": "npm run sync:android && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
+    "@capacitor-community/background-geolocation": "^1.2.25",
     "@capacitor/android": "^8.0.0",
     "@capacitor/app": "^8.0.0",
     "@capacitor/browser": "^8.0.0",
