@@ -167,7 +167,7 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
       <section class="ecard ecard-p" style="margin:4px 0 14px">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
           <div><div class="eh2" style="margin:0 0 2px">Summary</div><div class="esub" id="ex-sub">This month</div></div>
-          <div class="eseg" id="ex-presets"><button onclick="estExPreset('week',this)">Last 7 days</button><button onclick="estExPreset('30',this)">Last 30 days</button><button class="on" onclick="estExPreset('month',this)">This month</button><button onclick="estExPreset('year',this)">Year to date</button><button onclick="estExPreset('custom',this)">Custom</button></div><div><label class="elab">Indices</label><div id="ex-idx"></div></div>
+          <div class="eseg" id="ex-presets"><button onclick="estExPreset('week',this)">Last 7 days</button><button onclick="estExPreset('30',this)">Last 30 days</button><button class="on" onclick="estExPreset('month',this)">This month</button><button onclick="estExPreset('year',this)">Year to date</button><button onclick="estExPreset('custom',this)">Custom</button></div>
         </div>
         <div class="efilters" style="margin-bottom:14px">
           <div><label class="elab">From</label><input class="ein" type="date" id="ex-from" onchange="estExRender()"></div>
