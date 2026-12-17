@@ -171,9 +171,16 @@
       </div>
 
       <!-- ═══ Aedes risk report (preview) — the live risk-card and the on-screen report are moved in here ═══ -->
+    <div class="panel" id="panel-fieldreport">
+      <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0" id="fr-title">Field report</h1><div class="esub">Per worker and week, by vector section: surveys and houses, positives, containers, breeding sites, case responses on time or late, follow-ups done against due, GPS accuracy and irregular entries saved past.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ebtn" onclick="estFrExcel()">Excel</button><button class="ebtn ebtn-primary" onclick="estFrPrint()">Print / PDF</button></div></div>
+        <div class="efilters" style="align-items:end"><div><label class="elab">Section</label><div class="eseg" data-vecseg></div></div><div><label class="elab">Week of</label><input class="ein" type="date" id="fr-date" onchange="estFrPick(this.value)"></div><div style="display:flex;gap:6px"><button class="ebtn" onclick="estFrWeek(-1)">‹ Earlier</button><button class="ebtn" onclick="estFrThisWeek()">This week</button><button class="ebtn" onclick="estFrWeek(1)">Later ›</button></div><div><label class="elab">Station / worker</label><select class="ein" id="fr-station" onchange="estFrStation(this.value)"></select></div></div>
+        <div id="fr-body"></div>
+      </div>
+    </div>
     <div class="panel" id="panel-weekly">
       <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0" id="wk-title">Weekly summary</h1><div class="esub">Built every Monday for the week just ended: risk changes per vector, pending cases, overdue revisits and team output. Print it or save it as a PDF.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ebtn" onclick="estWeekShift(-1)">‹ Earlier week</button><button class="ebtn" onclick="estWeekShift(1)">Later week ›</button><button class="ebtn ebtn-primary" onclick="window.print()">Print / PDF</button></div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0" id="wk-title">Weekly summary</h1><div class="esub">Built every Monday for the week just ended: risk changes per vector, pending cases, overdue revisits and team output. Print it or save it as a PDF.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ebtn" onclick="estGo('fieldreport',document.getElementById('nav-fieldreport'))">Per-worker field report</button><button class="ebtn" onclick="estWeekShift(-1)">‹ Earlier week</button><button class="ebtn" onclick="estWeekShift(1)">Later week ›</button><button class="ebtn ebtn-primary" onclick="window.print()">Print / PDF</button></div></div>
         <div id="wk-body" style="display:flex;flex-direction:column;gap:14px"></div>
       </div>
     </div>

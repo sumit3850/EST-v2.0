@@ -693,7 +693,7 @@
     if (name === 'maps') setTimeout(estRenderMaps, 30);
   };
   const _go = window.estGo;
-  window.estGo = function(name, btn, sub){ _go(name, btn, sub); if (name === 'reports') estRpRender(); if (name === 'data') estRenderData(); if (name === 'risk'){ moveRiskCard(); estRenderRisk(); } if (name === 'analytics') estRenderAnalytics(); if (name === 'explore') estSlRender(); if (name === 'cases' && window.estRenderCases) estRenderCases(); if (name === 'weekly' && window.estRenderWeekly) estRenderWeekly(); };
+  window.estGo = function(name, btn, sub){ _go(name, btn, sub); if (name === 'reports') estRpRender(); if (name === 'data') estRenderData(); if (name === 'risk'){ moveRiskCard(); estRenderRisk(); } if (name === 'analytics') estRenderAnalytics(); if (name === 'explore') estSlRender(); if (name === 'cases' && window.estRenderCases) estRenderCases(); if (name === 'weekly' && window.estRenderWeekly) estRenderWeekly(); if (name === 'fieldreport' && window.estRenderFieldReport) estRenderFieldReport(); };
   document.addEventListener('DOMContentLoaded', moveRiskCard);
   // adult / larval tables: show a map button whenever the survey has any GPS point (the live page needs a walked path of 2+ waypoints, which single-station HLC collections rarely have)
   ['renderAdult', 'renderLarval'].forEach(fn => { const orig = window[fn]; if (typeof orig !== 'function') return; window[fn] = function(){ const r = orig.apply(this, arguments); try{

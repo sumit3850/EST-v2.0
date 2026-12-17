@@ -17,6 +17,8 @@
 --   breeding_sites      permanent register of wells, ponds, tanks, drains,
 --                       channels, streams…: type, GPS, locality, approx size,
 --                       permanent or seasonal
+--   ews_alerts          early-warning cells on alert / watch, written by the
+--                       dashboard; the phones read them for the worker's area
 --   site_observations   one row per registered site per survey: dips, larvae,
 --                       pupae, positive, genus seen (An. / Cx. / mixed),
 --                       larvivorous fish present, fish introduced today (number),
@@ -149,6 +151,32 @@ create table if not exists public.site_observations (
   unique (local_id)
 );
 create index if not exists site_observations_site_idx on public.site_observations (site_id, obs_date desc);
+
+-- early-warning cells on alert or watch, published by the dashboard so the phones can show a badge for the worker's area
+create table if not exists public.ews_alerts (
+  id            uuid primary key default gen_random_uuid(),
+  cell          text not null,                          -- grid cell key (~200 m)
+  vector        text not null check (vector in ('aedes','anopheles','culex')),
+  district      text,
+  locality      text,
+  score         integer not null,
+  level         text not null check (level in ('alert','watch')),
+  n             integer,
+  positivity    double precision,
+  cases         integer,
+  lat           double precision,
+  lng           double precision,
+  computed_at   timestamptz not null default now(),
+  computed_by   text,
+  unique (cell, vector)
+);
+revoke all on public.ews_alerts from anon;
+grant select, insert, update, delete on public.ews_alerts to authenticated;
+alter table public.ews_alerts enable row level security;
+drop policy if exists "ews_alerts: approved read" on public.ews_alerts;
+drop policy if exists "ews_alerts: admin write"   on public.ews_alerts;
+create policy "ews_alerts: approved read" on public.ews_alerts for select to authenticated using (public.is_approved());
+create policy "ews_alerts: admin write"   on public.ews_alerts for all    to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- ── privileges ──────────────────────────────────────────────────────────
 revoke all on public.localities_master, public.ovitraps, public.ovitrap_readings, public.followups, public.breeding_sites, public.site_observations from anon;

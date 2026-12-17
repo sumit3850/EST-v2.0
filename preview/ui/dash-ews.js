@@ -46,7 +46,8 @@
     document.querySelectorAll('[data-vecseg] button').forEach(b => b.classList.toggle('on', b.dataset.vec === v));
     try{ if ($('#panel-overview.active') && window.estRenderHome) estRenderHome(); }catch(e){}
     try{ if ($('#panel-analytics.active') && window.estRenderAnalytics) estRenderAnalytics(); }catch(e){}
-    try{ if ($('#panel-maps.active') && window.estRenderMaps) estRenderMaps(); }catch(e){} };
+    try{ if ($('#panel-maps.active') && window.estRenderMaps) estRenderMaps(); }catch(e){}
+    try{ if ($('#panel-fieldreport.active') && window.estRenderFieldReport) estRenderFieldReport(); }catch(e){} };
   document.addEventListener('DOMContentLoaded', () => { document.querySelectorAll('[data-vecseg]').forEach(el => { el.innerHTML = _estVecSeg().replace(/^<div[^>]*>|<\/div>$/g, ''); }); });
 
   /* ═══ grid ═══ */
@@ -226,7 +227,7 @@
     const n = today(); const m0 = new Date(n.getFullYear(), n.getMonth(), 1); const L = V().larvalRecs().filter(r => r.d && r.d >= m0); const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
     const rows = master.map(m => { const hEx = L.filter(r => r.district === m.district && norm(r.locality) === norm(m.name)).reduce((a, r) => a + r.hEx, 0); const c = m.households ? Math.min(100, hEx / m.households * 100) : null; return { name:m.name, district:m.district, hEx, hh:m.households, c }; }).sort((a, b) => (b.c == null ? -1 : b.c) - (a.c == null ? -1 : a.c) || b.hEx - a.hEx);
     const withHH = rows.filter(r => r.hh); const overall = withHH.length ? withHH.reduce((a, r) => a + r.hEx, 0) / withHH.reduce((a, r) => a + r.hh, 0) * 100 : null;
-    return `<div class="esub" style="margin-bottom:8px">${n.toLocaleDateString('en-IN', { month:'long', year:'numeric' })} · houses checked this month against the household count of each locality · overall ${overall == null ? '—' : Math.min(100, overall).toFixed(0) + '%'} of ${withHH.reduce((a, r) => a + r.hh, 0).toLocaleString()} households${rows.length - withHH.length ? ' · ' + (rows.length - withHH.length) + ' localities need a household count' : ''}</div>${V().hbars(rows.slice(0, 25).map(r => ({ label:r.name + ' · ' + r.district.split(' ')[0], v:r.c == null ? 0 : r.c, text:r.c == null ? r.hEx + ' / ?' : r.c.toFixed(0) + '% (' + r.hEx + '/' + r.hh + ')', color:r.c == null ? 'var(--e-bdr2)' : r.c >= 80 ? '#17c666' : r.c >= 40 ? '#ffa21d' : '#ea4d4d' })), { labelW:180, minMax:100 })}${rows.length > 25 ? `<div class="esub" style="margin-top:6px">${rows.length - 25} more localities</div>` : ''}`; }
+    return `<div class="esub" style="margin-bottom:8px">${n.toLocaleDateString('en-IN', { month:'long', year:'numeric' })} · houses checked this month against the household count of each locality · overall ${overall == null ? '—' : Math.min(100, overall).toFixed(0) + '%'} of ${withHH.reduce((a, r) => a + r.hh, 0).toLocaleString()} households${rows.length - withHH.length ? ' · ' + (rows.length - withHH.length) + ' localities need a household count — type it on the Localities page (Admin)' : ''}</div>${V().hbars(rows.slice(0, 25).map(r => ({ label:r.name + ' · ' + r.district.split(' ')[0], v:r.c == null ? 0 : r.c, text:r.c == null ? 'count needed · ' + r.hEx + ' houses' : r.c.toFixed(0) + '% (' + r.hEx + '/' + r.hh + ')', color:r.c == null ? 'var(--e-bdr2)' : r.c >= 80 ? '#17c666' : r.c >= 40 ? '#ffa21d' : '#ea4d4d' })), { labelW:180, minMax:100 })}${rows.length > 25 ? `<div class="esub" style="margin-top:6px">${rows.length - 25} more localities</div>` : ''}`; }
   function ewsCard(v, dist){ const r = _estCellScores(v, dist); const W = CFG.weights; const rainOk = stations().some(s => _estRainWeekly(s.district));
     return `<section class="ecard ecard-p" style="min-width:0"><div class="ehome-head" style="padding:0 0 8px"><div><h2 class="eh2" style="margin:0">Early-warning score · ${esc(VEC[v].label)}</h2><div class="esub">${r.cells.length} grid cells (~${CFG.cellM} m) with ${v === 'aedes' ? 'house' : 'dip-site'} GPS points in the last ${CFG.windowDays} days${r.bad ? ' · ' + r.bad + ' points worse than ' + CFG.maxAccM + ' m left out' : ''}${r.cases ? ' · ' + r.cases + ' case' + (r.cases === 1 ? '' : 's') + ' of the last ' + CFG.caseDays + ' days' : ''}${rainOk ? '' : ' · rainfall missing, weights renormalised'}</div></div><button class="ebtn ebtn-sm" onclick="switchSection('maps',document.getElementById('nav-maps'))">Grid on the map</button></div>
       ${hotspotTable(dist, v)}
@@ -239,5 +240,23 @@
     if (v !== 'other'){ const rp = repeatPositive(v, dist); h += `<section class="ecard ecard-p" style="min-width:0"><h2 class="eh2" style="margin:0 0 4px">Repeat-positive places</h2><div class="esub" style="margin-bottom:10px">Positive in at least 3 of the last 4 surveys — flagged for source reduction</div>${rp.length ? `<div class="etbl-wrap"><table class="etbl"><tbody>${rp.slice(0, 15).map(o => `<tr><td><div class="strong">${esc(o.locality)}</div><div class="esub" style="font-size:11px">${esc(o.district)} · last ${o.lastDate ? iso(o.lastDate) : '—'}</div></td><td class="num" style="white-space:nowrap;color:#ea4d4d">${o.nPos} of ${o.last4.length}</td><td style="text-align:right"><button class="ebtn ebtn-sm" onclick="estSourceReduction(EST.dec('${enc(o.locality + '|' + o.district)}'))">Source reduction</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="esub">No place is positive in 3 of its last 4 surveys.</div>'}</section>`; }
     if (v === 'aedes') h += `<section class="ecard ecard-p" style="min-width:0"><h2 class="eh2" style="margin:0 0 4px">Coverage this month</h2>${coverage(dist)}</section>`;
     h += '</div>'; return h; };
+
+  /* publish alert / watch cells so the phones can show a badge for the worker's area (at most every 30 min) */
+  window._estEwsPublish = async function(force){
+    if (!navigator.onLine || !window.sbH) return; let last = 0; try{ last = +localStorage.getItem('est3_ews_pub') || 0; }catch(e){}
+    if (!force && Date.now() - last < 1800e3) return;
+    if (!(V().larvalRecs && V().larvalRecs().length)) return; // nothing loaded yet: try again on the next load, do not stamp
+    try{ localStorage.setItem('est3_ews_pub', String(Date.now())); }catch(e){}
+    const by = (window._estUser && _estUser.username) || 'admin';
+    for (const v of ['aedes','anopheles','culex']){
+      const cells = _estCellScores(v, 'all').cells.filter(c => c.level !== 'normal');
+      const rows = cells.map(c => ({ cell:c.key, vector:v, district:c.district, locality:c.locality, score:c.score, level:c.level, n:c.n, positivity:+c.pHat.toFixed(4), cases:c.caseN, lat:+c.lat.toFixed(5), lng:+c.lng.toFixed(5), computed_at:new Date().toISOString(), computed_by:by }));
+      try{
+        const h = Object.assign({}, sbH(), { 'Prefer':'resolution=merge-duplicates,return=minimal' });
+        if (rows.length){ const r = await fetch(SB_URL + '/rest/v1/ews_alerts?on_conflict=cell,vector', { method:'POST', headers:h, body:JSON.stringify(rows) }); if (!r.ok) continue; }
+        const keep = rows.map(r => '"' + r.cell + '"').join(','); await fetch(SB_URL + '/rest/v1/ews_alerts?vector=eq.' + v + (keep ? '&cell=not.in.(' + encodeURIComponent(keep) + ')' : ''), { method:'DELETE', headers:h });
+      }catch(e){}
+    }
+  };
   window._estEwsHotspotTable = hotspotTable; window._estCoverage = coverage; window._estRepeatPositive = repeatPositive;
 })();

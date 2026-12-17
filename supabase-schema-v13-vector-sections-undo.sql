@@ -17,6 +17,7 @@ drop table if exists public.followups;
 drop table if exists public.ovitrap_readings;
 drop table if exists public.ovitraps;
 drop table if exists public.localities_master;
+drop table if exists public.ews_alerts;
 alter table public.cases drop constraint if exists cases_disease_check;
 alter table public.cases add constraint cases_disease_check check (disease in ('dengue','malaria','chikungunya','other'));
 select 'v13 vector sections removed' as result;
