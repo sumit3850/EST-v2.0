@@ -95,7 +95,7 @@
   Object.defineProperty(window, '_estIdx', { get: () => mcs.dengue.idx, configurable:true }); if (window.EST) Object.defineProperty(EST, 'idxSel', { get: () => mcs.dengue.idx, configurable:true });
   const idxOn = k => !!mcs.dengue.idx[k]; const idxKeys = () => ['HI','CI','BI','PI'].filter(idxOn);
   window.estIdxBar = () => `<div class="eseg" title="Show only these indices">${['HI','CI','BI','PI'].map(k => `<button class="${idxOn(k) ? 'on' : ''}" onclick="estMcSet('dengue','idx','${k}')">${k}</button>`).join('')}</div>`;
-  window.estMcSet = function(vec, k, v){ const mc = mcs[vec]; if (k === 'idx'){ mc.idx[v] = !mc.idx[v]; if (!Object.values(mc.idx).some(Boolean)) mc.idx[v] = true; } else if (k === 'reset'){ Object.assign(mc, mkMc()); } else mc[k] = v; if (mc.from > mc.to){ const t = mc.from; mc.from = mc.to; mc.to = t; } estRenderAnalytics(); if (k === 'idx'){ try{ if ($('#panel-reports.active, #panel-risk.active')) estRenderRisk(); }catch(e){} } };
+  window.estMcSet = function(vec, k, v){ const mc = mcs[vec]; if (k === 'idx'){ mc.idx[v] = !mc.idx[v]; if (!Object.values(mc.idx).some(Boolean)) mc.idx[v] = true; } else if (k === 'reset'){ Object.assign(mc, mkMc()); } else mc[k] = v; if (mc.from > mc.to){ const t = mc.from; mc.from = mc.to; mc.to = t; } estRenderAnalytics(); try{ if ($('#panel-overview.active')) estRenderHome(); }catch(e){} if (k === 'idx'){ try{ if ($('#panel-reports.active, #panel-risk.active')) estRenderRisk(); }catch(e){} } };
   const mcMonths = mc => { const out = []; let [y, m] = mc.from.split('-').map(Number); const [y2, m2] = mc.to.split('-').map(Number); while ((y < y2 || (y === y2 && m <= m2)) && out.length < 36){ out.push(y + '-' + String(m).padStart(2, '0')); m++; if (m > 12){ m = 1; y++; } } return out; };
   const mcBar = (vec, extra) => `<div class="efilters" style="margin:0 0 10px;grid-template-columns:repeat(auto-fit,minmax(170px,max-content))">${extra || ''}</div>`;
   const mdFor = vec => { const mc = mcs[vec]; const months = mcMonths(mc), labels = months.map(mLabel); const md = monthlyData().filter(m => months.includes(m.month) && (mc.dist === 'all' || m.district === mc.dist)); const mdBy = k => months.map(m => { const rows = md.filter(x => x.month === m); return rows.length ? rows.reduce((a, x) => a + (+x[k] || 0), 0) : null; }); const rain = months.map(m => { const rows = md.filter(x => x.month === m && x.rainfall_mm != null); return rows.length ? rows.reduce((a, x) => a + (+x.rainfall_mm || 0), 0) / rows.length : null; }); return { months, labels, mdBy, rain, hasRain: rain.some(v => v != null), chartF: r => r.d && months.includes(mKey(r.d)) && (mc.dist === 'all' || r.district === mc.dist) }; };
@@ -104,6 +104,11 @@
   window.estAnSet = function(k, v, btn){
     if (k === 'from' && v) anFrom = new Date(v + 'T00:00:00'); if (k === 'to' && v) anTo = new Date(v + 'T23:59:59'); if (k === 'dist') anDist = v;
     if (k === 'preset'){ const n = today(); if (v === 'month'){ anFrom = new Date(n.getFullYear(), n.getMonth(), 1); anTo = n; } else if (v === '90'){ anFrom = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 89); anTo = n; } else if (v === 'year'){ anFrom = new Date(n.getFullYear(), 0, 1); anTo = n; } else { anFrom = new Date(2000, 0, 1); anTo = n; } }
+    if (anFrom > anTo){ const t = anFrom; anFrom = anTo; anTo = t; }
+    document.querySelectorAll('#an-presets button').forEach(b => b.classList.toggle('on', !!btn && b === btn));
+    const hf = $('#ex-from'), ht = $('#ex-to'), hd = $('#ex-dist'); if (hf) hf.value = iso(anFrom); if (ht) ht.value = iso(anTo); if (hd && [...hd.options].some(o => o.value === anDist)) hd.value = anDist;
+    document.querySelectorAll('#ex-presets button').forEach(b => b.classList.toggle('on', (b.getAttribute('onclick') || '').includes("'custom'")));
+    const hs = $('#ex-sub'); if (hs) hs.textContent = homeSubText();
     estRenderAnalytics(); };
   window.estRenderAnalytics = function(){
     const root = $('#an-v3'); if (!root) return;
@@ -118,16 +123,35 @@
   };
   function kpi(lab, val, sub, color){ return `<div class="ecard ecard-p ekpi"><div class="ekpi-lab">${lab}</div><div class="ekpi-val" style="color:${color || 'var(--e-head)'}">${val}</div><div class="ekpi-sub">${sub}</div></div>`; }
   const lvlColor = (k, v) => ({ high:C.high, moderate:C.moderate, low:C.low, na:'var(--e-head)' })[lvlOf(k, v)];
-  function renderDengue(months, labels, mdBy, rain, hasRain, distF, chartF){
-    const L = larvalRecs().filter(r => inRange(r, anFrom, anTo) && distF(r)); const Lc = larvalRecs().filter(chartF);
-    const agg = rs => { const o = { n:rs.length, hEx:0, hPos:0, tCont:0, tPos:0, pupH:0, pupae:0 }; rs.forEach(r => { o.hEx += r.hEx; o.hPos += r.hPos; o.tCont += r.tCont; o.tPos += r.tPos; o.pupH += r.pupH; o.pupae += r.cont.reduce((a, c) => a + c.pupae, 0); }); o.HI = o.hEx ? o.hPos / o.hEx * 100 : null; o.CI = o.tCont ? o.tPos / o.tCont * 100 : null; o.BI = o.hEx >= 100 ? o.tPos / o.hEx * 100 : null; o.PI = o.hEx ? o.pupH / o.hEx * 100 : null; return o; };
-    const Y = agg(L); const byM = months.map(m => agg(Lc.filter(r => mKey(r.d) === m)));
-    const cases = mdBy('dengue_cases'); const hasCases = cases.some(v => v != null);
+  const aggAedes = rs => { const o = { n:rs.length, hEx:0, hPos:0, tCont:0, tPos:0, pupH:0, pupae:0 }; rs.forEach(r => { o.hEx += r.hEx; o.hPos += r.hPos; o.tCont += r.tCont; o.tPos += r.tPos; o.pupH += r.pupH; o.pupae += r.cont.reduce((a, c) => a + c.pupae, 0); }); o.HI = o.hEx ? o.hPos / o.hEx * 100 : null; o.CI = o.tCont ? o.tPos / o.tCont * 100 : null; o.BI = o.hEx >= 100 ? o.tPos / o.hEx * 100 : null; o.PI = o.hEx ? o.pupH / o.hEx * 100 : null; return o; };
+  const aggAn = rs => { const o = { n:rs.length, mh:0, an:0, nc:0, cx:0, tot:0, sp:{} }; rs.forEach(r => { o.mh += r.mh; o.an += r.an; o.nc += r.nc; o.cx += r.cx; o.tot += r.tot; Object.values(r.bySp).forEach(x => { const s = o.sp[x.name] = o.sp[x.name] || { name:x.name, genus:x.genus, n:0 }; s.n += x.n; }); }); o.PMHD = o.mh ? o.nc / o.mh : null; o.TMHD = o.mh ? o.cx * 10 / o.mh : null; return o; };
+  const aggDip = rs => { const o = { n:rs.length, nd:0, nl:0, np:0, sites:0, posSites:0 }; rs.forEach(r => { o.nd += r.nd; o.nl += r.nl; o.np += r.np; o.sites += r.sites; o.posSites += r.posSites; }); o.LD = o.nd ? o.nl / o.nd : null; o.PD = o.nd ? o.np / o.nd : null; return o; };
+  // monthly series for the Aedes graph (analytics page and home trends share them)
+  function dengueSeries(M){
+    const Lc = larvalRecs().filter(M.chartF); const byM = M.months.map(m => aggAedes(Lc.filter(r => mKey(r.d) === m)));
+    const cases = M.mdBy('dengue_cases'); const hasCases = cases.some(v => v != null);
     const series = []; if (mcs.dengue.idx.HI) series.push({ name:'HI %', color:C.c1, type:'bar', values:byM.map(o => o.HI) }); if (mcs.dengue.idx.CI) series.push({ name:'CI %', color:C.c3, type:'bar', values:byM.map(o => o.CI) }); if (mcs.dengue.idx.BI) series.push({ name:'BI', color:C.c2, type:'bar', values:byM.map(o => o.BI) }); if (mcs.dengue.idx.PI) series.push({ name:'PI %', color:'#8e44ad', type:'bar', values:byM.map(o => o.PI) });
     if (hasCases) series.push({ name:'Dengue cases', color:'rgba(234,77,77,.35)', type:'bar', values:cases, y2:true });
-    if (hasRain) series.push({ name:'Rainfall (mm)', color:'#7aa7e9', dash:'5 4', values:rain, y2:true });
+    if (M.hasRain) series.push({ name:'Rainfall (mm)', color:'#7aa7e9', dash:'5 4', values:M.rain, y2:true });
+    return { series, cases, hasCases, y2:hasCases || M.hasRain, Lc };
+  }
+  // monthly series for the Anopheles graph
+  function malariaSeries(M){
+    const Ac = adultRecs().filter(M.chartF), Lc = larvalRecs().filter(r => M.chartF(r) && r.nd > 0);
+    const byMA = M.months.map(m => aggAn(Ac.filter(r => mKey(r.d) === m))), byML = M.months.map(m => aggDip(Lc.filter(r => mKey(r.d) === m)));
+    const spMonthly = mcs.malaria.species !== 'all' ? M.months.map(m => { const rs = Ac.filter(r => mKey(r.d) === m); const mh = rs.reduce((a, r) => a + r.mh, 0); return mh ? rs.reduce((a, r) => a + spFind(r.bySp, mcs.malaria.species), 0) / mh : null; }) : null;
+    const allSp = [...new Set(adultRecs().flatMap(r => Object.values(r.bySp).filter(x => x.genus === 'ANOPHELES').map(x => x.name)))].sort();
+    const pv = M.mdBy('malaria_pv'), pf = M.mdBy('malaria_pf'); const hasCases = pv.some(v => v != null) || pf.some(v => v != null);
+    const series = spMonthly ? [{ name:mcs.malaria.species + ' per man-hour', color:C.c1, values:spMonthly }] : [{ name:'PMHD (non-Culex per man-hour)', color:C.c1, values:byMA.map(o => o.PMHD) }, { name:'Anopheles larvae per dip', color:C.c3, values:byML.map(o => o.LD) }];
+    if (hasCases){ series.push({ name:'Malaria Pv', color:'rgba(255,162,29,.45)', type:'bar', values:pv, y2:true }); series.push({ name:'Malaria Pf', color:'rgba(234,77,77,.45)', type:'bar', values:pf, y2:true }); }
+    if (M.hasRain) series.push({ name:'Rainfall (mm)', color:'#7aa7e9', dash:'5 4', values:M.rain, y2:true });
+    return { series, pv, pf, hasCases, allSp, y2:hasCases || M.hasRain, Ac, Lc };
+  }
+  function renderDengue(months, labels, mdBy, rain, hasRain, distF, chartF){
+    const L = larvalRecs().filter(r => inRange(r, anFrom, anTo) && distF(r));
+    const Y = aggAedes(L); const { series, cases, hasCases, Lc } = dengueSeries({ months, labels, mdBy, rain, hasRain, chartF });
     const dists = {}; L.forEach(r => { (dists[r.district] = dists[r.district] || []).push(r); });
-    let distRows = Object.keys(dists).sort().map(d => { const o = agg(dists[d]); o.level = idxKeys().map(k => lvlOf(k, o[k])).reduce((a, b) => rank[b] > rank[a] ? b : a, 'na'); return { d, o }; });
+    let distRows = Object.keys(dists).sort().map(d => { const o = aggAedes(dists[d]); o.level = idxKeys().map(k => lvlOf(k, o[k])).reduce((a, b) => rank[b] > rank[a] ? b : a, 'na'); return { d, o }; });
     if (anDistLevel !== 'all') distRows = distRows.filter(x => x.o.level === anDistLevel);
     if (anDistSort !== 'name') distRows.sort((a, b) => (b.o[anDistSort] || 0) - (a.o[anDistSort] || 0));
     const cont = {}; L.forEach(r => r.cont.forEach(c => { const o = cont[c.name] = cont[c.name] || { name:c.name, examined:0, positive:0, pupae:0 }; o.examined += c.examined; o.positive += c.positive; o.pupae += c.pupae; }));
@@ -156,18 +180,8 @@
       </div>`;
   }
   function renderMalaria(months, labels, mdBy, rain, hasRain, distF, chartF){
-    const A = adultRecs().filter(r => inRange(r, anFrom, anTo) && distF(r)), Ac = adultRecs().filter(chartF);
-    const L = larvalRecs().filter(r => inRange(r, anFrom, anTo) && distF(r) && r.nd > 0), Lc = larvalRecs().filter(r => chartF(r) && r.nd > 0);
-    const aggA = rs => { const o = { n:rs.length, mh:0, an:0, nc:0, cx:0, tot:0, sp:{} }; rs.forEach(r => { o.mh += r.mh; o.an += r.an; o.nc += r.nc; o.cx += r.cx; o.tot += r.tot; Object.values(r.bySp).forEach(x => { const s = o.sp[x.name] = o.sp[x.name] || { name:x.name, genus:x.genus, n:0 }; s.n += x.n; }); }); o.PMHD = o.mh ? o.nc / o.mh : null; o.TMHD = o.mh ? o.cx * 10 / o.mh : null; return o; };
-    const aggL = rs => { const o = { n:rs.length, nd:0, nl:0, np:0, sites:0, posSites:0 }; rs.forEach(r => { o.nd += r.nd; o.nl += r.nl; o.np += r.np; o.sites += r.sites; o.posSites += r.posSites; }); o.LD = o.nd ? o.nl / o.nd : null; o.PD = o.nd ? o.np / o.nd : null; return o; };
-    const YA = aggA(A), YL = aggL(L);
-    const byMA = months.map(m => aggA(Ac.filter(r => mKey(r.d) === m))), byML = months.map(m => aggL(Lc.filter(r => mKey(r.d) === m)));
-    const spMonthly = mcs.malaria.species !== 'all' ? months.map(m => { const rs = Ac.filter(r => mKey(r.d) === m); const mh = rs.reduce((a, r) => a + r.mh, 0); return mh ? rs.reduce((a, r) => a + spFind(r.bySp, mcs.malaria.species), 0) / mh : null; }) : null;
-    const allSp = [...new Set(adultRecs().flatMap(r => Object.values(r.bySp).filter(x => x.genus === 'ANOPHELES').map(x => x.name)))].sort();
-    const pv = mdBy('malaria_pv'), pf = mdBy('malaria_pf'); const hasCases = pv.some(v => v != null) || pf.some(v => v != null);
-    const series = spMonthly ? [{ name:mcs.malaria.species + ' per man-hour', color:C.c1, values:spMonthly }] : [{ name:'PMHD (non-Culex per man-hour) (PMHD)', color:C.c1, values:byMA.map(o => o.PMHD) }, { name:'Anopheles larvae per dip', color:C.c3, values:byML.map(o => o.LD) }];
-    if (hasCases){ series.push({ name:'Malaria Pv', color:'rgba(255,162,29,.45)', type:'bar', values:pv, y2:true }); series.push({ name:'Malaria Pf', color:'rgba(234,77,77,.45)', type:'bar', values:pf, y2:true }); }
-    if (hasRain) series.push({ name:'Rainfall (mm)', color:'#7aa7e9', dash:'5 4', values:rain, y2:true });
+    const A = adultRecs().filter(r => inRange(r, anFrom, anTo) && distF(r)); const L = larvalRecs().filter(r => inRange(r, anFrom, anTo) && distF(r) && r.nd > 0);
+    const YA = aggAn(A), YL = aggDip(L); const { series, hasCases, pv, pf, allSp, Ac, Lc } = malariaSeries({ months, labels, mdBy, rain, hasRain, chartF });
     const sp = Object.values(YA.sp).filter(x => x.genus === 'ANOPHELES').sort((a, b) => b.n - a.n); const anTot = sp.reduce((a, x) => a + x.n, 0) || 1;
     const dists = {}; A.forEach(r => { (dists[r.district] = dists[r.district] || { A:[], L:[] }).A.push(r); }); L.forEach(r => { (dists[r.district] = dists[r.district] || { A:[], L:[] }).L.push(r); });
     const sites = L.flatMap(r => r.dipSites.filter(x => (+x.larvae || 0) + (+x.pupae || 0) > 0).map(x => ({ r, x }))).sort((a, b) => b.r.d - a.r.d).slice(0, 40);
@@ -190,7 +204,7 @@
           ${sp.length ? hbars(sp.slice(0, 12).map(x => ({ label:x.name, v:x.n / anTot * 100, text:x.n + ' (' + (x.n / anTot * 100).toFixed(0) + '%)', color:/sundaicus|culicifacies|stephensi|fluviatilis|minimus|dirus/i.test(x.name) ? C.high : C.c1 })), { labelW:150 }) : '<div class="esub">No adult collections with species counts in this period.</div>'}</section>
         <section class="ecard ecard-p"><div class="eh2" style="margin:0 0 10px">District comparison, ${anLabel()}</div>
           <div class="etbl-wrap"><table class="etbl"><thead><tr><th>District</th><th class="num">Collections</th><th class="num">Man-hours</th><th class="num">PMHD (An.)</th><th class="num">Dips</th><th class="num">Larvae/dip</th><th>Level</th></tr></thead><tbody>
-          ${Object.keys(dists).length ? Object.keys(dists).sort().map(d => { const a = aggA(dists[d].A), l = aggL(dists[d].L); const lv = [lvlOf('PMHD', a.PMHD), lvlOf('LD', l.LD)].reduce((x, y) => rank[y] > rank[x] ? y : x, 'na'); return `<tr><td class="strong">${esc(d)}</td><td class="num">${a.n}</td><td class="num">${f1(a.mh)}</td><td class="num" style="color:${lvlColor('PMHD', a.PMHD)}">${f2(a.PMHD)}</td><td class="num">${l.nd}</td><td class="num" style="color:${lvlColor('LD', l.LD)}">${f2(l.LD)}</td><td>${pill(lv === 'na' ? 'grey' : lv, lv === 'na' ? 'No data' : lv[0].toUpperCase() + lv.slice(1))}</td></tr>`; }).join('') : '<tr><td colspan="7" class="esub" style="padding:16px">No adult collections or dipping in this period.</td></tr>'}</tbody></table></div></section>
+          ${Object.keys(dists).length ? Object.keys(dists).sort().map(d => { const a = aggAn(dists[d].A), l = aggDip(dists[d].L); const lv = [lvlOf('PMHD', a.PMHD), lvlOf('LD', l.LD)].reduce((x, y) => rank[y] > rank[x] ? y : x, 'na'); return `<tr><td class="strong">${esc(d)}</td><td class="num">${a.n}</td><td class="num">${f1(a.mh)}</td><td class="num" style="color:${lvlColor('PMHD', a.PMHD)}">${f2(a.PMHD)}</td><td class="num">${l.nd}</td><td class="num" style="color:${lvlColor('LD', l.LD)}">${f2(l.LD)}</td><td>${pill(lv === 'na' ? 'grey' : lv, lv === 'na' ? 'No data' : lv[0].toUpperCase() + lv.slice(1))}</td></tr>`; }).join('') : '<tr><td colspan="7" class="esub" style="padding:16px">No adult collections or dipping in this period.</td></tr>'}</tbody></table></div></section>
       </div>
       <section class="ecard ecard-p"><div class="eh2" style="margin:0 0 4px">Positive breeding sites (dipping), ${anLabel()}</div><div class="esub" style="margin-bottom:10px">Latest 40 dip sites where larvae or pupae were found, with the field remark (habitat).</div>
         <div class="etbl-wrap"><table class="etbl"><thead><tr><th>Date</th><th>Locality</th><th>Site</th><th class="num">Dips</th><th class="num">Larvae</th><th class="num">Pupae</th><th>Habitat / remark</th><th></th></tr></thead><tbody>
@@ -250,7 +264,8 @@
   function drawMap(el, pts, o){ // pts: [{lat,lng,r,color,title,html,stroke}]
     if (!el) return;
     if (typeof L !== 'undefined' && L.map){
-      if (!mapObj || mapObj._container !== el){ el.innerHTML = ''; mapObj = L.map(el, { zoomControl:true, attributionControl:true }); baseLayer = L.tileLayer(BASES[baseKind].url, BASES[baseKind].opt).addTo(mapObj); }
+      if (mapObj && mapObj._container !== el){ try{ mapObj.remove(); }catch(e){} mapObj = null; mapLayer = null; heatLayer = null; baseLayer = null; }
+      if (!mapObj){ el.innerHTML = ''; mapObj = L.map(el, { zoomControl:true, attributionControl:true }); baseLayer = L.tileLayer(BASES[baseKind].url, BASES[baseKind].opt).addTo(mapObj); }
       if (mapLayer) mapLayer.remove(); mapLayer = L.layerGroup().addTo(mapObj); if (heatLayer){ heatLayer.remove(); heatLayer = null; }
       if (o && o.heat && o.heat.length){ if (L.heatLayer) heatLayer = L.heatLayer(o.heat.map(h => [h.lat, h.lng, h.w]), { radius:45, blur:30, maxZoom:15, max:1, gradient:{ 0.2:'#17c666', 0.5:'#1565c0', 0.8:'#ea4d4d', 1:'#9b1c1c' } }).addTo(mapObj); else o.heat.forEach(h => L.circle([h.lat, h.lng], { radius:150 + 350 * h.w, stroke:false, fillColor:h.w > .66 ? '#ea4d4d' : h.w > .33 ? '#1565c0' : '#17c666', fillOpacity:.28 }).addTo(mapLayer)); }
       if (o && o.lines) o.lines.forEach(ln => L.polyline(ln.pts, { color:ln.color || '#ffd600', weight:3, opacity:.9, dashArray:ln.dash || null }).addTo(mapLayer));
@@ -472,60 +487,146 @@
     }
   };
 
-  /* ════════════════════════ DATA EXPLORER ═══════════════════════ */
+  /* ════════════════════════ HOME ════════════════════════════════
+     One filter bar (period + district) drives the headline numbers, the needs-action lists,
+     the risk map, the two monthly trend graphs and the field-team table. The detailed
+     analytics tables live on the Analytics page; the survey table on the Survey list page. */
   function exOpts(){
-    const L = larvalRecs(), A = adultRecs(); const all = L.concat(A);
-    const set = (id, vals, first) => { const el = $('#' + id); if (!el) return; const cur = el.value; el.innerHTML = `<option value="all">${first}</option>` + vals.map(v => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join(''); };
-    set('ex-dist', [...new Set(all.map(r => r.district).filter(Boolean))].sort(), 'All districts');
-    set('ex-zone', [...new Set(all.map(r => (r.s.zone || '').trim()).filter(Boolean))].sort(), 'All PHC / zones');
-    set('ex-species', [...new Set(A.flatMap(r => Object.keys(r.bySp)))].sort().concat(['Larval surveys with positive containers', 'Anopheles / Culex larvae (dipping)']), 'All species');
-    const dl = $('#ex-loc-list'); if (dl) dl.innerHTML = [...new Set(all.map(r => r.locality).filter(Boolean))].sort().map(l => `<option value="${esc(l)}">`).join('');
+    const all = larvalRecs().concat(adultRecs());
+    const el = $('#ex-dist'); if (!el) return; const cur = el.value || 'all';
+    const ds = [...new Set(all.map(r => r.district).filter(Boolean))].sort();
+    el.innerHTML = '<option value="all">All districts</option>' + ds.map(v => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
   }
+  const homeDistF = r => anDist === 'all' || r.district === anDist;
+  function homeSubText(){ return fmtR(anFrom, anTo) + (anDist === 'all' ? ' · all districts' : ' · ' + anDist) + ' · one filter for the numbers, map and graphs'; }
   window.estExRender = function(){
-    const out = $('#ex-out'); if (!out) return; exOpts();
-    if (!$('#ex-from').value) estExPreset('month', null, true);
-    const from = new Date($('#ex-from').value + 'T00:00:00'), to = new Date($('#ex-to').value + 'T23:59:59'), dist = $('#ex-dist').value, zone = $('#ex-zone').value, loc = ($('#ex-loc').value || '').trim().toLowerCase(), sp = $('#ex-species').value, mod = $('#ex-mod').value;
-    const sub = $('#ex-sub'); if (sub) sub.textContent = 'One filter for the whole page: cards, graphs, tables · ' + from.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }) + ' – ' + to.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }) + (dist === 'all' ? ' · all districts' : ' · ' + dist) + (zone === 'all' ? '' : ' · ' + zone) + (loc ? ' · “' + loc + '”' : '') + (sp === 'all' ? '' : ' · ' + sp) + (mod === 'all' ? '' : ' · ' + $('#ex-mod').selectedOptions[0].textContent);
-    anFrom = from; anTo = to; anDist = dist; window._estAnSync = true;
-    const ok = r => inRange(r, from, to) && (dist === 'all' || r.district === dist) && (zone === 'all' || (r.s.zone || '').trim() === zone) && (!loc || r.locality.toLowerCase().includes(loc)) && (mod === 'all' || (mod === 'manual' ? r.manual : (r.mod === mod && !r.manual)));
-    let L = larvalRecs().filter(ok), A = adultRecs().filter(ok);
-    if (sp !== 'all'){ if (sp === 'Larval surveys with positive containers'){ L = L.filter(r => r.tPos > 0); A = []; } else if (sp.startsWith('Anopheles / Culex')){ L = L.filter(r => r.nl + r.np > 0); A = []; } else { A = A.filter(r => spFind(r.bySp, sp) > 0); L = []; } }
-    const hEx = L.reduce((a, r) => a + r.hEx, 0), hPos = L.reduce((a, r) => a + r.hPos, 0), tC = L.reduce((a, r) => a + r.tCont, 0), tP = L.reduce((a, r) => a + r.tPos, 0), mh = A.reduce((a, r) => a + r.mh, 0), an = A.reduce((a, r) => a + r.an, 0), tot = A.reduce((a, r) => a + r.tot, 0);
-    const spCount = sp !== 'all' && A.length ? A.reduce((a, r) => a + spFind(r.bySp, sp), 0) : null;
-    const days = (to - from) / DAY; const unit = days <= 31 ? 'day' : days <= 190 ? 'week' : 'month';
-    const bKey = d => unit === 'day' ? iso(d) : unit === 'week' ? iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7))) : mKey(d);
-    const months = []; for (let d = unit === 'month' ? new Date(from.getFullYear(), from.getMonth(), 1) : unit === 'week' ? new Date(from.getFullYear(), from.getMonth(), from.getDate() - ((from.getDay() + 6) % 7)) : new Date(from); d <= to && months.length < 60; d = unit === 'month' ? new Date(d.getFullYear(), d.getMonth() + 1, 1) : new Date(d.getFullYear(), d.getMonth(), d.getDate() + (unit === 'week' ? 7 : 1))) months.push(bKey(d));
-    const labels = months.map(k => unit === 'month' ? mLabel(k) : new Date(k + 'T00:00:00').toLocaleDateString('en-IN', { day:'numeric', month:'short' }));
-    const mKeyB = d => bKey(d);
-    const mL = months.map(m => { const rs = L.filter(r => mKeyB(r.d) === m); const h = rs.reduce((a, r) => a + r.hEx, 0), hp = rs.reduce((a, r) => a + r.hPos, 0), c = rs.reduce((a, r) => a + r.tCont, 0), cp = rs.reduce((a, r) => a + r.tPos, 0); return { HI: h ? hp / h * 100 : null, CI: c ? cp / c * 100 : null, BI: h >= 100 ? cp / h * 100 : null }; });
-    const mA = months.map(m => { const rs = A.filter(r => mKeyB(r.d) === m); const h = rs.reduce((a, r) => a + r.mh, 0); return { PMHD: h ? rs.reduce((a, r) => a + (sp !== 'all' ? spFind(r.bySp, sp) : r.an), 0) / h : null }; });
-    const spAll = {}; A.forEach(r => Object.values(r.bySp).forEach(x => spAll[x.name] = (spAll[x.name] || 0) + x.n)); const spRows = Object.entries(spAll).sort((a, b) => b[1] - a[1]).slice(0, 12); const spTot = spRows.reduce((a, x) => a + x[1], 0) || 1;
-    const recs = L.map(r => ({ r, kind:'Larval' + (r.manual ? ' (manual)' : ''), hEx:r.hEx, HI:r.hEx ? r.hPos / r.hEx * 100 : null, CI:r.tCont ? r.tPos / r.tCont * 100 : null, BI:r.hEx >= 100 ? r.tPos / r.hEx * 100 : null, PI:r.hEx ? r.pupH / r.hEx * 100 : null })).concat(A.map(r => ({ r, kind:'Adult' + (r.manual ? ' (manual)' : ''), mh:r.mh, PMHD:r.mh ? r.nc / r.mh : null, tot:r.tot }))).sort((a, b) => (b.r.d || 0) - (a.r.d || 0));
-    window._exRecs = recs;
-    // the four summary cards for this selection, compared with the previous period of equal length
-    const span = to - from + 1, pFrom = new Date(from - span), pTo = new Date(from - 1);
-    const okPrev = r => inRange(r, pFrom, pTo) && (dist === 'all' || r.district === dist) && (zone === 'all' || (r.s.zone || '').trim() === zone) && (!loc || r.locality.toLowerCase().includes(loc)) && (mod === 'all' || (mod === 'manual' ? r.manual : (r.mod === mod && !r.manual)));
-    let Lp = larvalRecs().filter(okPrev), Ap = adultRecs().filter(okPrev);
-    if (sp !== 'all'){ if (sp === 'Larval surveys with positive containers'){ Lp = Lp.filter(r => r.tPos > 0); Ap = []; } else if (sp.startsWith('Anopheles / Culex')){ Lp = Lp.filter(r => r.nl + r.np > 0); Ap = []; } else { Ap = Ap.filter(r => spFind(r.bySp, sp) > 0); Lp = []; } }
-    const hExP = Lp.reduce((a, r) => a + r.hEx, 0), tPP = Lp.reduce((a, r) => a + r.tPos, 0), mhP = Ap.reduce((a, r) => a + r.mh, 0), totPrev = Ap.reduce((a, r) => a + r.tot, 0), anPrev = Ap.reduce((a, r) => a + r.nc, 0);
-    // PMHD is Anopheles per man-hour (the threshold in Settings is for Anopheles); all mosquitoes are shown alongside
-    const biNow = hEx >= 100 ? tP / hEx * 100 : null, biPrev = hExP >= 100 ? tPP / hExP * 100 : null, pmNow = mh ? A.reduce((a, r) => a + r.nc, 0) / mh : null, pmPrev = mhP ? anPrev / mhP : null, allNow = mh ? tot / mh : null;
-    const pDays = Math.round(span / DAY); const prevTxt = 'vs previous ' + pDays + ' days';
-    const delta = (a, b) => a == null || b == null ? '' : `<span class="pl ${a > b ? 'pl-err' : a < b ? 'pl-ok' : 'pl-grey'}">${a > b ? '▲' : a < b ? '▼' : '■'} ${Math.abs(a - b).toFixed(Number.isInteger(a) && Number.isInteger(b) ? 0 : 1)}</span> ${prevTxt}`;
-    const kp = $('#ov-kpis'); if (kp) kp.innerHTML = kpi('Surveys', L.length + A.length, delta(L.length + A.length, Lp.length + Ap.length) || 'in the period')
-      + kpi('Households inspected', hEx.toLocaleString(), delta(hEx, hExP) || 'in the period')
-      + kpi('Localities surveyed', new Set(L.concat(A).map(r => r.key)).size, delta(new Set(L.concat(A).map(r => r.key)).size, new Set(Lp.concat(Ap).map(r => r.key)).size) || 'in the period')
-      + kpi('Man-hours', f1(mh), delta(+f1(mh), +f1(mhP)) || 'adult collections');
-    out.innerHTML = `
-      <section class="ecard"><div class="ecard-head" style="padding:12px 16px 6px;display:flex;align-items:center;justify-content:space-between"><div class="eh2" style="margin:0;font-size:13px">Matching surveys (${recs.length})</div><button class="ebtn ebtn-sm" onclick="estExCsv()">Download CSV</button></div>
-        <div class="etbl-wrap"><table class="etbl"><thead><tr><th>Date</th><th>Type</th><th>District</th><th>PHC / zone</th><th>Locality</th><th class="num">Houses</th><th class="num">HI</th><th class="num">CI</th><th class="num">BI</th><th class="num">Man-hours</th><th class="num">PMHD</th><th>Surveyor</th></tr></thead><tbody>
-        ${recs.slice(0, window._exShowAll ? 5000 : 25).map(x => `<tr><td>${esc(x.r.s.date || '')}</td><td>${esc(x.kind)}</td><td>${esc(x.r.district)}</td><td>${esc(x.r.s.zone || '')}</td><td>${esc(x.r.locality)}</td><td class="num">${x.hEx ?? ''}</td><td class="num">${x.HI == null ? '' : f1(x.HI)}</td><td class="num">${x.CI == null ? '' : f1(x.CI)}</td><td class="num">${x.BI == null ? '' : f1(x.BI)}</td><td class="num">${x.mh == null ? '' : f1(x.mh)}</td><td class="num">${x.PMHD == null ? '' : f2(x.PMHD)}</td><td>${esc(x.r.s.savedBy || '')}</td></tr>`).join('') || '<tr><td colspan="12" class="esub" style="padding:16px">Nothing matches these filters.</td></tr>'}</tbody></table></div>${recs.length > 25 ? `<div style="padding:8px 16px"><button class="ebtn ebtn-sm" onclick="window._exShowAll=!window._exShowAll;estExRender()">${window._exShowAll ? 'Show first 25' : 'Show all ' + recs.length + ' rows'}</button></div>` : ''}</section>`;
+    const f = $('#ex-from'), t = $('#ex-to'); if (!f || !t) return; exOpts();
+    if (!f.value || !t.value) estExPreset('month', null, true);
+    let from = new Date(f.value + 'T00:00:00'), to = new Date(t.value + 'T23:59:59');
+    if (isNaN(from) || isNaN(to)){ estExPreset('month', null, true); from = new Date(f.value + 'T00:00:00'); to = new Date(t.value + 'T23:59:59'); }
+    if (from > to){ const x = from; from = new Date(to.getFullYear(), to.getMonth(), to.getDate()); to = new Date(x.getFullYear(), x.getMonth(), x.getDate(), 23, 59, 59); f.value = iso(from); t.value = iso(to); }
+    anFrom = from; anTo = to; anDist = ($('#ex-dist') || {}).value || 'all'; window._estAnSync = true;
+    const sub = $('#ex-sub'); if (sub) sub.textContent = homeSubText();
+    estRenderHome();
   };
-  const _exR = window.estExRender; window.estExRender = function(){ const r = _exR.apply(this, arguments); try{ if ($('#panel-overview.active')) estRenderAnalytics(); }catch(e){} return r; };
   window.estExPreset = function(p, btn, quiet){ const n = today(); let f, t = n; if (p === 'week') f = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 6); else if (p === '30') f = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 29); else if (p === 'month') f = new Date(n.getFullYear(), n.getMonth(), 1); else if (p === 'year') f = new Date(n.getFullYear(), 0, 1); else f = null;
     document.querySelectorAll('#ex-presets button').forEach(b => b.classList.toggle('on', b === btn || (!btn && (b.getAttribute('onclick') || '').includes("'" + p + "'"))));
     if (f){ $('#ex-from').value = iso(f); $('#ex-to').value = iso(t); } if (!quiet) estExRender(); };
-  window.estExReset = function(){ ['ex-dist','ex-zone','ex-species','ex-mod'].forEach(id => $('#' + id).value = 'all'); $('#ex-loc').value = ''; estExPreset('month', null, true); estExRender(); };
+  window.estExReset = function(){ const d = $('#ex-dist'); if (d) d.value = 'all'; estExPreset('month', null, true); estExRender(); };
+
+  window.estRenderHome = function(){
+    if (!$('#ehome')) return;
+    const from = anFrom, to = anTo;
+    const L = larvalRecs().filter(r => inRange(r, from, to) && homeDistF(r)), A = adultRecs().filter(r => inRange(r, from, to) && homeDistF(r));
+    const span = to - from + 1, pFrom = new Date(from - span), pTo = new Date(from - 1);
+    const Lp = larvalRecs().filter(r => inRange(r, pFrom, pTo) && homeDistF(r)), Ap = adultRecs().filter(r => inRange(r, pFrom, pTo) && homeDistF(r));
+    const kp = $('#ov-kpis'); if (kp) kp.innerHTML = homeKpis(L, A, Lp, Ap, span);
+    try{ homeAction(); }catch(e){ console.warn('home action', e); }
+    try{ renderHomeMap(); }catch(e){ console.warn('home map', e); }
+    try{ homeTrends(); }catch(e){ console.warn('home trends', e); }
+    try{ homeTeam(); }catch(e){ console.warn('home team', e); }
+  };
+  // 2. headline numbers: surveys, houses, Aedes indices with their risk colour, PMHD — each against the previous period of equal length
+  function homeKpis(L, A, Lp, Ap, span){
+    const sum = (rs, k) => rs.reduce((a, r) => a + (r[k] || 0), 0);
+    const hEx = sum(L, 'hEx'), hPos = sum(L, 'hPos'), tC = sum(L, 'tCont'), tP = sum(L, 'tPos'), mh = sum(A, 'mh'), nc = sum(A, 'nc');
+    const hExP = sum(Lp, 'hEx'), mhP = sum(Ap, 'mh'), ncP = sum(Ap, 'nc');
+    const ix = { HI: hEx ? hPos / hEx * 100 : null, CI: tC ? tP / tC * 100 : null, BI: hEx >= 100 ? tP / hEx * 100 : null };
+    const PMHD = mh ? nc / mh : null, PMHDp = mhP ? ncP / mhP : null;
+    const pDays = Math.max(1, Math.round(span / DAY));
+    const delta = (a, b, dp) => a == null || b == null ? '' : `<span class="pl ${a > b ? 'pl-err' : a < b ? 'pl-ok' : 'pl-grey'}">${a > b ? '▲' : a < b ? '▼' : '■'} ${Math.abs(a - b).toFixed(dp || 0)}</span> vs previous ${pDays} days`;
+    const level = ['HI','CI','BI'].map(k => lvlOf(k, ix[k])).reduce((x, y) => rank[y] > rank[x] ? y : x, 'na');
+    const lvPill = level === 'na' ? '<span class="pl pl-grey">No index yet</span>' : pill(level, level === 'high' ? 'High risk' : level === 'moderate' ? 'Moderate' : 'Low risk');
+    return kpi('Surveys done', L.length + A.length, `${delta(L.length + A.length, Lp.length + Ap.length) || 'in the period'}<div class="esub" style="font-size:11.5px;margin-top:2px">${L.length} larval · ${A.length} adult</div>`)
+      + kpi('Houses checked', hEx.toLocaleString(), `${delta(hEx, hExP) || 'in larval surveys'}<div class="esub" style="font-size:11.5px;margin-top:2px">${hPos} positive for Aedes</div>`)
+      + `<div class="ecard ecard-p ekpi"><div class="ekpi-lab">Aedes indices</div><div class="ehome-idx">${[['HI', '%'], ['CI', '%'], ['BI', '']].map(([k, u]) => `<div><span>${k}</span><b style="color:${lvlColor(k, ix[k])}">${k === 'BI' && hEx < 100 ? '—' : f1(ix[k]) + (ix[k] == null ? '' : u)}</b></div>`).join('')}</div><div class="ekpi-sub">${lvPill}${hEx && hEx < 100 ? ' <span class="esub" style="font-size:11.5px">· BI needs 100 houses</span>' : ''}</div></div>`
+      + kpi('PMHD', f2(PMHD), `${delta(PMHD, PMHDp, 2) || 'non-Culex per man-hour'}<div class="esub" style="font-size:11.5px;margin-top:2px">${f1(mh)} man-hours · ${nc} vectors</div>`, lvlColor('PMHD', PMHD));
+  }
+  // 3. needs action: high / moderate localities (last 30 days, either vector) with the next step, and localities not surveyed in 30 days
+  function homeAction(){
+    const el = $('#ov-action'); if (!el) return;
+    const locs = localities().filter(o => anDist === 'all' || o.district === anDist);
+    const graded = locs.map(o => { const d = riskOf(o, 'dengue'), m = riskOf(o, 'malaria'); const pick = rank[m.level] > rank[d.level] ? Object.assign({ vec:'Anopheles' }, m) : Object.assign({ vec:'Aedes' }, d); return Object.assign({ o }, pick); });
+    const order = { 'high-rising':0, high:1, moderate:2 };
+    const hot = graded.filter(r => r.cls in order).sort((a, b) => order[a.cls] - order[b.cls] || (b.n || 0) - (a.n || 0));
+    const late = locs.filter(o => o.days == null || o.days > 30).sort((a, b) => (b.days == null ? 9999 : b.days) - (a.days == null ? 9999 : a.days));
+    const rs = window._estRsRule || { high:7, mod:14 };
+    const key = o => enc(o.locality + '|' + o.district);
+    const row = r => { const high = r.cls !== 'moderate'; return `<tr><td><div class="strong">${esc(r.o.locality)}</div><div class="esub" style="font-size:11.5px">${esc(r.o.district)} · ${r.vec} ${esc(r.driver || '')}${r.rising ? ' · rising' : ''}${high ? ' · source reduction first' : ''}</div></td><td><span class="pl" style="background:${RISK_STYLE[r.cls].c}22;color:${RISK_STYLE[r.cls].c}">${RISK_STYLE[r.cls].t}</span></td><td style="text-align:right"><button class="ebtn ebtn-sm${high ? ' ebtn-primary' : ''}" title="${high ? 'Source reduction, then a re-survey in ' + rs.high + ' days' : 'Re-survey in ' + rs.mod + ' days'}" onclick="estScheduleResurvey(EST.dec('${key(r.o)}'),'${high ? 'high' : 'moderate'}')">Re-survey · ${high ? rs.high : rs.mod} d</button></td></tr>`; };
+    const lateRow = o => `<tr><td><div class="strong">${esc(o.locality)}</div><div class="esub" style="font-size:11.5px">${esc(o.district)} · last survey ${o.last ? iso(o.last) : 'unknown'} · ${o.larval.length} larval, ${o.adult.length} adult</div></td><td class="num" style="white-space:nowrap;color:${o.days == null || o.days > 60 ? C.high : C.moderate}">${o.days == null ? 'never' : o.days + ' d'}</td><td style="text-align:right"><button class="ebtn ebtn-sm" onclick="estScheduleResurvey(EST.dec('${key(o)}'),'moderate')">Plan survey</button></td></tr>`;
+    const card = (title, sub, cnt, cls, body, more, go) => `<section class="ecard" style="min-width:0"><div class="ehome-head" style="padding:14px 18px 6px"><div><h2 class="eh2" style="margin:0;display:flex;align-items:center;gap:8px">${title}<span class="pl ${cls}">${cnt}</span></h2><div class="esub">${sub}</div></div><button class="ebtn ebtn-sm" onclick="${go}">${more}</button></div><div class="etbl-wrap"><table class="etbl ehome-list"><tbody>${body}</tbody></table></div></section>`;
+    el.innerHTML = card('Needs action', 'High or moderate in the last 30 days, worst first · next step books the re-survey', hot.length, hot.some(r => r.cls !== 'moderate') ? 'pl-err' : hot.length ? 'pl-mod' : 'pl-ok',
+        hot.length ? hot.slice(0, 8).map(row).join('') + (hot.length > 8 ? `<tr><td colspan="3" class="esub" style="padding:8px 18px">${hot.length - 8} more on the Alerts page</td></tr>` : '') : '<tr><td class="esub" style="padding:14px 18px">Nothing above the action level in the last 30 days.</td></tr>', 'All alerts', "estGo('alerts',document.getElementById('nav-alerts'))")
+      + card('Not surveyed in 30 days', 'Localities whose last larval or adult survey is older than 30 days, longest first', late.length, late.length ? 'pl-warn' : 'pl-ok',
+        late.length ? late.slice(0, 8).map(lateRow).join('') + (late.length > 8 ? `<tr><td colspan="3" class="esub" style="padding:8px 18px">${late.length - 8} more on the coverage map</td></tr>` : '') : '<tr><td class="esub" style="padding:14px 18px">Every locality was surveyed in the last 30 days.</td></tr>', 'Coverage map', 'estHomeCoverage()');
+  }
+  window.estHomeCoverage = function(){ mapTab = 'coverage'; switchSection('maps', document.getElementById('nav-maps')); document.querySelectorAll('#map-tabs button').forEach((b, i) => b.classList.toggle('on', i === 1)); setTimeout(estRenderMaps, 60); };
+  // 4. risk map: the same grading as the Risk map page, for the chosen district
+  let homeVector = 'dengue';
+  window.estHomeVector = function(v, btn){ homeVector = v; document.querySelectorAll('#ov-map-vec button').forEach(b => b.classList.toggle('on', b === btn)); renderHomeMap(); };
+  function renderHomeMap(){
+    const el = $('#ov-map'); if (!el) return;
+    const all = localities().filter(o => anDist === 'all' || o.district === anDist), locs = all.filter(o => o.lat && o.lng);
+    const rows = locs.map(o => Object.assign({ o }, riskOf(o, homeVector)));
+    const pts = rows.map(r => ({ lat:r.o.lat, lng:r.o.lng, r:Math.min(16, 6 + (r.n || 0) * 1.5), color:RISK_STYLE[r.cls].c, stroke:r.cls === 'high-rising' ? '#9b1c1c' : '#fff', title:esc(`${r.o.locality} — ${r.label}`), html:`<b>${esc(r.o.locality)}</b><br>${esc(r.o.district)}<br>${esc(r.label)}${r.driver ? '<br>Driven by: ' + esc(r.driver) : ''}<br>Last survey: ${r.days == null ? 'never' : r.days + ' days ago'}` }));
+    drawMap(el, pts, { maxZoom:13 });
+    const counts = {}; rows.forEach(r => counts[r.cls] = (counts[r.cls] || 0) + 1);
+    const head = $('#ov-map-head'); if (head) head.innerHTML = Object.keys(RISK_STYLE).filter(k => counts[k]).map(k => `<span class="pl pl-grey" style="gap:6px"><i style="width:9px;height:9px;border-radius:50%;background:${RISK_STYLE[k].c};display:inline-block"></i>${RISK_STYLE[k].t}: ${counts[k]}</span>`).join(' ') + (all.length - locs.length ? ` <span class="esub">· ${all.length - locs.length} localities without a GPS point (manual entries) are listed above and on the Alerts page</span>` : '') + (rows.length ? '' : '<span class="esub">No surveyed locality with a GPS point' + (anDist === 'all' ? '' : ' in ' + esc(anDist)) + '.</span>');
+    const sub = $('#ov-map-sub'); if (sub) sub.textContent = (homeVector === 'dengue' ? 'Aedes indices (HI, CI, BI)' : 'Anopheles density (PMHD, larvae per dip)') + ' over the last 30 days against the thresholds in Settings · circle size = surveys' + (anDist === 'all' ? ' · all districts' : ' · ' + anDist);
+  }
+  // 5. trends: Aedes and Anopheles monthly graphs side by side, same months and district as the filter bar
+  function homeTrends(){
+    const el = $('#ov-trends'); if (!el) return;
+    ['dengue','malaria'].forEach(v => { mcs[v].from = mKey(anFrom); mcs[v].to = mKey(anTo); mcs[v].dist = anDist; });
+    const A = mdFor('dengue'), M = mdFor('malaria'); const dg = dengueSeries(A), ml = malariaSeries(M);
+    const scope = mcScope('dengue').slice(3);
+    const go = "switchSection('analytics',document.getElementById('nav-analytics'))";
+    el.innerHTML = `<section class="ecard ecard-p" style="min-width:0"><div class="ehome-head" style="padding:0 0 8px"><div><h2 class="eh2" style="margin:0">Aedes indices by month</h2><div class="esub">${scope} · ${dg.Lc.length} larval surveys${dg.hasCases ? ' · dengue cases' : ''}${A.hasRain ? ' · rainfall' : ''}</div></div>${estIdxBar()}</div>${chart({ labels:A.labels, series:dg.series, thr:T().HI.high, thrLabel:'HI / CI high ≥ ' + T().HI.high, y2:dg.y2, label:'Aedes indices by month', height:230 })}</section>
+      <section class="ecard ecard-p" style="min-width:0"><div class="ehome-head" style="padding:0 0 8px"><div><h2 class="eh2" style="margin:0">Anopheles density by month</h2><div class="esub">${scope} · ${ml.Ac.length} adult collections · ${ml.Lc.length} dipping surveys${ml.hasCases ? ' · malaria cases' : ''}</div></div><button class="ebtn ebtn-sm" onclick="${go}">Analytics</button></div>${chart({ labels:M.labels, series:ml.series, thr:T().PMHD.high, thrLabel:'PMHD high ≥ ' + T().PMHD.high, y2:ml.y2, label:'Anopheles density by month', height:230 })}</section>`;
+  }
+  // 6. field team: surveys per worker in the last 7 days, with the time each last saved a survey; header shows when the dashboard data was refreshed
+  function homeTeam(){
+    const el = $('#ov-team'); if (!el) return;
+    const n = today(); const from = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 6);
+    const recs = larvalRecs().concat(adultRecs()).filter(r => inRange(r, from, n) && homeDistF(r));
+    const by = {}; recs.forEach(r => { const k = (r.s.savedBy || 'Unknown').trim() || 'Unknown'; const o = by[k] = by[k] || { name:k, larval:0, adult:0, manual:0, locs:new Set(), last:null }; o[r.manual ? 'manual' : r.mod]++; o.locs.add(r.key); const t = r.s.syncedAt || r.s.savedAt; if (t && (!o.last || t > o.last)) o.last = t; });
+    const rows = Object.values(by).sort((a, b) => (b.larval + b.adult + b.manual) - (a.larval + a.adult + a.manual));
+    const max = Math.max(1, ...rows.map(o => o.larval + o.adult + o.manual));
+    const fmtT = t => { const d = new Date(t); return isNaN(d) ? '—' : d.toLocaleString('en-IN', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }); };
+    const sync = (($('#st-sync') || {}).textContent || '').trim();
+    el.innerHTML = `<div class="ehome-head"><div><h2 class="eh2" style="margin:0">Field team, last 7 days</h2><div class="esub">${recs.length} surveys by ${rows.length} worker${rows.length === 1 ? '' : 's'}${anDist === 'all' ? '' : ' in ' + esc(anDist)} · dashboard data refreshed ${esc(sync && sync !== '—' ? sync : 'not yet')}</div></div><button class="ebtn ebtn-sm" onclick="switchSection('activity',document.getElementById('nav-activity'))">Field activity</button></div>
+      <div class="etbl-wrap"><table class="etbl"><thead><tr><th>Worker</th><th>Surveys this week</th><th class="num">Larval</th><th class="num">Adult</th><th class="num">Manual</th><th class="num">Localities</th><th>Last saved</th></tr></thead><tbody>${rows.length ? rows.map(o => { const t = o.larval + o.adult + o.manual; return `<tr><td class="strong">${esc(o.name)}</td><td style="min-width:180px"><div style="display:flex;align-items:center;gap:8px"><span class="eprog" style="flex:1;height:10px"><i style="height:10px;width:${(t / max * 100).toFixed(0)}%"></i></span><b style="min-width:24px;text-align:right;color:var(--e-head)">${t}</b></div></td><td class="num">${o.larval}</td><td class="num">${o.adult}</td><td class="num">${o.manual}</td><td class="num">${o.locs.size}</td><td style="white-space:nowrap">${o.last ? fmtT(o.last) : '—'}</td></tr>`; }).join('') : '<tr><td colspan="7" class="esub" style="padding:14px 18px">No surveys saved in the last 7 days.</td></tr>'}</tbody></table></div>`;
+  }
+
+  /* ════════════════════════ SURVEY LIST ═════════════════════════ */
+  function slOpts(){
+    const L = larvalRecs(), A = adultRecs(); const all = L.concat(A);
+    const set = (id, vals, first) => { const el = $('#' + id); if (!el) return; const cur = el.value; el.innerHTML = `<option value="all">${first}</option>` + vals.map(v => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join(''); };
+    set('sl-dist', [...new Set(all.map(r => r.district).filter(Boolean))].sort(), 'All districts');
+    set('sl-zone', [...new Set(all.map(r => (r.s.zone || '').trim()).filter(Boolean))].sort(), 'All PHC / zones');
+    set('sl-species', [...new Set(A.flatMap(r => Object.keys(r.bySp)))].sort().concat(['Larval surveys with positive containers', 'Anopheles / Culex larvae (dipping)']), 'All species');
+    const dl = $('#sl-loc-list'); if (dl) dl.innerHTML = [...new Set(all.map(r => r.locality).filter(Boolean))].sort().map(l => `<option value="${esc(l)}">`).join('');
+  }
+  window.estSlPreset = function(p, btn, quiet){ const n = today(); let f, t = n; if (p === 'week') f = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 6); else if (p === '30') f = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 29); else if (p === 'month') f = new Date(n.getFullYear(), n.getMonth(), 1); else if (p === 'year') f = new Date(n.getFullYear(), 0, 1); else f = new Date(2000, 0, 1);
+    document.querySelectorAll('#sl-presets button').forEach(b => b.classList.toggle('on', b === btn || (!btn && (b.getAttribute('onclick') || '').includes("'" + p + "'"))));
+    $('#sl-from').value = iso(f); $('#sl-to').value = iso(t); if (!quiet) estSlRender(); };
+  window.estSlReset = function(){ ['sl-dist','sl-zone','sl-species','sl-mod'].forEach(id => { const el = $('#' + id); if (el) el.value = 'all'; }); $('#sl-loc').value = ''; estSlPreset('month', null, true); estSlRender(); };
+  window.estSlRender = function(){
+    const out = $('#ex-out'); if (!out || !$('#sl-from')) return; slOpts();
+    if (!$('#sl-from').value){ $('#sl-from').value = iso(anFrom); $('#sl-to').value = iso(anTo); if ([...$('#sl-dist').options].some(o => o.value === anDist)) $('#sl-dist').value = anDist; } // starts from the Dashboard period and district
+    const from = new Date($('#sl-from').value + 'T00:00:00'), to = new Date($('#sl-to').value + 'T23:59:59'), dist = $('#sl-dist').value, zone = $('#sl-zone').value, loc = ($('#sl-loc').value || '').trim().toLowerCase(), sp = $('#sl-species').value, mod = $('#sl-mod').value;
+    const sub = $('#sl-sub'); if (sub) sub.textContent = fmtR(from, to) + (dist === 'all' ? ' · all districts' : ' · ' + dist) + (zone === 'all' ? '' : ' · ' + zone) + (loc ? ' · “' + loc + '”' : '') + (sp === 'all' ? '' : ' · ' + sp) + (mod === 'all' ? '' : ' · ' + $('#sl-mod').selectedOptions[0].textContent) + ' · newest first';
+    const ok = r => inRange(r, from, to) && (dist === 'all' || r.district === dist) && (zone === 'all' || (r.s.zone || '').trim() === zone) && (!loc || r.locality.toLowerCase().includes(loc)) && (mod === 'all' || (mod === 'manual' ? r.manual : (r.mod === mod && !r.manual)));
+    let L = larvalRecs().filter(ok), A = adultRecs().filter(ok);
+    if (sp !== 'all'){ if (sp === 'Larval surveys with positive containers'){ L = L.filter(r => r.tPos > 0); A = []; } else if (sp.startsWith('Anopheles / Culex')){ L = L.filter(r => r.nl + r.np > 0); A = []; } else { A = A.filter(r => spFind(r.bySp, sp) > 0); L = []; } }
+    const recs = L.map(r => ({ r, kind:'Larval' + (r.manual ? ' (manual)' : ''), hEx:r.hEx, HI:r.hEx ? r.hPos / r.hEx * 100 : null, CI:r.tCont ? r.tPos / r.tCont * 100 : null, BI:r.hEx >= 100 ? r.tPos / r.hEx * 100 : null, PI:r.hEx ? r.pupH / r.hEx * 100 : null })).concat(A.map(r => ({ r, kind:'Adult' + (r.manual ? ' (manual)' : ''), mh:r.mh, PMHD:r.mh ? r.nc / r.mh : null, tot:r.tot }))).sort((a, b) => (b.r.d || 0) - (a.r.d || 0));
+    window._exRecs = recs;
+    out.innerHTML = `
+      <section class="ecard"><div class="ecard-head" style="padding:12px 16px 6px;display:flex;align-items:center;justify-content:space-between"><div class="eh2" style="margin:0;font-size:13px">Matching surveys (${recs.length})</div><button class="ebtn ebtn-sm" onclick="estExCsv()">Download CSV</button></div>
+        <div class="etbl-wrap"><table class="etbl"><thead><tr><th>Date</th><th>Type</th><th>District</th><th>PHC / zone</th><th>Locality</th><th class="num">Houses</th><th class="num">HI</th><th class="num">CI</th><th class="num">BI</th><th class="num">Man-hours</th><th class="num">PMHD</th><th>Surveyor</th></tr></thead><tbody>
+        ${recs.slice(0, window._exShowAll ? 5000 : 25).map(x => `<tr><td>${esc(x.r.s.date || '')}</td><td>${esc(x.kind)}</td><td>${esc(x.r.district)}</td><td>${esc(x.r.s.zone || '')}</td><td>${esc(x.r.locality)}</td><td class="num">${x.hEx ?? ''}</td><td class="num">${x.HI == null ? '' : f1(x.HI)}</td><td class="num">${x.CI == null ? '' : f1(x.CI)}</td><td class="num">${x.BI == null ? '' : f1(x.BI)}</td><td class="num">${x.mh == null ? '' : f1(x.mh)}</td><td class="num">${x.PMHD == null ? '' : f2(x.PMHD)}</td><td>${esc(x.r.s.savedBy || '')}</td></tr>`).join('') || '<tr><td colspan="12" class="esub" style="padding:16px">Nothing matches these filters.</td></tr>'}</tbody></table></div>${recs.length > 25 ? `<div style="padding:8px 16px"><button class="ebtn ebtn-sm" onclick="window._exShowAll=!window._exShowAll;estSlRender()">${window._exShowAll ? 'Show first 25' : 'Show all ' + recs.length + ' rows'}</button></div>` : ''}</section>`;
+    try{ if (window.estRenderChecks) estRenderChecks(); }catch(e){}
+  };
   window.estExCsv = function(){ const recs = window._exRecs || []; const rows = [['Date','Type','District','PHC/zone','Locality','Houses','HI','CI','BI','Man-hours','Anopheles per man-hour','Surveyor'], ...recs.map(x => [x.r.s.date || '', x.kind, x.r.district, x.r.s.zone || '', x.r.locality, x.hEx ?? '', x.HI == null ? '' : x.HI.toFixed(2), x.CI == null ? '' : x.CI.toFixed(2), x.BI == null ? '' : x.BI.toFixed(2), x.mh == null ? '' : x.mh.toFixed(2), x.PMHD == null ? '' : x.PMHD.toFixed(2), x.r.s.savedBy || ''])]; const blob = new Blob([rows.map(r => r.map(v => '"' + csvSafe(v).replace(/"/g, '""') + '"').join(',')).join('\n')], { type:'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'EST_selection.csv'; a.click(); };
 
   /* ════════════════════════ CASES & RAINFALL DATA ═══════════════ */
@@ -566,17 +667,17 @@
   /* ── wiring ─────────────────────────────────────────────────── */
   // the live Survey Maps panel was removed from the preview: make its entry points harmless
   ['switchMapTab','buildMapCarousel','renderCarouselThumbs','setMapView','mapCarouselNav','downloadCurrentMap','hsRefreshMap','hsSetModule','hsSetMetric','hsSetLayer'].forEach(n => { window[n] = function(){}; });
-  function moveAnalyticsHome(){ const host = $('#ov-analytics'); if (!host || host.dataset.done) return; ['an-head','an-v3'].forEach(id => { const n = document.getElementById(id); if (n) host.appendChild(n); }); const rh = $('#risk-host'), ar = document.getElementById('an-risk'); if (rh && ar){ rh.appendChild(ar); ar.style.display = 'block'; } host.dataset.done = '1'; }
+  function moveRiskCard(){ const rh = $('#risk-host'), ar = document.getElementById('an-risk'); if (rh && ar && ar.parentElement !== rh){ rh.appendChild(ar); ar.style.display = 'block'; } }
   const _switch = window.switchSection;
   window.switchSection = function(name, btn){
-    if (name === 'analytics'){ name = 'overview'; btn = document.getElementById('nav-overview'); }
+    if (name === 'analytics'){ estGo('analytics', document.getElementById('nav-analytics')); return; }
     _switch(name, btn);
-    if (name === 'overview'){ moveAnalyticsHome(); estRenderAnalytics(); }
+    if (name === 'overview') estExRender();
     if (name === 'maps') setTimeout(estRenderMaps, 30);
-    if (name === 'overview') setTimeout(() => { try{ estExRender(); }catch(e){} }, 0);
   };
   const _go = window.estGo;
-  window.estGo = function(name, btn, sub){ if (name === 'explore'){ switchSection('overview', document.getElementById('nav-overview')); return; } _go(name, btn, sub); if (name === 'reports') estRpRender(); if (name === 'data') estRenderData(); if (name === 'risk'){ moveAnalyticsHome(); estRenderRisk(); } };
+  window.estGo = function(name, btn, sub){ _go(name, btn, sub); if (name === 'reports') estRpRender(); if (name === 'data') estRenderData(); if (name === 'risk'){ moveRiskCard(); estRenderRisk(); } if (name === 'analytics') estRenderAnalytics(); if (name === 'explore') estSlRender(); };
+  document.addEventListener('DOMContentLoaded', moveRiskCard);
   // adult / larval tables: show a map button whenever the survey has any GPS point (the live page needs a walked path of 2+ waypoints, which single-station HLC collections rarely have)
   ['renderAdult', 'renderLarval'].forEach(fn => { const orig = window[fn]; if (typeof orig !== 'function') return; window[fn] = function(){ const r = orig.apply(this, arguments); try{
     const mod = fn === 'renderAdult' ? 'adult' : 'larval', list = mod === 'adult' ? adultF : larvalF, tb = document.getElementById(mod + '-tbody') || document.querySelector('#panel-' + mod + ' tbody'); if (!tb) return r;
@@ -597,7 +698,7 @@
   const _urc = window.updateRiskCard;
   window.updateRiskCard = function(){ const r = _urc.apply(this, arguments); try{ if ($('#panel-risk.active')) estRenderRisk(); }catch(e){} return r; };
   const _us = window.updateStats;
-  window.updateStats = function(){ _us.apply(this, arguments); try{ if ($('#panel-maps.active')) estRenderMaps(); if ($('#panel-reports.active')) estRpRender(); if ($('#panel-overview.active')){ estExRender(); estRenderAnalytics(); } }catch(e){} };
+  window.updateStats = function(){ _us.apply(this, arguments); try{ if ($('#panel-maps.active')) estRenderMaps(); if ($('#panel-reports.active')) estRpRender(); if ($('#panel-analytics.active')) estRenderAnalytics(); if ($('#panel-explore.active')) estSlRender(); }catch(e){} };
   document.addEventListener('est:signedin', () => { loadMonthly().then(() => { try{ if ($('#panel-overview.active')){ estRenderAnalytics(); estExRender(); } }catch(e){} }); });
-  document.addEventListener('DOMContentLoaded', () => { moveAnalyticsHome(); loadMonthly().then(() => { try{ if ($('#panel-overview.active')){ estRenderAnalytics(); estExRender(); } }catch(e){} }); if (window.EST) EST.cmdk.register(q => ['risk map','coverage','survey tracks','dengue','malaria','cases','rainfall','monthly report'].some(k => k.includes(q)) ? [{ group:'Go to', label:'Risk map', sub:'Maps', icon:'map', run(){ switchSection('maps', document.getElementById('nav-maps')); } }, { group:'Go to', label:'Analytics (on the dashboard)', sub:'Overview', icon:'chart', run(){ switchSection('overview', document.getElementById('nav-overview')); setTimeout(() => { const h = document.getElementById('an-head'); if (h) h.scrollIntoView({ behavior:'smooth' }); }, 100); } }, { group:'Go to', label:'Case & rainfall data', sub:'Admin', icon:'file', run(){ estGo('data', document.getElementById('nav-data')); } }] : []); });
+  document.addEventListener('DOMContentLoaded', () => { moveRiskCard(); loadMonthly().then(() => { try{ if ($('#panel-overview.active')) estExRender(); }catch(e){} }); if (window.EST) EST.cmdk.register(q => ['risk map','coverage','survey tracks','dengue','malaria','cases','rainfall','monthly report'].some(k => k.includes(q)) ? [{ group:'Go to', label:'Risk map', sub:'Maps', icon:'map', run(){ switchSection('maps', document.getElementById('nav-maps')); } }, { group:'Go to', label:'Analytics (on the dashboard)', sub:'Overview', icon:'chart', run(){ switchSection('overview', document.getElementById('nav-overview')); setTimeout(() => { const h = document.getElementById('an-head'); if (h) h.scrollIntoView({ behavior:'smooth' }); }, 100); } }, { group:'Go to', label:'Case & rainfall data', sub:'Admin', icon:'file', run(){ estGo('data', document.getElementById('nav-data')); } }] : []); });
 })();

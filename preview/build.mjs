@@ -76,8 +76,8 @@ function buildDashboard(live){
   <div class="eside-brand"><div class="eside-logo">${ic('mosquito')}</div><div style="min-width:0"><div class="eside-name">EST Console</div><span class="eside-ver">${live ? 'v3.0' : 'v3.0 preview'}</span></div></div>
   <nav class="sb-nav enav">
     <div class="eng">Overview</div>
-${nav('overview','Dashboard','dashboard',"switchSection('overview',this)")}${nav('alerts','Alerts','bell',"estGo('alerts',this)",'<span class="pl pl-err" id="nav-alert-count" style="display:none">0</span>')}${nav('maps','Risk map','map',"switchSection('maps',this)")}    <div class="eng">Surveillance</div>
-${nav('larval','Larval surveys','larva',"switchSection('larval',this)")}${nav('adult','Adult surveys','mosquito',"switchSection('adult',this)")}${nav('manual','Manual entries','file',"switchSection('manual',this)")}${nav('interventions','Interventions','check',"estGo('interventions',this)")}    <div class="eng">Reports</div>
+${nav('overview','Dashboard','dashboard',"switchSection('overview',this)")}${nav('alerts','Alerts','bell',"estGo('alerts',this)",'<span class="pl pl-err" id="nav-alert-count" style="display:none">0</span>')}${nav('maps','Risk map','map',"switchSection('maps',this)")}${nav('analytics','Analytics','chart',"estGo('analytics',this)")}    <div class="eng">Surveillance</div>
+${nav('larval','Larval surveys','larva',"switchSection('larval',this)")}${nav('adult','Adult surveys','mosquito',"switchSection('adult',this)")}${nav('manual','Manual entries','file',"switchSection('manual',this)")}${nav('explore','Survey list','search',"estGo('explore',this)")}${nav('interventions','Interventions','check',"estGo('interventions',this)")}    <div class="eng">Reports</div>
 ${nav('monthly','Monthly formats','calendar',"estGo('reports',this,'monthly')")}${nav('risk','Aedes risk report','chart',"estGo('risk',this)")}    <div class="eng">Admin</div>
 ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span class="pl pl-warn" id="signup-badge" style="display:none">0</span>')}${nav('activity','Field activity','activity',"switchSection('activity',this)")}${nav('data','Case & rainfall data','file',"estGo('data',this)")}${nav('localities','Localities','pin',"estGo('localities',this)")}${nav('audit','Audit log','activity',"estGo('audit',this)")}${nav('settings','Settings & thresholds','settings',"estGo('settings',this)")}  </nav>
   <div class="eside-foot"><div class="eavatar" id="est-avatar">A</div><div style="min-width:0"><div id="est-user-name" style="font-size:13px;font-weight:600;color:var(--e-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Administrator</div><div id="conn-pill" style="font-size:12px;color:var(--e-mut)">Not connected</div></div></div>
@@ -133,7 +133,7 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
   #login-screen button:not(.login-btn){background:var(--e-sf)!important;color:var(--e-head)!important;border:1px solid var(--e-bdr)!important;border-radius:var(--e-r-xs)!important;box-shadow:none!important;}
   #login-screen .li-chips span{font-family:var(--e-font)!important;}
   #an-seasonal{display:none!important;} #risk-card{display:none!important;} #an-risk{display:block!important;}
-  #panel-overview .overview-grid{display:none!important;}
+  #panel-overview .overview-grid,#panel-overview .overview-hdr,#panel-overview #alert-section{display:none!important;}
   /* one type scale for the whole dashboard */
   .main-content h1,.main-content .eh1,.overview-title,.section-head h2,.risk-card-title{font-family:var(--e-font)!important;font-size:20px!important;font-weight:700!important;letter-spacing:-.01em!important;color:var(--e-head)!important;line-height:1.25!important;}
   .main-content h2,.main-content .eh2,.an-chart-hdr span,.ecard-head .eh2,.hs-sidebar-hdr,.pt-title{font-family:var(--e-font)!important;font-size:15px!important;font-weight:700!important;letter-spacing:0!important;color:var(--e-head)!important;line-height:1.3!important;}
@@ -163,35 +163,66 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
 <script src="ui/est.js" defer></script>
 </head>
 <body`],
-    ['overview cards + results', '      <div id="alert-section">', `      <!-- preview: summary cards and results (data explorer) -->
-      <section class="ecard ecard-p" style="margin:4px 0 14px">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
-          <div><div class="eh2" style="margin:0 0 2px">Dashboard period and filters</div><div class="esub" id="ex-sub">This month</div></div>
+    ['home: filter bar, headline numbers, needs action, map, trends, team, quick buttons', '      <div id="alert-section">', `      <!-- preview: dashboard home -->
+      <div class="ehome" id="ehome">
+        <section class="ecard ehome-bar">
           <div class="eseg" id="ex-presets"><button onclick="estExPreset('week',this)">Last 7 days</button><button onclick="estExPreset('30',this)">Last 30 days</button><button class="on" onclick="estExPreset('month',this)">This month</button><button onclick="estExPreset('year',this)">Year to date</button><button onclick="estExPreset('custom',this)">Custom</button></div>
+          <div class="ehome-bar-f"><label class="elab" for="ex-from">From</label><input class="ein" type="date" id="ex-from" onchange="estExRender()"></div>
+          <div class="ehome-bar-f"><label class="elab" for="ex-to">To</label><input class="ein" type="date" id="ex-to" onchange="estExRender()"></div>
+          <div class="ehome-bar-f"><label class="elab" for="ex-dist">District</label><select class="ein" id="ex-dist" onchange="estExRender()"></select></div>
+          <div class="esub ehome-bar-sub" id="ex-sub"></div>
+        </section>
+        <div class="ehome-kpis" id="ov-kpis"></div>
+        <div class="ehome-2col" id="ov-action"></div>
+        <section class="ecard" id="ov-map-card">
+          <div class="ehome-head"><div><h2 class="eh2" style="margin:0">Risk map</h2><div class="esub" id="ov-map-sub">Localities graded on the last 30 days of surveys</div></div>
+            <div class="ehome-head-acts"><div class="eseg" id="ov-map-vec"><button class="on" onclick="estHomeVector('dengue',this)">Dengue · Aedes</button><button onclick="estHomeVector('malaria',this)">Malaria · Anopheles</button></div><button class="ebtn" onclick="switchSection('maps',document.getElementById('nav-maps'))">Full map</button></div></div>
+          <div id="ov-map" class="ehome-map"></div>
+          <div id="ov-map-head" class="ehome-legend"></div>
+        </section>
+        <div class="ehome-2col" id="ov-trends"></div>
+        <section class="ecard" id="ov-team"></section>
+        <div class="ehome-quick">
+          <button class="etile" onclick="estGo('risk',document.getElementById('nav-risk'))"><div class="etile-ic">${ic('larva')}</div><b>Aedes risk report</b><span class="s">District and locality indices, figures, PDF / Excel</span></button>
+          <button class="etile teal" onclick="estGo('reports',document.getElementById('nav-monthly'),'monthly')"><div class="etile-ic teal">${ic('calendar')}</div><b>Monthly formats</b><span class="s">Annexure 1 (adult vector) and Annexure 2 (Aedes larval) for a month</span></button>
+          <button class="etile" onclick="estGo('reports',document.getElementById('nav-monthly'),'exports')"><div class="etile-ic">${ic('download')}</div><b>Exports</b><span class="s">Excel and CSV of the monthly formats, surveys and officer data</span></button>
         </div>
-        <div class="efilters" style="margin-bottom:14px">
-          <div><label class="elab">From</label><input class="ein" type="date" id="ex-from" onchange="estExRender()"></div>
-          <div><label class="elab">To</label><input class="ein" type="date" id="ex-to" onchange="estExRender()"></div>
-          <div><label class="elab">District</label><select class="ein" id="ex-dist" onchange="estExRender()"></select></div>
-          <div><label class="elab">Data</label><select class="ein" id="ex-mod" onchange="estExRender()"><option value="all">All surveys</option><option value="larval">Larval (field app)</option><option value="adult">Adult (field app)</option><option value="manual">Manual entries</option></select></div>
-          <div style="align-self:end;display:flex;gap:8px"><button class="ebtn" onclick="estExReset()">Reset</button><button class="ebtn" id="ex-more-btn" onclick="const m=document.getElementById('ex-more');m.style.display=m.style.display==='none'?'':'none';this.textContent=m.style.display==='none'?'More filters':'Fewer filters'">More filters</button></div>
-        </div>
-        <div class="efilters" id="ex-more" style="display:none;margin:-4px 0 14px">
-          <div><label class="elab">PHC / zone</label><select class="ein" id="ex-zone" onchange="estExRender()"></select></div>
-          <div><label class="elab">Locality</label><input class="ein" id="ex-loc" list="ex-loc-list" placeholder="type to filter" oninput="estExRender()"><datalist id="ex-loc-list"></datalist></div>
-          <div><label class="elab">Species</label><select class="ein" id="ex-species" onchange="estExRender()"></select></div>
-        </div>
-        <div class="ov-kpis" id="ov-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px"></div>
-      </section>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:0 0 14px">
-        <button class="etile" onclick="estGo('risk',document.getElementById('nav-risk'))"><div class="etile-ic">${ic('larva')}</div><b>Aedes risk report</b><span class="s">District and locality indices, figures and PDF / Excel export</span></button>
-        <button class="etile teal" onclick="estGo('reports',document.getElementById('nav-reports'))"><div class="etile-ic teal">${ic('file')}</div><b>Monthly formats</b><span class="s">Annexure 2 (Aedes larval) and Annexure 1 (adult vector) for the chosen month</span></button>
       </div>
-      <div id="ov-analytics" style="margin-bottom:18px"></div>
-      <div id="ex-out" style="margin-bottom:18px"></div>
-      <div id="ov-checks" style="margin-bottom:18px"></div>
       <div id="alert-section">`],
-    ['analytics v3', '      <div class="an-tabs">\n        <button class="an-tab active" id="antab-seasonal" onclick="switchAnalyticsTab(\'seasonal\')">📈 Seasonal Trends</button>\n        <button class="an-tab" id="antab-risk" onclick="switchAnalyticsTab(\'risk\')">🦟 Aedes Risk Assessment</button>\n      </div>', `      <div id="an-head" style="margin:6px 0 10px"><h2 class="eh2" style="margin:0">Analytics</h2><div class="esub">Vector indices against WHO / NVBDCP action levels for the period and district chosen above, with cases and rainfall where entered.</div></div>
+    ['survey list page', '    <!-- Adult Surveillance Panel -->', `    <!-- preview: survey list (the matching-surveys table and data checks, off the home page) -->
+    <div class="panel" id="panel-explore">
+      <div class="econtent" style="padding:0;gap:14px;">
+        <section class="ecard ecard-p">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+            <div><h1 class="eh1" style="margin:0 0 2px">Survey list</h1><div class="esub" id="sl-sub">Every field and manual survey that matches the filters, newest first.</div></div>
+            <div class="eseg" id="sl-presets"><button onclick="estSlPreset('week',this)">Last 7 days</button><button onclick="estSlPreset('30',this)">Last 30 days</button><button onclick="estSlPreset('month',this)">This month</button><button onclick="estSlPreset('year',this)">Year to date</button><button onclick="estSlPreset('all',this)">All dates</button></div>
+          </div>
+          <div class="efilters">
+            <div><label class="elab">From</label><input class="ein" type="date" id="sl-from" onchange="estSlRender()"></div>
+            <div><label class="elab">To</label><input class="ein" type="date" id="sl-to" onchange="estSlRender()"></div>
+            <div><label class="elab">District</label><select class="ein" id="sl-dist" onchange="estSlRender()"></select></div>
+            <div><label class="elab">Data</label><select class="ein" id="sl-mod" onchange="estSlRender()"><option value="all">All surveys</option><option value="larval">Larval (field app)</option><option value="adult">Adult (field app)</option><option value="manual">Manual entries</option></select></div>
+            <div><label class="elab">PHC / zone</label><select class="ein" id="sl-zone" onchange="estSlRender()"></select></div>
+            <div><label class="elab">Locality</label><input class="ein" id="sl-loc" list="sl-loc-list" placeholder="type to filter" oninput="estSlRender()"><datalist id="sl-loc-list"></datalist></div>
+            <div><label class="elab">Species</label><select class="ein" id="sl-species" onchange="estSlRender()"></select></div>
+            <div style="align-self:end"><button class="ebtn" onclick="estSlReset()">Reset</button></div>
+          </div>
+        </section>
+        <div id="ex-out"></div>
+        <div id="ov-checks"></div>
+      </div>
+    </div>
+
+    <!-- Adult Surveillance Panel -->`],
+    ['analytics v3', '      <div class="an-tabs">\n        <button class="an-tab active" id="antab-seasonal" onclick="switchAnalyticsTab(\'seasonal\')">📈 Seasonal Trends</button>\n        <button class="an-tab" id="antab-risk" onclick="switchAnalyticsTab(\'risk\')">🦟 Aedes Risk Assessment</button>\n      </div>', `      <div id="an-head" style="margin:6px 0 10px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div><h1 class="eh1" style="margin:0 0 2px">Analytics</h1><div class="esub">Vector indices against WHO / NVBDCP action levels, with cases and rainfall where entered. The period and district here are the same as on the Dashboard.</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+          <div class="eseg" id="an-presets"><button onclick="estAnSet('preset','month',this)">This month</button><button onclick="estAnSet('preset','90',this)">90 days</button><button onclick="estAnSet('preset','year',this)">Year to date</button><button onclick="estAnSet('preset','all',this)">All dates</button></div>
+          <div><label class="elab">From</label><input class="ein" type="date" id="an-from" style="width:150px" onchange="estAnSet('from',this.value)"></div>
+          <div><label class="elab">To</label><input class="ein" type="date" id="an-to" style="width:150px" onchange="estAnSet('to',this.value)"></div>
+          <div><label class="elab">District</label><select class="ein" id="an-dist" style="width:180px" onchange="estAnSet('dist',this.value)"></select></div>
+        </div>
+      </div>
       <div id="an-v3" class="an-section"></div>`],
     ['risk simple view', '      <!-- Aedes Risk Assessment Card -->\n      <div class="risk-card" id="risk-card" style="display:none;">', `      <div id="rk-simple">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">

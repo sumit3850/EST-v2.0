@@ -216,3 +216,22 @@ input,select,textarea,button{font-family:var(--e-font);}
 @media(min-width:1100px){ .map-grid{grid-template-columns:minmax(0,1fr) 440px!important;} }
 #map-side .etbl td{white-space:normal;} #map-side .etbl-wrap{overflow-x:hidden;}
 .trk-tbl th,.trk-tbl td{white-space:nowrap;}
+
+/* ═══ dashboard home: filter bar, headline numbers, needs-action lists, map, trends, team, quick buttons ═══ */
+.ehome{display:flex;flex-direction:column;gap:16px;}
+.ehome-bar{display:flex;align-items:flex-end;gap:12px 16px;flex-wrap:wrap;padding:14px 18px;}
+.ehome-bar .eseg{align-self:flex-end;}
+.ehome-bar-f{display:flex;flex-direction:column;min-width:150px;} .ehome-bar-f .ein{height:38px;} .ehome-bar-f .elab{margin-bottom:4px;}
+.ehome-bar-sub{flex:1 1 240px;text-align:right;align-self:center;}
+.ehome-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;}
+.ehome-2col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+.ehome-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 18px 10px;}
+.ehome-head-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.ehome-map{height:520px;position:relative;margin:0 18px;border-radius:6px;overflow:hidden;background:var(--e-map);}
+.ehome-legend{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 18px 14px;}
+.ehome-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
+.ehome-idx{display:flex;gap:18px;align-items:flex-end;} .ehome-idx div{display:flex;flex-direction:column;gap:3px;} .ehome-idx span{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--e-mut);} .ehome-idx b{font-size:24px;font-weight:700;line-height:1.1;}
+.ehome-list td{vertical-align:middle;} .ehome-list td:first-child{min-width:170px;} .ehome-list .esub{white-space:normal;} .ehome-list tr:first-child td{border-top:0;}
+.ekpi .ekpi-sub .pl{margin-right:4px;}
+@media(max-width:1000px){.ehome-kpis{grid-template-columns:1fr 1fr;} .ehome-2col{grid-template-columns:1fr;} .ehome-quick{grid-template-columns:1fr 1fr;}}
+@media(max-width:720px){.ehome{gap:12px;} .ehome-list td{white-space:normal!important;} .ehome-list .ebtn{white-space:nowrap;} .ehome-kpis{gap:10px;} .ehome-quick{grid-template-columns:1fr;} .ehome-map{height:340px;margin:0 12px;} .ehome-bar{padding:12px;gap:10px;} .ehome-bar-f{flex:1 1 45%;min-width:0;} .ehome-bar-sub{text-align:left;flex-basis:100%;} .ehome-head{padding:14px 14px 8px;} .ehome-legend{padding:8px 14px 12px;} .ehome-idx{gap:12px;} .ehome-idx b{font-size:20px;}}
