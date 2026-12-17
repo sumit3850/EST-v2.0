@@ -3302,37 +3302,50 @@ function tryIP(pfx){
     gpsFail(pfx,'Geolocation not supported — enter manually');
   }
 }
+/* ── precise location on the first attempt ──
+   A continuous high-accuracy watch starts as soon as the survey form opens (the GPS warms up while the worker types).
+   Every reading that is better than the one we have replaces it; the status shows the live accuracy; the watch stops
+   on its own once the fix is 5 m or better, or after 90 s keeping the best reading. No re-tapping needed. Inside the
+   Android app the native location service is used (window.__estGeoWatch); in a browser navigator.geolocation. */
+const _estGeo={h:null,best:null,pfx:'',t0:0,timer:null,target:5,limit:90000};
+function _estGeoStart(pfx){
+  _estGeoStop();_estGeo.pfx=pfx;_estGeo.best=null;_estGeo.t0=Date.now();
+  const onPos=(lat,lng,acc,ts)=>{
+    if(typeof lat!=='number'||typeof lng!=='number')return;acc=acc||999;
+    if(!_estGeo.best||acc<_estGeo.best.acc){_estGeo.best={lat,lng,acc,ts:ts||Date.now()};gpsOK(pfx,lat,lng,'±'+Math.round(acc)+'m');}
+    const statEl=document.getElementById(pfx+'-gps-status');
+    if(_estGeo.best.acc<=_estGeo.target){if(statEl)statEl.textContent='Location Locked ✓ ±'+Math.round(_estGeo.best.acc)+' m';setGpsPill(pfx,'GPS locked ±'+Math.round(_estGeo.best.acc)+' m ✓','ok');_estGeoStop(true);}
+    else{if(statEl)statEl.textContent='Improving… best ±'+Math.round(_estGeo.best.acc)+' m (now ±'+Math.round(acc)+' m)';setGpsPill(pfx,'GPS ±'+Math.round(_estGeo.best.acc)+' m — improving…','warn');}
+  };
+  const onErr=()=>{if(!_estGeo.best){const statEl=document.getElementById(pfx+'-gps-status');if(statEl)statEl.textContent='GPS unavailable';setGpsPill(pfx,'GPS blocked — allow location, or type the coordinates','err');}};
+  if(window.__estGeoWatch){try{_estGeo.h=window.__estGeoWatch.start(p=>onPos(p.latitude,p.longitude,p.accuracy,p.time),onErr);}catch(e){_estGeo.h=null;}}
+  if(!_estGeo.h&&navigator.geolocation){_estGeo.h={wid:navigator.geolocation.watchPosition(p=>onPos(p.coords.latitude,p.coords.longitude,p.coords.accuracy,Date.now()),onErr,{enableHighAccuracy:true,timeout:30000,maximumAge:0})};}
+  _estGeo.timer=setTimeout(()=>{if(_estGeo.best){const s=document.getElementById(pfx+'-gps-status');if(s)s.textContent='Location Locked ✓ ±'+Math.round(_estGeo.best.acc)+' m (best in 90 s)';setGpsPill(pfx,'GPS ±'+Math.round(_estGeo.best.acc)+' m (best in 90 s) — tap to improve','ok');}else{gpsFail(pfx,'No GPS fix in 90 s — move to open sky and tap again, or type the coordinates');}_estGeoStop(true);},_estGeo.limit);
+}
+function _estGeoStop(keep){
+  if(_estGeo.h){try{if(_estGeo.h.wid!=null)navigator.geolocation.clearWatch(_estGeo.h.wid);else if(window.__estGeoWatch)window.__estGeoWatch.stop(_estGeo.h);}catch(e){}_estGeo.h=null;}
+  clearTimeout(_estGeo.timer);_estGeo.timer=null;if(!keep)_estGeo.best=null;
+}
+/* best current fix for tagging a house / dip site: use the warm fix if it is fresh and good, else wait up to 10 s for one */
+function _estGeoBest(cb){
+  const fresh=b=>b&&Date.now()-b.ts<45000&&b.acc<=15;
+  if(fresh(_estGeo.best)){cb(_estGeo.best);return;}
+  let done=false;const fin=b=>{if(done)return;done=true;cb(b);};
+  const t=setTimeout(()=>fin(_estGeo.best||TrackRecorder.getLastPos()&&Object.assign({acc:999},TrackRecorder.getLastPos())),10000);
+  if(window.__estGeoWatch){try{const h=window.__estGeoWatch.start(p=>{if(p.accuracy<=15){clearTimeout(t);window.__estGeoWatch.stop(h);fin({lat:p.latitude,lng:p.longitude,acc:p.accuracy,ts:Date.now()});}},()=>{});setTimeout(()=>{try{window.__estGeoWatch.stop(h);}catch(e){}},10500);return;}catch(e){}}
+  if(navigator.geolocation){const w=navigator.geolocation.watchPosition(p=>{if(p.coords.accuracy<=15){clearTimeout(t);navigator.geolocation.clearWatch(w);fin({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,ts:Date.now()});}},()=>{},{enableHighAccuracy:true,timeout:10000,maximumAge:0});setTimeout(()=>navigator.geolocation.clearWatch(w),10500);}
+}
 function getGPS(pfx){
   const dot=document.getElementById(pfx+'-gps-dot');
   if(dot){dot.style.background='rgba(62,207,142,.15)';dot.style.animation='gpsp 1.5s ease-out infinite';}
   const statEl=document.getElementById(pfx+'-gps-status');
   const crdEl=document.getElementById(pfx+'-gps-coords');
-  if(statEl)statEl.textContent='Acquiring GPS…';
+  if(statEl)statEl.textContent='Acquiring GPS… (improves to ±5 m)';
   if(crdEl)crdEl.textContent='Please wait…';
   setGpsPill(pfx,'Requesting device GPS…','warn');
   const btn=document.getElementById(pfx+'-gps-btn');if(btn)btn.textContent='⏳ Detecting…';
-  // file:// protocol note for Android
-  if(window.location.protocol==='file:'&&navigator.userAgent.indexOf('Android')>-1){
-    if(statEl)statEl.textContent='GPS via Network…';
-    tryIP(pfx);return;
-  }
-  if(navigator.geolocation){
-    navigator.geolocation.getCurrentPosition(
-      pos=>gpsOK(pfx,pos.coords.latitude,pos.coords.longitude,
-        pos.coords.accuracy?'±'+Math.round(pos.coords.accuracy)+'m':''),
-      err=>{
-        console.warn('GPS error',err.code,err.message);
-        const msg=err.code===1?'Permission denied, trying network...':'GPS unavailable, trying network...';
-        if(statEl)statEl.textContent=msg;
-        setGpsPill(pfx,'GPS blocked — trying network location...','warn');
-        tryIP(pfx);
-      },
-      {enableHighAccuracy:true,timeout:20000,maximumAge:0}
-    );
-  }else{
-    if(statEl)statEl.textContent='Geolocation not supported';
-    tryIP(pfx);
-  }
+  if(!navigator.geolocation&&!window.__estGeoWatch){if(statEl)statEl.textContent='Geolocation not supported';gpsFail(pfx,'Geolocation not supported — enter manually');return;}
+  _estGeoStart(pfx);
 }
 function changeParam(id,delta,mn,mx){
   const el=document.getElementById(id);if(!el)return;
@@ -3500,7 +3513,7 @@ function logAdultHouse(){
   buildAdultMatrix();updateTimeCalc('a');renderAdultHouses();updateAdultSummary();saveDraft('adult');
   if(btn)btn.disabled=false;
   showToast(code+' logged — '+total+' mosquito'+(total!==1?'es':'')+' ✓','check');
-  if(navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>{const h=aS.houses.find(h=>h.id===entry.id);if(h){h.lat=p.coords.latitude;h.lng=p.coords.longitude;saveDraft('adult');}},()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:8000});}
+  _estGeoBest(p=>{if(!p)return;const h=aS.houses.find(h=>h.id===entry.id);if(h){h.lat=p.lat;h.lng=p.lng;h.gpsAccuracy=p.acc;saveDraft('adult');}});
 }
 function proceedToAdultReview(){if(!aS.houses.length){document.getElementById('a-coll-warn').style.display='flex';return;}document.getElementById('a-coll-warn').style.display='none';populateAdultReview();showScreen('adult-review');}
 function renderAdultHouses(){
@@ -3663,7 +3676,7 @@ function saveAdultSurvey(){
   if(!_estDateOk(aS.date))return;
   const _irr=_estIrregular('adult');if(_irr.length&&!confirm('Please check before saving:\n\u2022 '+_irr.join('\n\u2022 ')+'\n\nSave anyway?'))return;
   window._estSaving=true;setTimeout(()=>{window._estSaving=false;},2500);
-  TrackRecorder.stop();saveLastZone('a');const s=aSnap();let saved=[];try{saved=JSON.parse(localStorage.getItem(A_SAVED)||'[]');}catch(e){}saved.unshift(s);try{localStorage.setItem(A_SAVED,JSON.stringify(saved));}catch(e){showToast('Storage full','warn');return;}clearDraft('adult');_clearFormFields('a');activeSavedTab='adult';lastSavedId=s.id;lastSavedType='adult';document.getElementById('success-modal').classList.add('open');ghAutoSync(s,'adult');_resetFormAfterSave('adult');}
+  _estGeoStop();TrackRecorder.stop();saveLastZone('a');const s=aSnap();let saved=[];try{saved=JSON.parse(localStorage.getItem(A_SAVED)||'[]');}catch(e){}saved.unshift(s);try{localStorage.setItem(A_SAVED,JSON.stringify(saved));}catch(e){showToast('Storage full','warn');return;}clearDraft('adult');_clearFormFields('a');activeSavedTab='adult';lastSavedId=s.id;lastSavedType='adult';document.getElementById('success-modal').classList.add('open');ghAutoSync(s,'adult');_resetFormAfterSave('adult');}
 
 
 /* ── CONTAINER TYPES ────────────────────────────────────── */
@@ -3827,7 +3840,7 @@ function logLarvalHouse(){
   resetLarvalCurForm();renderLarvalHouses();updateLarvalSummary();saveDraft('larval');
   if(btn)btn.disabled=false;
   showToast(code+' logged — Cont:'+entry.containers+' +ve:'+entry.positive+(isHousePositive?' ★':'')+'  ✓','check');
-  if(navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>{const h=lS.houses.find(h=>h.id===entry.id);if(h){h.lat=p.coords.latitude;h.lng=p.coords.longitude;saveDraft('larval');}},()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:8000});}
+  _estGeoBest(p=>{if(!p)return;const h=lS.houses.find(h=>h.id===entry.id);if(h){h.lat=p.lat;h.lng=p.lng;h.gpsAccuracy=p.acc;saveDraft('larval');}});
 }
 function proceedToLarvalReview(){
   const warn=document.getElementById('l-coll-warn');
@@ -3860,7 +3873,7 @@ function logDipSite(){
   resetDipForm();renderDipSites();updateLarvalSummary();saveDraft('larval');
   if(btn)btn.disabled=false;
   showToast(code+' logged — D:'+d+' L:'+l+' P:'+p+' ✓','check');
-  if(navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>{const ds=lS.dipSites.find(ds=>ds.id===entry.id);if(ds){ds.lat=p.coords.latitude;ds.lng=p.coords.longitude;saveDraft('larval');}},()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:8000});}
+  _estGeoBest(p=>{if(!p)return;const ds=lS.dipSites.find(ds=>ds.id===entry.id);if(ds){ds.lat=p.lat;ds.lng=p.lng;ds.gpsAccuracy=p.acc;saveDraft('larval');}});
 }
 function renderDipSites(){
   const list=document.getElementById('ds-list'),empty=document.getElementById('ds-empty');
@@ -3943,7 +3956,7 @@ function saveLarvalSurvey(){
   if(!_estLarvalReady())return;
   const _irr=_estIrregular('larval');if(_irr.length&&!confirm('Please check before saving:\n\u2022 '+_irr.join('\n\u2022 ')+'\n\nSave anyway?'))return;
   window._estSaving=true;setTimeout(()=>{window._estSaving=false;},2500);
-  TrackRecorder.stop();saveLastZone('l');const s=lSnap();let saved=[];try{saved=JSON.parse(localStorage.getItem(L_SAVED)||'[]');}catch(e){}saved.unshift(s);try{localStorage.setItem(L_SAVED,JSON.stringify(saved));}catch(e){showToast('Storage full','warn');return;}clearDraft('larval');_clearFormFields('l');activeSavedTab='larval';lastSavedId=s.id;lastSavedType='larval';document.getElementById('success-modal').classList.add('open');ghAutoSync(s,'larval');_resetFormAfterSave('larval');}
+  _estGeoStop();TrackRecorder.stop();saveLastZone('l');const s=lSnap();let saved=[];try{saved=JSON.parse(localStorage.getItem(L_SAVED)||'[]');}catch(e){}saved.unshift(s);try{localStorage.setItem(L_SAVED,JSON.stringify(saved));}catch(e){showToast('Storage full','warn');return;}clearDraft('larval');_clearFormFields('l');activeSavedTab='larval';lastSavedId=s.id;lastSavedType='larval';document.getElementById('success-modal').classList.add('open');ghAutoSync(s,'larval');_resetFormAfterSave('larval');}
 
 /* ── CSV EXPORT ─────────────────────────────────────────── */
 function buildAdultCSV(s){

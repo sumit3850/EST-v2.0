@@ -45,6 +45,23 @@
     }
   } catch (e) {}
 
+  /* ── precise foreground location: the web app's warm GPS watch uses the native fused location service here ── */
+  try {
+    if (P.Geolocation && P.Geolocation.watchPosition) {
+      window.__estGeoWatch = {
+        start(cb, err) {
+          const h = { id: null, stopped: false };
+          P.Geolocation.watchPosition({ enableHighAccuracy: true, timeout: 30000, maximumAge: 0 }, (pos, e) => {
+            if (e) { if (err) err(e); return; }
+            if (pos && pos.coords && !h.stopped) cb({ latitude: pos.coords.latitude, longitude: pos.coords.longitude, accuracy: pos.coords.accuracy, time: pos.timestamp || Date.now() });
+          }).then(id => { h.id = id; if (h.stopped) P.Geolocation.clearWatch({ id }).catch(() => {}); }).catch(e => { if (err) err(e); });
+          return h;
+        },
+        stop(h) { if (!h) return; h.stopped = true; if (h.id) P.Geolocation.clearWatch({ id: h.id }).catch(() => {}); }
+      };
+    }
+  } catch (e) {}
+
   /* ── status bar & splash ── */
   try { P.StatusBar && P.StatusBar.setBackgroundColor && P.StatusBar.setBackgroundColor({ color: '#0d2018' }); } catch (e) {}
   try { P.StatusBar && P.StatusBar.setStyle && P.StatusBar.setStyle({ style: 'DARK' }); } catch (e) {}
