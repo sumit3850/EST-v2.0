@@ -3,7 +3,7 @@
 do $$
 declare t text;
 begin
-  foreach t in array array['localities_master','ovitraps','ovitrap_readings','followups','breeding_sites','site_observations'] loop
+  foreach t in array array['localities_master','ovitraps','ovitrap_readings','lighttrap_readings','followups','breeding_sites','site_observations'] loop
     execute format('drop trigger if exists est_audit on public.%I', t);
     execute format('drop trigger if exists stamp_created_by on public.%I', t);
   end loop;
@@ -15,6 +15,7 @@ drop table if exists public.site_observations;
 drop table if exists public.breeding_sites;
 drop table if exists public.followups;
 drop table if exists public.ovitrap_readings;
+drop table if exists public.lighttrap_readings;
 drop table if exists public.ovitraps;
 drop table if exists public.localities_master;
 drop table if exists public.ews_alerts;

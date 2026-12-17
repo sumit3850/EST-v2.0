@@ -16,13 +16,13 @@
   const localGet = k => { try{ return JSON.parse(localStorage.getItem(k) || '[]'); }catch(e){ return []; } }, localSet = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
 
   /* ── data ── */
-  let master = [], followups = [], traps = [], readings = [], sites = [], obs = [], missing = {}, loadedOnce = false;
+  let master = [], followups = [], traps = [], readings = [], lights = [], sites = [], obs = [], missing = {}, loadedOnce = false;
   const sqlNote = 'Section tables not found — run <b>supabase-schema-v13-vector-sections.sql</b> in the Supabase SQL Editor once. Until then this panel works from this browser only.';
   window.estLoadSections = async function(){
     const get = async (k, path, fallbackKey) => { try{ const rows = await rest(path) || []; missing[k] = false; return rows; }catch(e){ missing[k] = /missing/.test(e.message); return fallbackKey ? localGet(fallbackKey) : []; } };
     master = await get('master', 'localities_master?select=*&active=eq.true&order=district.asc,name.asc&limit=5000', 'est3_master');
     followups = await get('followups', 'followups?select=*&order=due_at.asc&limit=3000');
-    traps = await get('traps', 'ovitraps?select=*&limit=5000'); readings = await get('readings', 'ovitrap_readings?select=*&order=week_start.desc&limit=5000');
+    traps = await get('traps', 'ovitraps?select=*&limit=5000'); readings = await get('readings', 'ovitrap_readings?select=*&order=week_start.desc&limit=5000'); lights = await get('lights', 'lighttrap_readings?select=*&order=trap_date.desc&limit=5000');
     sites = await get('sites', 'breeding_sites?select=*&limit=5000'); obs = await get('obs', 'site_observations?select=*&order=obs_date.desc&limit=10000');
     loadedOnce = true; window._estMaster = master; window._estFollowups = followups; window._estSites = sites; window._estSiteObs = obs; window._estOviReadings = readings;
     try{ if (window._estEwsClear) _estEwsClear(); }catch(e){}
@@ -30,6 +30,7 @@
     try{ if ($('#panel-analytics.active') && window.estRenderAnalytics) estRenderAnalytics(); }catch(e){}
     try{ if ($('#panel-localities.active')) estRenderMaster(); }catch(e){}
     try{ if ($('#panel-weekly.active')) estRenderWeekly(); }catch(e){}
+    try{ if ($('#panel-traps.active')) estRenderTraps(); }catch(e){}
     try{ if ($('#panel-maps.active') && window.estRenderMaps) estRenderMaps(); }catch(e){}
     try{ if (window._estEwsPublish) setTimeout(() => _estEwsPublish(), 1500); }catch(e){}
   };
@@ -46,6 +47,22 @@
     return `<section class="ecard ecard-p" style="min-width:0"><div class="ehome-head" style="padding:0 0 8px"><div><h2 class="eh2" style="margin:0">Ovitraps</h2><div class="esub">${rs.length ? traps.filter(t => inDist(t, dist)).length + ' traps registered · ' + rs.length + ' readings' : 'No ovitrap readings yet — traps and weekly egg counts are logged inside the Aedes larval survey on the phone'}${missing.readings ? ' · ' + sqlNote.replace(/<[^>]+>/g, '') : ''}</div></div>${k.n ? `<span class="pl ${k.oi >= .2 ? 'pl-err' : k.oi >= .1 ? 'pl-warn' : 'pl-ok'}">OI ${pct(k.oi)} · ${f1(k.mean)} eggs/trap in the period</span>` : ''}</div>
       ${rs.length ? V().chart({ labels:weeks.map(w => new Date(w + 'T00:00:00').toLocaleDateString('en-IN', { day:'numeric', month:'short' })), series:[{ name:'Ovitrap index % (positive traps)', color:'var(--e-c1)', type:'bar', values:byW.map(o => o.oi) }, { name:'Mean eggs per trap', color:'var(--e-c2)', values:byW.map(o => o.mean), y2:true }], y2:true, label:'Ovitrap index by week', height:210 }) : ''}
       ${lt.length ? `<div class="etbl-wrap" style="margin-top:10px"><table class="etbl"><thead><tr><th>Trap</th><th>Locality</th><th>Last reading</th><th class="num">Eggs</th><th>Result</th></tr></thead><tbody>${lt.slice(0, 20).map(r => `<tr><td class="strong">${esc(r.trap_code)}</td><td>${esc(r.locality || '')}<div class="esub" style="font-size:11px">${esc(r.district || '')}</div></td><td>${fmtD(r.read_date || r.week_start)}</td><td class="num">${r.eggs}</td><td>${r.positive ? '<span class="pl pl-err">Positive</span>' : '<span class="pl pl-ok">Negative</span>'}</td></tr>`).join('')}</tbody></table></div>` : ''}</section>`; };
+
+
+  /* ═══ Traps page: ovitraps and UV light traps, their own indices and graphs ═══ */
+  window.estRenderTraps = function(){ const host = $('#tp-body'); if (!host) return; if (!loadedOnce){ estLoadSections(); return; }
+    const dist = ($('#tp-dist') || {}).value || 'all'; const dsel = $('#tp-dist'); if (dsel && dsel.options.length <= 1){ const ds = [...new Set(traps.map(t => t.district).concat(readings.map(r => r.district), lights.map(r => r.district)).filter(Boolean))].sort(); dsel.innerHTML = '<option value="all">All districts</option>' + ds.map(d => `<option>${esc(d)}</option>`).join(''); }
+    const now = monday(today()); const weeks = []; for (let i = 11; i >= 0; i--) weeks.push(iso(new Date(now - i * 7 * DAY))); const wl = weeks.map(w => new Date(w + 'T00:00:00').toLocaleDateString('en-IN', { day:'numeric', month:'short' }));
+    const ls = lights.filter(r => inDist(r, dist)); const byW = weeks.map(w => { const x = ls.filter(r => iso(monday(new Date(r.trap_date + 'T00:00:00'))) === w); const tn = x.reduce((a, r) => a + (+r.hours || 12) / 12, 0); const g = k => x.reduce((a, r) => a + (+r[k] || 0), 0); return { n:x.length, tn, an:tn ? g('anopheles') / tn : null, cx:tn ? g('culex') / tn : null, ae:tn ? g('aedes') / tn : null, ot:tn ? g('other') / tn : null }; });
+    const last4 = ls.filter(r => new Date(r.trap_date + 'T00:00:00') >= new Date(now - 28 * DAY)); const tn4 = last4.reduce((a, r) => a + (+r.hours || 12) / 12, 0); const g4 = k => last4.reduce((a, r) => a + (+r[k] || 0), 0);
+    const lt = {}; ls.forEach(r => { if (!lt[r.trap_code] || r.trap_date > lt[r.trap_code].trap_date) lt[r.trap_code] = r; });
+    host.innerHTML = `<div class="ov-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">${(() => { const k = _estOviKpi(); const rs = readings.filter(r => inDist(r, dist) && new Date(r.read_date + 'T00:00:00') >= new Date(now - 28 * DAY)); const pos = rs.filter(r => r.positive).length; return kpi('Ovitrap index, 4 weeks', rs.length ? (pos / rs.length * 100).toFixed(0) + '%' : '—', rs.length ? `${pos} of ${rs.length} readings positive` : 'no readings', rs.length ? (pos / rs.length >= .2 ? '#ea4d4d' : pos / rs.length >= .1 ? '#ffa21d' : '#17c666') : 'var(--e-head)') + kpi('Eggs per trap', rs.length ? (rs.reduce((a, r) => a + (+r.eggs || 0), 0) / rs.length).toFixed(1) : '—', 'mean over 4 weeks'); })()}${kpi('Light-trap nights, 4 weeks', last4.length, `${traps.filter(t => t.kind === 'light' && inDist(t, dist)).length} light traps registered`)}${kpi('Per trap-night (12 h)', tn4 ? (g4('total') / tn4).toFixed(1) : '—', tn4 ? `An. ${(g4('anopheles') / tn4).toFixed(1)} · Cx. ${(g4('culex') / tn4).toFixed(1)} · Ae. ${(g4('aedes') / tn4).toFixed(1)} · other ${(g4('other') / tn4).toFixed(1)}` : 'no light-trap readings')}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-top:14px">${_estOviPanel(dist)}
+        <section class="ecard ecard-p" style="min-width:0"><div class="ehome-head" style="padding:0 0 8px"><div><h2 class="eh2" style="margin:0">UV light traps</h2><div class="esub">${ls.length ? ls.length + ' trap-nights · mosquitoes per 12-hour trap-night, by genus, by week' : 'No light-trap readings yet — logged on the phone under Traps'}${missing.lights ? ' · ' + sqlNote.replace(/<[^>]+>/g, '') : ''}</div></div></div>
+          ${ls.length ? V().chart({ labels:wl, series:[{ name:'Anopheles', color:'var(--e-teal)', values:byW.map(o => o.an) }, { name:'Culex', color:'var(--e-c2)', values:byW.map(o => o.cx) }, { name:'Aedes', color:'var(--e-c1)', values:byW.map(o => o.ae) }, { name:'Other', color:'#6b7280', dash:'4 3', values:byW.map(o => o.ot) }], label:'Light-trap density by week', height:210 }) : ''}
+          ${Object.keys(lt).length ? `<div class="etbl-wrap" style="margin-top:10px"><table class="etbl"><thead><tr><th>Trap</th><th>Locality</th><th>Last night</th><th class="num">Hours</th><th class="num">An.</th><th class="num">Cx.</th><th class="num">Ae.</th><th class="num">Other</th></tr></thead><tbody>${Object.values(lt).sort((a, b) => b.trap_date.localeCompare(a.trap_date)).slice(0, 20).map(r => `<tr><td class="strong">${esc(r.trap_code)}</td><td>${esc(r.locality || '')}<div class="esub" style="font-size:11px">${esc(r.district || '')}</div></td><td>${fmtD(r.trap_date)}</td><td class="num">${r.hours}</td><td class="num">${r.anopheles}</td><td class="num">${r.culex}</td><td class="num">${r.aedes}</td><td class="num">${r.other}</td></tr>`).join('')}</tbody></table></div>` : ''}</section>
+      </div>
+      <div class="esub" style="margin-top:12px">Ovitrap index (OI) = share of traps with eggs; eggs per trap = mean count. Light-trap density = catch per 12-hour trap-night. Both come from the Traps module on the phone and stay apart from the larval survey indices (HI, CI, BI, larvae per dip).</div>`; };
 
   /* ═══ follow-ups ═══ */
   const fuStatus = f => f.status === 'done' ? 'done' : f.status === 'cancelled' ? 'cancelled' : new Date(f.due_at) < today() ? 'overdue' : 'due';

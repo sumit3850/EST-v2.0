@@ -45,6 +45,7 @@ async function _estPullMaster(force){
 const _EST_LOC_FORMS={l:'l-district',a:'a-district',ml:'ml-district',ma:'ma-district'};
 function _estLocList(district){const all=_estJ(EST_LOC_KEY);return all.filter(x=>!district||x.district===district).map(x=>x.name).filter(Boolean).sort((a,b)=>a.localeCompare(b));}
 function _estLocApply(p){
+  return; // owner's decision 17 Dec: locality stays free text on the phone; the master list and the mapping tool live on the dashboard
   const ta=document.getElementById(p+'-location');if(!ta)return;const dsel=document.getElementById(_EST_LOC_FORMS[p]);const district=dsel?dsel.value:'';
   const names=_estLocList(district);let sel=document.getElementById(p+'-location-sel');
   if(!names.length){if(sel)sel.parentElement.style.display='none';ta.style.display='';ta.readOnly=false;return;}

@@ -171,6 +171,12 @@
       </div>
 
       <!-- ═══ Aedes risk report (preview) — the live risk-card and the on-screen report are moved in here ═══ -->
+    <div class="panel" id="panel-traps">
+      <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0">Traps</h1><div class="esub">Ovitraps (eggs per trap per week, ovitrap index) and UV light traps (mosquitoes per trap-night by genus). A separate module with its own indices, not part of the larval survey densities.</div></div><div><label class="elab">District</label><select class="ein" id="tp-dist" onchange="estRenderTraps()"><option value="all">All districts</option></select></div></div>
+        <div id="tp-body"></div>
+      </div>
+    </div>
     <div class="panel" id="panel-fieldreport">
       <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0" id="fr-title">Field report</h1><div class="esub">Per worker and week, by vector section: surveys and houses, positives, containers, breeding sites, case responses on time or late, follow-ups done against due, GPS accuracy and irregular entries saved past.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ebtn" onclick="estFrExcel()">Excel</button><button class="ebtn ebtn-primary" onclick="estFrPrint()">Print / PDF</button></div></div>
@@ -215,7 +221,7 @@
         <section class="ecard">
           <div class="ecard-head" style="padding:12px 16px 6px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 class="eh2" style="margin:0">Cases</h2><span class="esub" id="cs-count"></span></div>
           <div class="esub" style="padding:0 16px 8px">Before = Aedes indices from houses inside the circle in the 30 days up to the case date · After = the 30 days from the response survey.</div>
-          <div class="etbl-wrap"><table class="etbl" id="cs-table"><thead><tr><th>Date</th><th>Disease</th><th>Locality</th><th>Response</th><th>Due</th><th>Assigned</th><th>Done</th><th class="num">HI before → after</th><th class="num">CI</th><th class="num">BI</th><th></th></tr></thead><tbody></tbody></table></div>
+          <div class="etbl-wrap"><table class="etbl" id="cs-table"><thead><tr><th>Date</th><th>Disease</th><th>Locality</th><th>Response</th><th>Due</th><th>Assigned</th><th>Done</th><th>Action taken</th><th class="num">HI before → after</th><th class="num">CI</th><th class="num">BI</th><th></th></tr></thead><tbody></tbody></table></div>
         </section>
       </div>
     </div>

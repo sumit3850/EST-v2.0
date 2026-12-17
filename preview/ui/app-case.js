@@ -89,7 +89,8 @@ function _estTaskCard(t,dark){
     +'<div style="margin:0 0 10px">'+_estTaskMap(t,true)+'</div>'
     +'<div class="mod-btns"><button class="mod-new" style="background:rgba(255,152,0,.18);border:1.5px solid rgba(255,152,0,.6);color:#ffb74d;" onclick="_estStartCaseSurvey(\''+esc(t.id)+'\')"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>Start survey around case</button></div></div>';
   return '<div class="saved-item" style="border-left:3px solid #ff9800;margin-bottom:8px"><div class="sit-info" style="padding:2px 0"><div class="sit-headline"><span style="font-size:9px;background:rgba(255,152,0,.18);color:#e65100;padding:1px 6px;border-radius:8px;font-weight:700;flex-shrink:0;">CASE RESPONSE</span><div class="sit-title">'+esc(dis)+' · '+esc(c.locality||t.locality||'')+'</div></div>'
-    +'<div class="sit-meta">'+esc(t.task||'Survey around case, within 48 h')+' · <b style="color:'+dueCol+'">'+esc(d.txt)+'</b>'+(sub?' · '+sub:'')+'</div>'
+    +'<div class="sit-meta">'+esc(t.task||'Survey around case, within 48 h')+' · <b style="color:'+dueCol+'">'+esc(d.txt)+'</b>'+(sub?' · '+sub:'')+(c.case_date?' · onset / report '+esc(String(c.case_date).split('-').reverse().join('-')):'')+'</div>'
+    +'<div style="font-size:11px;color:var(--osv);margin-top:4px;line-height:1.45;"><b style="color:var(--os)">Record:</b> GPS at the case house (log it first) · survey date · all houses within '+(c.radius_m||400)+' m · positive houses and containers · action taken</div>'
     +'<div style="margin:8px 0 6px">'+_estTaskMap(t,false)+'</div>'
     +'<button onclick="_estStartCaseSurvey(\''+esc(t.id)+'\')" style="width:100%;height:36px;background:rgba(255,152,0,.12);border:1.5px solid rgba(255,152,0,.6);border-radius:var(--rmd);font-size:12px;font-weight:700;color:#e65100;cursor:pointer;">Start survey around case</button></div></div>';
 }
@@ -112,13 +113,25 @@ function _estStartCaseSurvey(taskId){
   setTimeout(()=>{getGPS('l');TrackRecorder.start();},400);
   showToast('Case response: log the case house first','check');
 }
+const _EST_CASE_ACTIONS={'':'Not yet','source_reduction':'Source reduction done','larvicide':'Larvicide applied','fogging':'Fogging / space spray requested','health_education':'Health education given','referred':'Referred to PHC / MO','none_needed':'No action needed'};
+function _estCaseSetAction(v){lS.caseAction=v;try{saveDraft('larval');}catch(e){}_estCaseBanner();}
 function _estCaseBanner(){
   const b=document.getElementById('est-case-banner');if(!b)return;
   if(!lS.caseId){b.style.display='none';b.innerHTML='';return;}
   const t=_estTasks().find(x=>String(x.id)===String(lS.taskId));const c=(t&&t.case)||{};
-  const n=lS.houses.length;
+  const hs=lS.houses||[];const n=hs.length;const first=hs[0];const gps=!!(first&&parseFloat(first.lat)&&parseFloat(first.lng));const pos=hs.filter(h=>h.housePositive||(+h.positive||0)>0).length;const cont=hs.reduce((a,h)=>a+(+h.containers||0),0);const R=c.radius_m||400;
+  const tick=(ok,txt)=>'<div style="display:flex;gap:7px;align-items:flex-start;font-size:12px;line-height:1.45;"><span style="flex:none;width:16px;height:16px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;background:'+(ok?'#2e7d32':'rgba(0,0,0,.08)')+';color:'+(ok?'#fff':'var(--osv)')+';margin-top:1px;">'+(ok?'✓':'')+'</span><span>'+txt+'</span></div>';
   b.style.display='block';
-  b.innerHTML='<div style="background:rgba(255,152,0,.1);border:1.5px solid rgba(255,152,0,.5);border-radius:var(--rmd);padding:9px 11px;margin-bottom:12px;font-size:12px;color:var(--os);"><b style="color:#e65100">Case response</b> · '+(_EST_DISEASE[c.disease]||'')+' · '+String(lS.location||'').replace(/</g,'&lt;')+(lS.caseRef?' · ref '+String(lS.caseRef).replace(/</g,'&lt;'):'')+'<br>'+(n?'House 1 is the case house — its GPS becomes the case point. Cover the '+(c.radius_m||400)+' m circle around it.':'Log the <b>case house first</b>; its GPS becomes the case point. Then the houses within '+(c.radius_m||400)+' m.')+'</div>';
+  b.innerHTML='<div style="background:rgba(255,152,0,.1);border:1.5px solid rgba(255,152,0,.5);border-radius:var(--rmd);padding:10px 11px;margin-bottom:12px;color:var(--os);">'
+    +'<div style="font-size:12px;margin-bottom:7px;"><b style="color:#e65100">Case response</b> · '+(_EST_DISEASE[c.disease]||'')+' case · '+String(lS.location||'').replace(/</g,'&lt;')+(c.case_date?' · onset / report '+String(c.case_date).split('-').reverse().join('-'):'')+(lS.caseRef?' · ref '+String(lS.caseRef).replace(/</g,'&lt;'):'')+'</div>'
+    +'<div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--osv);margin-bottom:5px;">Must record</div>'
+    +'<div style="display:flex;flex-direction:column;gap:4px;">'
+    +tick(!!lS.date,'Survey date: '+(lS.date||'—'))
+    +tick(gps,'GPS of the case house — log the <b>case house first</b> (HH-001); its fix becomes the case point'+(gps?' ✓ ±'+(first.gpsAccuracy?Math.round(first.gpsAccuracy)+' m':'?'):''))
+    +tick(n>0,'Houses covered within '+R+' m of the case: <b>'+n+'</b> logged'+(n&&n<10?' — cover all houses in the circle':''))
+    +tick(n>0,'Positive houses: <b>'+pos+'</b> · containers checked: <b>'+cont+'</b> (every wet container, with type)')
+    +tick(!!lS.caseAction,'Action taken: <select onchange="_estCaseSetAction(this.value)" style="height:28px;border:1.5px solid var(--olv);border-radius:var(--rsm);font-size:12px;color:var(--os);background:var(--sf);padding:0 6px;">'+Object.keys(_EST_CASE_ACTIONS).map(k=>'<option value="'+k+'"'+(k===(lS.caseAction||'')?' selected':'')+'>'+_EST_CASE_ACTIONS[k]+'</option>').join('')+'</select>')
+    +'</div><div style="font-size:11px;color:var(--osv);margin-top:7px;">Save within 48 h of the case entry. Saving closes the task and sends the survey, the case point and the action to the dashboard.</div></div>';
 }
 document.addEventListener('DOMContentLoaded',()=>{
   const _ss=window.showScreen;

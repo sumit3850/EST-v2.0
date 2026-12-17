@@ -24,8 +24,9 @@ function _estMyWeekData(off){
   const log=_estDoneLog().filter(e=>{const d=new Date(e.at);return d>=from&&d<=to;});
   const caseOn=log.filter(e=>e.kind==='case'&&e.onTime).length,caseLate=log.filter(e=>e.kind==='case'&&!e.onTime).length;
   const fuDone=log.filter(e=>e.kind==='followup').length;const fuDue=_estJ(EST_FU_KEY).filter(f=>{const d=new Date(f.due_at);return d>=from&&d<=to;}).length+log.filter(e=>e.kind==='followup'&&e.dueAt&&new Date(e.dueAt)>=from&&new Date(e.dueAt)<=to).length;
+  const traps=(typeof _estTrapReads==='function'?_estTrapReads():[]).filter(r=>{const d=new Date((r.read_date||r.trap_date||'')+'T00:00:00');return d>=from&&d<=to;});
   const tot=Object.values(by).reduce((a,o)=>{a.surveys+=o.surveys;a.houses+=o.houses;a.posH+=o.posH;a.cont+=o.cont;a.posC+=o.posC;a.sites+=o.sites;a.posS+=o.posS;a.acc=a.acc.concat(o.acc);a.irr+=o.irr;return a;},{surveys:0,houses:0,posH:0,cont:0,posC:0,sites:0,posS:0,acc:[],irr:0});
-  return {from,to,by,tot,caseOn,caseLate,fuDone,fuDue,accMean:tot.acc.length?tot.acc.reduce((a,b)=>a+b,0)/tot.acc.length:null};
+  return {from,to,by,tot,traps:traps.length,caseOn,caseLate,fuDone,fuDue,accMean:tot.acc.length?tot.acc.reduce((a,b)=>a+b,0)/tot.acc.length:null};
 }
 function _estRenderMyWeek(){
   const host=document.getElementById('est-myweek');const line=document.getElementById('est-myweek-line');
@@ -38,7 +39,7 @@ function _estRenderMyWeek(){
     +'<div class="sdf-top"><span class="sdf-ttl">My week · '+lab+'</span><div class="sdf-chips" style="padding:0">'+chip(0,'This week')+chip(1,'Last week')+'</div></div>'
     +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0;">'+[['Surveys',d.tot.surveys],['Houses',d.tot.houses],['Positive',d.tot.posH],['Sites',d.tot.sites]].map(([l,v])=>'<div style="background:var(--sf);border:1px solid var(--olv);border-radius:var(--rsm);padding:6px 4px;text-align:center;"><div style="font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--osv);">'+l+'</div><div style="font-family:var(--mono);font-size:16px;font-weight:700;color:var(--os);">'+v+'</div></div>').join('')+'</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:11px;color:var(--os);"><thead><tr style="font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:var(--osv);"><th style="text-align:left;padding:2px 0;">Section</th><th style="text-align:right;padding:2px 6px;">Surveys</th><th style="text-align:right;padding:2px 6px;">Houses·sites / +ve</th><th style="text-align:right;padding:2px 6px;">Containers / +ve</th></tr></thead><tbody>'+row('Aedes',d.by.aedes)+row('Anopheles',d.by.anopheles)+row('Culex',d.by.culex)+row('Other',d.by.other)+(d.tot.surveys?'':'<tr><td colspan="4" style="padding:6px 0;color:var(--osv);">No surveys saved in this week.</td></tr>')+'</tbody></table>'
-    +'<div style="font-size:11px;color:var(--osv);margin-top:6px;line-height:1.5;">Case responses on time / late: <b style="color:var(--os)">'+d.caseOn+' / '+d.caseLate+'</b> · follow-ups done / due: <b style="color:var(--os)">'+d.fuDone+' / '+d.fuDue+'</b> · GPS ±'+(d.accMean==null?'—':Math.round(d.accMean)+' m')+' · irregular warnings saved past: <b style="color:'+(d.tot.irr?'#e65100':'var(--os)')+'">'+d.tot.irr+'</b></div></div>';
+    +'<div style="font-size:11px;color:var(--osv);margin-top:6px;line-height:1.5;">Case responses on time / late: <b style="color:var(--os)">'+d.caseOn+' / '+d.caseLate+'</b> · follow-ups done / due: <b style="color:var(--os)">'+d.fuDone+' / '+d.fuDue+'</b> · trap readings: <b style="color:var(--os)">'+d.traps+'</b> · GPS ±'+(d.accMean==null?'—':Math.round(d.accMean)+' m')+' · irregular warnings saved past: <b style="color:'+(d.tot.irr?'#e65100':'var(--os)')+'">'+d.tot.irr+'</b></div></div>';
 }
 /* vector chips in Saved: filter the folder by section */
 let _estVecFilter='all';

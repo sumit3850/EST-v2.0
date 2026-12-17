@@ -539,7 +539,6 @@ body.lt-aedes #larval-ancx-block,body.lt-aedes #l-rev-dips{display:none !importa
       <div class="dash-sub" id="dash-sub-ver">EST v2.9.22</div>
 
     </div>
-    <div id="est-tasks-home"></div>
     <div style="font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.45);margin-bottom:11px;">Select Surveillance Module</div>
     <div class="mod-card">
       <div class="mod-hdr">
@@ -565,6 +564,7 @@ body.lt-aedes #larval-ancx-block,body.lt-aedes #l-rev-dips{display:none !importa
       </div>
       <div class="draft-pill" id="larval-draft-pill" style="display:none;"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg><span id="larval-draft-txt">Draft exists</span></div>
     </div>
+    <div id="est-tasks-home"></div>
     <!-- Manual Entry Card -->
     <div class="mod-card" style="background:rgba(255,152,0,.06);border-color:rgba(255,152,0,.35);">
       <div class="mod-hdr">
@@ -581,7 +581,17 @@ body.lt-aedes #larval-ancx-block,body.lt-aedes #l-rev-dips{display:none !importa
         </button>
       </div>
     </div>
-    <button onclick="goTo('about')" style="width:100%;padding:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:var(--rmd);display:flex;align-items:center;justify-content:center;gap:9px;color:rgba(255,255,255,.65);font-size:12px;font-weight:600;cursor:pointer;margin-top:8px;">
+    <div class="mod-card" style="background:rgba(94,53,177,.08);border-color:rgba(149,117,205,.45);">
+      <div class="mod-hdr">
+        <div class="mod-icon" style="background:rgba(149,117,205,.18);"><svg width="26" height="26" viewBox="0 0 24 24" fill="#b39ddb"><path d="M12 2a5 5 0 0 0-5 5v1H5v2h2v1a5 5 0 0 0 4 4.9V20H8v2h8v-2h-3v-4.1A5 5 0 0 0 17 11v-1h2V8h-2V7a5 5 0 0 0-5-5zm0 2a3 3 0 0 1 3 3v4a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3z"/></svg></div>
+        <div><div class="mod-name">Traps</div><div style="font-size:10px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.06em;">Ovitrap · UV light trap</div></div>
+      </div>
+      <div class="mod-desc">Fixed trap points with GPS. <b>Ovitrap</b>: eggs per trap per week, positive or negative (ovitrap index). <b>UV light trap</b>: mosquitoes caught per night by genus. Separate from the larval survey and its densities.</div>
+      <div class="mod-btns">
+        <button class="mod-new" onclick="showScreen('traps')" style="background:rgba(149,117,205,.18);border:1.5px solid rgba(149,117,205,.6);color:#d1c4e9;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>Log trap reading</button>
+      </div>
+    </div>
+    <button onclick="goTo('about')\" style="width:100%;padding:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:var(--rmd);display:flex;align-items:center;justify-content:center;gap:9px;color:rgba(255,255,255,.65);font-size:12px;font-weight:600;cursor:pointer;margin-top:8px;">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
       About <span id="dash-about-ver">EST v2.9.22</span>
     </button>
@@ -1353,17 +1363,6 @@ body.lt-aedes #larval-ancx-block,body.lt-aedes #l-rev-dips{display:none !importa
     <div class="sec-hdr"><svg width="18" height="18" viewBox="0 0 24 24" fill="var(--larval)"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span class="sec-lbl">Houses Logged</span></div>
     <div id="l-houses-empty" style="text-align:center;color:var(--osv);font-size:13px;padding:14px;background:var(--sfc);border-radius:var(--rmd);border:1px dashed rgba(21,101,192,.3);">No houses logged yet.</div>
     <div id="l-houses-list"></div>
-    <div class="sec-hdr" style="margin-top:14px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="var(--larval)"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span class="sec-lbl">Ovitraps</span></div>
-    <div style="background:var(--sfc);border:1px solid var(--olv);border-radius:var(--rmd);padding:11px;margin-bottom:10px;">
-      <div class="field"><label class="flabel">Trap (nearest first)</label><div class="sel-wrap"><select id="ot-trap" onchange="_estOtPick(this.value)"></select></div></div>
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;">
-        <div><div style="font-size:12px;font-weight:700;color:var(--os);">Eggs this week</div><div style="font-size:10px;color:var(--osv);" id="ot-pos">Negative</div></div>
-        <div class="cnt-row"><button class="cnt-btn" style="color:var(--larval);" onclick="_estOtEggs(-1)">-</button><div class="cnt-val" id="ot-eggs" style="min-width:40px;font-size:17px;font-weight:700;">0</div><button class="cnt-btn" style="color:var(--larval);" onclick="_estOtEggs(1)">+</button><button class="cnt-btn" style="color:var(--larval);width:auto;padding:0 10px;border-radius:18px;font-size:11px;" onclick="_estOtEggs(10)">+10</button></div>
-      </div>
-      <button class="btn-p larval-btn" style="height:44px;" onclick="_estOtLog()">Log trap reading</button>
-      <div style="font-size:11px;color:var(--osv);margin-top:8px;" id="ot-summary">No readings this survey</div>
-      <div id="ot-list" style="margin-top:8px;"></div>
-    </div>
     </div><!-- /larval-aedes-block -->
     <div id="larval-ancx-block">
     <div class="divider"></div>
@@ -1593,8 +1592,43 @@ body.lt-aedes #larval-ancx-block,body.lt-aedes #l-rev-dips{display:none !importa
     <div class="page-title">Case based</div>
     <div style="height:3px;width:36px;border-radius:2px;margin-bottom:14px;background:linear-gradient(90deg,#ff9800,#ffb74d);"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;"><span style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--osv);" id="cb-count">0 tasks</span><button onclick="_estPullMaster(true);_estPullTasks(true);showToast('Refreshing tasks…','check')" style="padding:6px 11px;background:var(--sf);border:1.5px solid var(--olv);border-radius:var(--rmd);font-size:11px;font-weight:700;color:var(--osv);cursor:pointer;">Refresh</button></div>
+    <div style="background:rgba(255,152,0,.08);border:1.5px solid rgba(255,152,0,.45);border-radius:var(--rmd);padding:10px 11px;margin-bottom:12px;font-size:12px;color:var(--os);line-height:1.5;"><b style="color:#e65100">What a case response must record</b><br>1. GPS at the <b>case house</b> — log it first, its fix becomes the case point. 2. Survey date (the case's onset / report date is on the task). 3. <b>All houses within the circle</b> (400 m unless set otherwise). 4. Positive houses and every wet container with its type. 5. <b>Action taken</b> (source reduction, larvicide, fogging, health education, referral). Save within 48 h — saving closes the task and sends everything to the dashboard. A revisit must cover the same house or site again.</div>
     <div id="cb-ews"></div>
     <div id="cb-list"></div>
+  </div>
+</div>
+
+<div class="screen" id="screen-traps">
+  <div class="scroll-area">
+    <div class="page-title">Traps</div>
+    <div style="height:3px;width:36px;border-radius:2px;margin-bottom:14px;background:linear-gradient(90deg,#5e35b1,#b39ddb);"></div>
+    <div class="sdf" id="tp-kind" style="margin-bottom:12px;"><div class="sdf-top"><span class="sdf-ttl">Trap type</span></div><div class="sdf-chips"><button class="sdf-chip active" data-k="ovitrap" onclick="_estTrapKind('ovitrap')">Ovitrap</button><button class="sdf-chip" data-k="light" onclick="_estTrapKind('light')">UV light trap</button></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+      <div class="field"><label class="flabel">District</label><div class="sel-wrap"><select id="tp-district" onchange="_estTrapPlace()"></select></div></div>
+      <div class="field"><label class="flabel">Locality</label><input id="tp-locality" placeholder="Village, ward…" onchange="_estTrapPlace()"></div>
+    </div>
+    <div class="field"><label class="flabel">Trap (nearest first)</label><div class="sel-wrap"><select id="tp-trap" onchange="_estTrapPick(this.value)"></select></div></div>
+    <div id="tp-ovi" style="background:var(--sfc);border:1px solid var(--olv);border-radius:var(--rmd);padding:11px;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 0;">
+        <div><div style="font-size:12px;font-weight:700;color:var(--os);">Eggs this week</div><div style="font-size:10px;color:var(--osv);" id="tp-pos">Negative</div></div>
+        <div class="cnt-row"><button class="cnt-btn" style="color:var(--larval);" onclick="_estTrapCnt('eggs',-1)">-</button><div class="cnt-val" id="tp-eggs" style="min-width:40px;font-size:17px;font-weight:700;">0</div><button class="cnt-btn" style="color:var(--larval);" onclick="_estTrapCnt('eggs',1)">+</button><button class="cnt-btn" style="color:var(--larval);width:auto;padding:0 10px;border-radius:18px;font-size:11px;" onclick="_estTrapCnt('eggs',10)">+10</button></div>
+      </div>
+    </div>
+    <div id="tp-light" style="display:none;background:var(--sfc);border:1px solid var(--olv);border-radius:var(--rmd);padding:11px;margin-bottom:10px;">
+      <div class="field"><label class="flabel">Hours the trap ran</label><input id="tp-hours" type="number" inputmode="decimal" value="12" min="1" max="24" step="0.5"></div>
+      <div style="display:flex;flex-direction:column;gap:0;background:rgba(94,53,177,.06);border-radius:var(--rsm);overflow:hidden;margin-bottom:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-bottom:1px solid rgba(94,53,177,.1);"><div style="font-size:12px;font-weight:700;color:var(--os);">Anopheles</div><div class="cnt-row"><button class="cnt-btn" onclick="_estTrapCnt('an',-1)">-</button><div class="cnt-val" id="tp-an" style="min-width:40px;font-size:17px;font-weight:700;">0</div><button class="cnt-btn" onclick="_estTrapCnt('an',1)">+</button><button class="cnt-btn" style="width:auto;padding:0 10px;border-radius:18px;font-size:11px;" onclick="_estTrapCnt('an',10)">+10</button></div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-bottom:1px solid rgba(94,53,177,.1);"><div style="font-size:12px;font-weight:700;color:var(--os);">Culex</div><div class="cnt-row"><button class="cnt-btn" onclick="_estTrapCnt('cx',-1)">-</button><div class="cnt-val" id="tp-cx" style="min-width:40px;font-size:17px;font-weight:700;">0</div><button class="cnt-btn" onclick="_estTrapCnt('cx',1)">+</button><button class="cnt-btn" style="width:auto;padding:0 10px;border-radius:18px;font-size:11px;" onclick="_estTrapCnt('cx',10)">+10</button></div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-bottom:1px solid rgba(94,53,177,.1);"><div style="font-size:12px;font-weight:700;color:var(--os);">Aedes</div><div class="cnt-row"><button class="cnt-btn" onclick="_estTrapCnt('ae',-1)">-</button><div class="cnt-val" id="tp-ae" style="min-width:40px;font-size:17px;font-weight:700;">0</div><button class="cnt-btn" onclick="_estTrapCnt('ae',1)">+</button><button class="cnt-btn" style="width:auto;padding:0 10px;border-radius:18px;font-size:11px;" onclick="_estTrapCnt('ae',10)">+10</button></div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 11px;"><div style="font-size:12px;font-weight:700;color:var(--os);">Other genera</div><div class="cnt-row"><button class="cnt-btn" onclick="_estTrapCnt('ot',-1)">-</button><div class="cnt-val" id="tp-ot" style="min-width:40px;font-size:17px;font-weight:700;">0</div><button class="cnt-btn" onclick="_estTrapCnt('ot',1)">+</button><button class="cnt-btn" style="width:auto;padding:0 10px;border-radius:18px;font-size:11px;" onclick="_estTrapCnt('ot',10)">+10</button></div></div>
+      </div>
+      <div style="font-size:11px;color:var(--osv);margin-bottom:8px;">Total <b id="tp-total" style="color:var(--os)">0</b> mosquitoes this trap-night</div>
+      <div class="field"><label class="flabel">Remark</label><input id="tp-remark" placeholder="Site, weather, damage…"></div>
+    </div>
+    <button class="btn-p larval-btn" style="height:46px;background:#5e35b1;" onclick="_estTrapLog()">Log reading</button>
+    <div class="sec-hdr" style="margin-top:14px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="#5e35b1"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg><span class="sec-lbl">Recent readings</span></div>
+    <div style="font-size:11px;color:var(--osv);margin-bottom:8px;" id="tp-summary"></div>
+    <div id="tp-list"></div>
   </div>
 </div>
 
@@ -2061,6 +2095,57 @@ const _sbAuth=(window.supabase&&window.supabase.createClient)?window.supabase.cr
 let _sbSession=null;
 if(_sbAuth){try{_sbAuth.auth.onAuthStateChange((_e,sess)=>{_sbSession=sess||null;});}catch(e){}}
 const EST_EMAIL_DOMAIN='@est-andaman.in';
+/* ── TRAP MODULE (preview): ovitraps and UV light traps, separate from the larval survey ──
+   Fixed trap points (code, kind, GPS, locality). A reading is one trap on one date:
+   ovitrap = eggs this week (positive when > 0); light trap = mosquitoes by genus for
+   the hours the trap ran. Readings are kept on the phone and pushed through the
+   offline queue to ovitrap_readings / lighttrap_readings. */
+const EST_TRAP_READ='est_trap_readings', EST_TRAP_LAST='est_trap_last';
+let _tp={kind:'ovitrap',trap:'',eggs:0,hours:12,an:0,cx:0,ae:0,ot:0};
+function _estTrapReads(){return _estJ(EST_TRAP_READ);}
+function _estTrapKind(k){_tp.kind=k;_tp.trap='';document.querySelectorAll('#tp-kind .sdf-chip').forEach(b=>b.classList.toggle('active',b.dataset.k===k));const ov=document.getElementById('tp-ovi'),lt=document.getElementById('tp-light');if(ov)ov.style.display=k==='ovitrap'?'block':'none';if(lt)lt.style.display=k==='light'?'block':'none';_estTrapOptions();}
+function _estTrapPlace(){const d=(document.getElementById('tp-district')||{}).value||'',l=((document.getElementById('tp-locality')||{}).value||'').trim();_estJset(EST_TRAP_LAST,{district:d,locality:l});_estTrapOptions();}
+function _estTrapOptions(){
+  const here=_estHere();const last=_estJ(EST_TRAP_LAST);const dist=Array.isArray(last)?'':(last.district||'');
+  let traps=_estJ(EST_OT_KEY).filter(t=>(t.kind||'ovitrap')===_tp.kind&&(!dist||!t.district||t.district===dist));
+  traps=traps.map(t=>Object.assign({},t,{_d:here&&t.lat&&t.lng?_estDistM(here.lat,here.lng,+t.lat,+t.lng):1e9})).sort((a,b)=>a._d-b._d);
+  const sel=document.getElementById('tp-trap');if(!sel)return;const cur=_tp.trap;
+  sel.innerHTML='<option value="" disabled'+(cur?'':' selected')+'>Select trap…</option>'+traps.slice(0,80).map(t=>'<option value="'+_estEsc(t.trap_code)+'"'+(t.trap_code===cur?' selected':'')+'>'+_estEsc(t.trap_code)+(t.locality?' · '+_estEsc(t.locality):'')+(t._d<1e9?' · '+(t._d<1000?Math.round(t._d)+' m':(t._d/1000).toFixed(1)+' km'):'')+'</option>').join('')+'<option value="__new">+ Add new trap at my GPS…</option>';
+}
+function _estTrapPick(v){
+  if(v==='__new'){const here=_estHere();const last=_estJ(EST_TRAP_LAST);const all=_estJ(EST_OT_KEY);const n=all.filter(t=>(t.kind||'ovitrap')===_tp.kind).length+1;const pfx=_tp.kind==='light'?'LT-':'OT-';const code=prompt('New '+(_tp.kind==='light'?'light trap':'ovitrap')+' code:',pfx+String(n).padStart(3,'0'));if(!code){_tp.trap='';_estTrapOptions();return;}
+    if(all.some(x=>x.trap_code===code.trim())){showToast('Trap code exists — pick it from the list','warn');_tp.trap=code.trim();_estTrapOptions();return;}
+    const t={trap_code:code.trim(),kind:_tp.kind,district:(Array.isArray(last)?'':last.district)||'',locality:(Array.isArray(last)?'':last.locality)||'',lat:here?here.lat:null,lng:here?here.lng:null,_local:true};all.push(t);_estJset(EST_OT_KEY,all);
+    _estQueuePush('ovitraps',[{trap_code:t.trap_code,kind:t.kind,district:t.district,locality:t.locality,lat:t.lat,lng:t.lng,created_by:(window._estUser&&window._estUser.username)||''}],'trap_code');_estFlushPushQueue().catch(()=>{});
+    _tp.trap=t.trap_code;_estTrapOptions();showToast('Trap '+t.trap_code+' added'+(here?' with GPS':' (no GPS yet)')+' ✓','check');return;}
+  _tp.trap=v;
+}
+function _estTrapCnt(k,d){_tp[k]=Math.max(0,(+_tp[k]||0)+d);const e=document.getElementById('tp-'+k);if(e)e.textContent=_tp[k];const p=document.getElementById('tp-pos');if(p&&k==='eggs')p.textContent=_tp.eggs>0?'Positive':'Negative';const tot=document.getElementById('tp-total');if(tot)tot.textContent=_tp.an+_tp.cx+_tp.ae+_tp.ot;}
+function _estTrapLog(){
+  if(!_tp.trap){showToast('Pick a trap first','warn');return;}
+  const t=_estJ(EST_OT_KEY).find(x=>x.trap_code===_tp.trap)||{};const me=(window._estUser&&window._estUser.username)||'';const date=_estLocalDate();const last=_estJ(EST_TRAP_LAST);const dist=t.district||(Array.isArray(last)?'':last.district)||'',loc=t.locality||(Array.isArray(last)?'':last.locality)||'';
+  const reads=_estTrapReads();const local_id=(_tp.kind==='light'?'lt-':'ot-')+_tp.trap+'-'+date;if(reads.some(r=>r.local_id===local_id)){showToast('A reading for '+_tp.trap+' today is already logged','warn');return;}
+  let row;if(_tp.kind==='ovitrap'){row={local_id,kind:'ovitrap',trap_code:_tp.trap,district:dist,locality:loc,week_start:_estMonday(new Date()),read_date:date,eggs:_tp.eggs,positive:_tp.eggs>0,read_by:me};_estQueuePush('ovitrap_readings',[Object.assign({},row,{kind:undefined})],'local_id');}
+  else{const hours=parseFloat((document.getElementById('tp-hours')||{}).value)||12;row={local_id,kind:'light',trap_code:_tp.trap,district:dist,locality:loc,trap_date:date,hours,anopheles:_tp.an,culex:_tp.cx,aedes:_tp.ae,other:_tp.ot,total:_tp.an+_tp.cx+_tp.ae+_tp.ot,remark:((document.getElementById('tp-remark')||{}).value||'').trim()||null,read_by:me};_estQueuePush('lighttrap_readings',[Object.assign({},row,{kind:undefined})],'local_id');}
+  reads.unshift(Object.assign({at:new Date().toISOString(),lat:t.lat||null,lng:t.lng||null},row));_estJset(EST_TRAP_READ,reads.slice(0,500));
+  _tp.trap='';_tp.eggs=0;_tp.an=0;_tp.cx=0;_tp.ae=0;_tp.ot=0;['eggs','an','cx','ae','ot'].forEach(k=>_estTrapCnt(k,0));const rm=document.getElementById('tp-remark');if(rm)rm.value='';
+  _estTrapOptions();_estTrapRender();showToast((row.kind==='light'?'Light-trap':'Ovitrap')+' reading logged ✓','check');_estFlushPushQueue().catch(()=>{});
+}
+function _estTrapDel(local_id){if(!confirm('Remove this reading from the phone? (A reading already synced stays in the cloud.)'))return;_estJset(EST_TRAP_READ,_estTrapReads().filter(r=>r.local_id!==local_id));_estTrapRender();}
+function _estTrapRender(){
+  const list=document.getElementById('tp-list'),sum=document.getElementById('tp-summary');if(!list)return;const reads=_estTrapReads();
+  const wk=_estMonday(new Date());const ov=reads.filter(r=>r.kind==='ovitrap'&&r.week_start===wk),lt=reads.filter(r=>r.kind==='light'&&r.trap_date>=wk);
+  if(sum)sum.textContent=(ov.length?'This week: '+ov.length+' ovitrap'+(ov.length===1?'':'s')+' · OI '+(ov.filter(r=>r.positive).length/ov.length*100).toFixed(0)+'% · '+(ov.reduce((a,r)=>a+(+r.eggs||0),0)/ov.length).toFixed(1)+' eggs/trap':'No ovitrap reading this week')+(lt.length?' · light traps: '+lt.reduce((a,r)=>a+r.total,0)+' mosquitoes in '+lt.length+' trap-night'+(lt.length===1?'':'s'):'');
+  const q=new Set(_estJ(EST_PUSH_KEY).flatMap(it=>(Array.isArray(it.rows)?it.rows:[it.rows]).map(r=>r&&r.local_id)));
+  list.innerHTML=reads.slice(0,40).map((r,i)=>'<div class="hli"><div class="hli-hdr" style="cursor:default"><div class="hli-left"><div class="hli-num" style="background:'+(r.kind==='light'?'#5e35b1':'var(--larval)')+';color:#fff;">'+(r.kind==='light'?'L':'O')+'</div><div class="hli-info"><div class="hli-name">'+_estEsc(r.trap_code)+' · '+_estEsc(r.read_date||r.trap_date||'')+'</div><div class="hli-meta">'+(r.kind==='light'?'<span>An '+r.anopheles+'</span><span>Cx '+r.culex+'</span><span>Ae '+r.aedes+'</span><span>Other '+r.other+'</span><span>'+r.hours+' h</span>':'<span>Eggs: '+r.eggs+'</span><span style="color:'+(r.positive?'#e53935':'var(--osv)')+'">'+(r.positive?'Positive':'Negative')+'</span>')+(r.locality?'<span>'+_estEsc(r.locality)+'</span>':'')+'<span style="color:'+(q.has(r.local_id)?'#e65100':'var(--primary)')+'">'+(q.has(r.local_id)?'Waiting to sync':'Synced')+'</span></div></div></div><div class="hli-right"><button class="hli-del" onclick="_estTrapDel(\''+_estEsc(r.local_id)+'\')">'+(typeof mkSvg==='function'?mkSvg('del',15):'✕')+'</button></div></div></div>').join('')||'<div style="text-align:center;color:var(--osv);font-size:13px;padding:14px;background:var(--sfc);border-radius:var(--rmd);border:1px dashed var(--olv);">No trap readings yet.</div>';
+}
+function _estTrapScreen(){
+  const last=_estJ(EST_TRAP_LAST);const d=document.getElementById('tp-district');if(d&&!d.options.length){const ds=(typeof INDIA_ST!=='undefined'&&INDIA_ST['Andaman and Nicobar Islands'])||['Nicobar','North and Middle Andaman','South Andaman'];d.innerHTML='<option value="" disabled selected>District…</option>'+ds.map(x=>'<option value="'+_estEsc(x)+'">'+_estEsc(x)+'</option>').join('');}
+  if(d&&!Array.isArray(last)&&last.district)d.value=last.district;const l=document.getElementById('tp-locality');if(l&&!Array.isArray(last)&&last.locality&&!l.value)l.value=last.locality;
+  _estTrapKind(_tp.kind);_estTrapRender();try{getGPS&&typeof _estGeoStart==='function'&&_estGeoStart('l');}catch(e){}
+}
+document.addEventListener('DOMContentLoaded',()=>{const _ss4=window.showScreen;window.showScreen=function(id){const r=_ss4.apply(this,arguments);try{if(id==='traps')_estTrapScreen();}catch(e){}return r;};});
+
 /* ── MY WEEK, VECTOR SECTIONS IN SAVED, EARLY-WARNING BADGE (preview) ──────
    The worker's own weekly summary (this week / last week) per vector section, a
    vector chip row that filters the Saved folder, and an early-warning badge for
@@ -2087,8 +2172,9 @@ function _estMyWeekData(off){
   const log=_estDoneLog().filter(e=>{const d=new Date(e.at);return d>=from&&d<=to;});
   const caseOn=log.filter(e=>e.kind==='case'&&e.onTime).length,caseLate=log.filter(e=>e.kind==='case'&&!e.onTime).length;
   const fuDone=log.filter(e=>e.kind==='followup').length;const fuDue=_estJ(EST_FU_KEY).filter(f=>{const d=new Date(f.due_at);return d>=from&&d<=to;}).length+log.filter(e=>e.kind==='followup'&&e.dueAt&&new Date(e.dueAt)>=from&&new Date(e.dueAt)<=to).length;
+  const traps=(typeof _estTrapReads==='function'?_estTrapReads():[]).filter(r=>{const d=new Date((r.read_date||r.trap_date||'')+'T00:00:00');return d>=from&&d<=to;});
   const tot=Object.values(by).reduce((a,o)=>{a.surveys+=o.surveys;a.houses+=o.houses;a.posH+=o.posH;a.cont+=o.cont;a.posC+=o.posC;a.sites+=o.sites;a.posS+=o.posS;a.acc=a.acc.concat(o.acc);a.irr+=o.irr;return a;},{surveys:0,houses:0,posH:0,cont:0,posC:0,sites:0,posS:0,acc:[],irr:0});
-  return {from,to,by,tot,caseOn,caseLate,fuDone,fuDue,accMean:tot.acc.length?tot.acc.reduce((a,b)=>a+b,0)/tot.acc.length:null};
+  return {from,to,by,tot,traps:traps.length,caseOn,caseLate,fuDone,fuDue,accMean:tot.acc.length?tot.acc.reduce((a,b)=>a+b,0)/tot.acc.length:null};
 }
 function _estRenderMyWeek(){
   const host=document.getElementById('est-myweek');const line=document.getElementById('est-myweek-line');
@@ -2101,7 +2187,7 @@ function _estRenderMyWeek(){
     +'<div class="sdf-top"><span class="sdf-ttl">My week · '+lab+'</span><div class="sdf-chips" style="padding:0">'+chip(0,'This week')+chip(1,'Last week')+'</div></div>'
     +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0;">'+[['Surveys',d.tot.surveys],['Houses',d.tot.houses],['Positive',d.tot.posH],['Sites',d.tot.sites]].map(([l,v])=>'<div style="background:var(--sf);border:1px solid var(--olv);border-radius:var(--rsm);padding:6px 4px;text-align:center;"><div style="font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--osv);">'+l+'</div><div style="font-family:var(--mono);font-size:16px;font-weight:700;color:var(--os);">'+v+'</div></div>').join('')+'</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:11px;color:var(--os);"><thead><tr style="font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:var(--osv);"><th style="text-align:left;padding:2px 0;">Section</th><th style="text-align:right;padding:2px 6px;">Surveys</th><th style="text-align:right;padding:2px 6px;">Houses·sites / +ve</th><th style="text-align:right;padding:2px 6px;">Containers / +ve</th></tr></thead><tbody>'+row('Aedes',d.by.aedes)+row('Anopheles',d.by.anopheles)+row('Culex',d.by.culex)+row('Other',d.by.other)+(d.tot.surveys?'':'<tr><td colspan="4" style="padding:6px 0;color:var(--osv);">No surveys saved in this week.</td></tr>')+'</tbody></table>'
-    +'<div style="font-size:11px;color:var(--osv);margin-top:6px;line-height:1.5;">Case responses on time / late: <b style="color:var(--os)">'+d.caseOn+' / '+d.caseLate+'</b> · follow-ups done / due: <b style="color:var(--os)">'+d.fuDone+' / '+d.fuDue+'</b> · GPS ±'+(d.accMean==null?'—':Math.round(d.accMean)+' m')+' · irregular warnings saved past: <b style="color:'+(d.tot.irr?'#e65100':'var(--os)')+'">'+d.tot.irr+'</b></div></div>';
+    +'<div style="font-size:11px;color:var(--osv);margin-top:6px;line-height:1.5;">Case responses on time / late: <b style="color:var(--os)">'+d.caseOn+' / '+d.caseLate+'</b> · follow-ups done / due: <b style="color:var(--os)">'+d.fuDone+' / '+d.fuDue+'</b> · trap readings: <b style="color:var(--os)">'+d.traps+'</b> · GPS ±'+(d.accMean==null?'—':Math.round(d.accMean)+' m')+' · irregular warnings saved past: <b style="color:'+(d.tot.irr?'#e65100':'var(--os)')+'">'+d.tot.irr+'</b></div></div>';
 }
 /* vector chips in Saved: filter the folder by section */
 let _estVecFilter='all';
@@ -2181,6 +2267,7 @@ async function _estPullMaster(force){
 const _EST_LOC_FORMS={l:'l-district',a:'a-district',ml:'ml-district',ma:'ma-district'};
 function _estLocList(district){const all=_estJ(EST_LOC_KEY);return all.filter(x=>!district||x.district===district).map(x=>x.name).filter(Boolean).sort((a,b)=>a.localeCompare(b));}
 function _estLocApply(p){
+  return; // owner's decision 17 Dec: locality stays free text on the phone; the master list and the mapping tool live on the dashboard
   const ta=document.getElementById(p+'-location');if(!ta)return;const dsel=document.getElementById(_EST_LOC_FORMS[p]);const district=dsel?dsel.value:'';
   const names=_estLocList(district);let sel=document.getElementById(p+'-location-sel');
   if(!names.length){if(sel)sel.parentElement.style.display='none';ta.style.display='';ta.readOnly=false;return;}
@@ -2423,7 +2510,8 @@ function _estTaskCard(t,dark){
     +'<div style="margin:0 0 10px">'+_estTaskMap(t,true)+'</div>'
     +'<div class="mod-btns"><button class="mod-new" style="background:rgba(255,152,0,.18);border:1.5px solid rgba(255,152,0,.6);color:#ffb74d;" onclick="_estStartCaseSurvey(\''+esc(t.id)+'\')"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>Start survey around case</button></div></div>';
   return '<div class="saved-item" style="border-left:3px solid #ff9800;margin-bottom:8px"><div class="sit-info" style="padding:2px 0"><div class="sit-headline"><span style="font-size:9px;background:rgba(255,152,0,.18);color:#e65100;padding:1px 6px;border-radius:8px;font-weight:700;flex-shrink:0;">CASE RESPONSE</span><div class="sit-title">'+esc(dis)+' · '+esc(c.locality||t.locality||'')+'</div></div>'
-    +'<div class="sit-meta">'+esc(t.task||'Survey around case, within 48 h')+' · <b style="color:'+dueCol+'">'+esc(d.txt)+'</b>'+(sub?' · '+sub:'')+'</div>'
+    +'<div class="sit-meta">'+esc(t.task||'Survey around case, within 48 h')+' · <b style="color:'+dueCol+'">'+esc(d.txt)+'</b>'+(sub?' · '+sub:'')+(c.case_date?' · onset / report '+esc(String(c.case_date).split('-').reverse().join('-')):'')+'</div>'
+    +'<div style="font-size:11px;color:var(--osv);margin-top:4px;line-height:1.45;"><b style="color:var(--os)">Record:</b> GPS at the case house (log it first) · survey date · all houses within '+(c.radius_m||400)+' m · positive houses and containers · action taken</div>'
     +'<div style="margin:8px 0 6px">'+_estTaskMap(t,false)+'</div>'
     +'<button onclick="_estStartCaseSurvey(\''+esc(t.id)+'\')" style="width:100%;height:36px;background:rgba(255,152,0,.12);border:1.5px solid rgba(255,152,0,.6);border-radius:var(--rmd);font-size:12px;font-weight:700;color:#e65100;cursor:pointer;">Start survey around case</button></div></div>';
 }
@@ -2446,13 +2534,25 @@ function _estStartCaseSurvey(taskId){
   setTimeout(()=>{getGPS('l');TrackRecorder.start();},400);
   showToast('Case response: log the case house first','check');
 }
+const _EST_CASE_ACTIONS={'':'Not yet','source_reduction':'Source reduction done','larvicide':'Larvicide applied','fogging':'Fogging / space spray requested','health_education':'Health education given','referred':'Referred to PHC / MO','none_needed':'No action needed'};
+function _estCaseSetAction(v){lS.caseAction=v;try{saveDraft('larval');}catch(e){}_estCaseBanner();}
 function _estCaseBanner(){
   const b=document.getElementById('est-case-banner');if(!b)return;
   if(!lS.caseId){b.style.display='none';b.innerHTML='';return;}
   const t=_estTasks().find(x=>String(x.id)===String(lS.taskId));const c=(t&&t.case)||{};
-  const n=lS.houses.length;
+  const hs=lS.houses||[];const n=hs.length;const first=hs[0];const gps=!!(first&&parseFloat(first.lat)&&parseFloat(first.lng));const pos=hs.filter(h=>h.housePositive||(+h.positive||0)>0).length;const cont=hs.reduce((a,h)=>a+(+h.containers||0),0);const R=c.radius_m||400;
+  const tick=(ok,txt)=>'<div style="display:flex;gap:7px;align-items:flex-start;font-size:12px;line-height:1.45;"><span style="flex:none;width:16px;height:16px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;background:'+(ok?'#2e7d32':'rgba(0,0,0,.08)')+';color:'+(ok?'#fff':'var(--osv)')+';margin-top:1px;">'+(ok?'✓':'')+'</span><span>'+txt+'</span></div>';
   b.style.display='block';
-  b.innerHTML='<div style="background:rgba(255,152,0,.1);border:1.5px solid rgba(255,152,0,.5);border-radius:var(--rmd);padding:9px 11px;margin-bottom:12px;font-size:12px;color:var(--os);"><b style="color:#e65100">Case response</b> · '+(_EST_DISEASE[c.disease]||'')+' · '+String(lS.location||'').replace(/</g,'&lt;')+(lS.caseRef?' · ref '+String(lS.caseRef).replace(/</g,'&lt;'):'')+'<br>'+(n?'House 1 is the case house — its GPS becomes the case point. Cover the '+(c.radius_m||400)+' m circle around it.':'Log the <b>case house first</b>; its GPS becomes the case point. Then the houses within '+(c.radius_m||400)+' m.')+'</div>';
+  b.innerHTML='<div style="background:rgba(255,152,0,.1);border:1.5px solid rgba(255,152,0,.5);border-radius:var(--rmd);padding:10px 11px;margin-bottom:12px;color:var(--os);">'
+    +'<div style="font-size:12px;margin-bottom:7px;"><b style="color:#e65100">Case response</b> · '+(_EST_DISEASE[c.disease]||'')+' case · '+String(lS.location||'').replace(/</g,'&lt;')+(c.case_date?' · onset / report '+String(c.case_date).split('-').reverse().join('-'):'')+(lS.caseRef?' · ref '+String(lS.caseRef).replace(/</g,'&lt;'):'')+'</div>'
+    +'<div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--osv);margin-bottom:5px;">Must record</div>'
+    +'<div style="display:flex;flex-direction:column;gap:4px;">'
+    +tick(!!lS.date,'Survey date: '+(lS.date||'—'))
+    +tick(gps,'GPS of the case house — log the <b>case house first</b> (HH-001); its fix becomes the case point'+(gps?' ✓ ±'+(first.gpsAccuracy?Math.round(first.gpsAccuracy)+' m':'?'):''))
+    +tick(n>0,'Houses covered within '+R+' m of the case: <b>'+n+'</b> logged'+(n&&n<10?' — cover all houses in the circle':''))
+    +tick(n>0,'Positive houses: <b>'+pos+'</b> · containers checked: <b>'+cont+'</b> (every wet container, with type)')
+    +tick(!!lS.caseAction,'Action taken: <select onchange="_estCaseSetAction(this.value)" style="height:28px;border:1.5px solid var(--olv);border-radius:var(--rsm);font-size:12px;color:var(--os);background:var(--sf);padding:0 6px;">'+Object.keys(_EST_CASE_ACTIONS).map(k=>'<option value="'+k+'"'+(k===(lS.caseAction||'')?' selected':'')+'>'+_EST_CASE_ACTIONS[k]+'</option>').join('')+'</select>')
+    +'</div><div style="font-size:11px;color:var(--osv);margin-top:7px;">Save within 48 h of the case entry. Saving closes the task and sends the survey, the case point and the action to the dashboard.</div></div>';
 }
 document.addEventListener('DOMContentLoaded',()=>{
   const _ss=window.showScreen;
@@ -3586,7 +3686,7 @@ function _resetFormAfterSave(mod){
 }
 function resetStateOnly(mod){
   if(mod==='adult'){Object.assign(aS,{irregularWarnings:[],collType:'resting',date:'',state:'',district:'',location:'',workers:'',officers:'',collectors:1,days:0,nights:0,lat:'',lng:'',houses:[],curHN:1,curRooms:0,curPosRooms:0,curOtherN:1,curOtherLog:[]});aS.curCounts=Array.from({length:ANS},()=>[0,0,0]);}
-  else{Object.assign(lS,{caseId:'',caseRef:'',taskId:'',ovitraps:[],revisitOf:'',irregularWarnings:[],date:'',state:'',district:'',location:'',workers:'',officers:'',lat:'',lng:'',houses:[],dipSites:[],curHN:1,curSiteN:1,curRooms:0,curHousePos:0,curContainers:0,curPositive:0,curPupal:0,curDips:0,curLarvae:0,curPupae:0,curOtherN:1,curOtherLog:[],curRemarks:''});lS.curCounts=Array.from({length:LNS},()=>[0,0]);lContainers=CONTAINERS.map(c=>({...c}));}
+  else{Object.assign(lS,{caseId:'',caseRef:'',taskId:'',caseAction:'',ovitraps:[],revisitOf:'',irregularWarnings:[],date:'',state:'',district:'',location:'',workers:'',officers:'',lat:'',lng:'',houses:[],dipSites:[],curHN:1,curSiteN:1,curRooms:0,curHousePos:0,curContainers:0,curPositive:0,curPupal:0,curDips:0,curLarvae:0,curPupae:0,curOtherN:1,curOtherLog:[],curRemarks:''});lS.curCounts=Array.from({length:LNS},()=>[0,0]);lContainers=CONTAINERS.map(c=>({...c}));}
 }
 function resetModule(mod){
   if(!confirm('Reset all data for this survey?'))return;
@@ -4395,7 +4495,7 @@ function populateLarvalReview(){
 }
 function lSnap(){
   const allCont=lS.houses.reduce((acc,h)=>{(h.contDetails||[]).forEach((c,i)=>{if(!acc[i])acc[i]={name:c.name,examined:0,positive:0};acc[i].examined+=c.examined;acc[i].positive+=c.positive;});return acc;},{});
-  return {id:Date.now(),savedAt:new Date().toISOString(),savedBy:window._estUser?.username||'',appType:'larval',larvalType:(lS.larvalType||''),caseId:lS.caseId||'',caseRef:lS.caseRef||'',taskId:lS.taskId||'',ovitraps:lS.ovitraps||[],revisitOf:lS.revisitOf||'',irregular:lS.irregularWarnings||[],v:'2.0',date:lS.date,state:lS.state,district:lS.district,location:lS.location,zone:getZone('l'),workers:lS.workers,officers:lS.officers,lat:lS.lat,lng:lS.lng,gpsSource:lS.gpsSource||'',gpsAccuracy:(lS.gpsAccuracy==null?null:lS.gpsAccuracy),houses:lS.houses.map(h=>({...h,counts:h.counts.map(r=>[...r])})),dipSites:lS.dipSites||[],containerSummary:Object.values(allCont),HI:calcHI(),CI:calcCI(),BI:calcBI(),PI:calcPI(),LD:calcLD(),PD:calcPD(),totalLarvae:lTotLarvae(),totalPupae:lTotPupae(),totalDips:lTotDips(),totalContainers:lTotContainers(),totalPositive:lTotPositive(),track:TrackRecorder.getTrack()};
+  return {id:Date.now(),savedAt:new Date().toISOString(),savedBy:window._estUser?.username||'',appType:'larval',larvalType:(lS.larvalType||''),caseId:lS.caseId||'',caseRef:lS.caseRef||'',taskId:lS.taskId||'',caseAction:lS.caseAction||'',ovitraps:lS.ovitraps||[],revisitOf:lS.revisitOf||'',irregular:lS.irregularWarnings||[],v:'2.0',date:lS.date,state:lS.state,district:lS.district,location:lS.location,zone:getZone('l'),workers:lS.workers,officers:lS.officers,lat:lS.lat,lng:lS.lng,gpsSource:lS.gpsSource||'',gpsAccuracy:(lS.gpsAccuracy==null?null:lS.gpsAccuracy),houses:lS.houses.map(h=>({...h,counts:h.counts.map(r=>[...r])})),dipSites:lS.dipSites||[],containerSummary:Object.values(allCont),HI:calcHI(),CI:calcCI(),BI:calcBI(),PI:calcPI(),LD:calcLD(),PD:calcPD(),totalLarvae:lTotLarvae(),totalPupae:lTotPupae(),totalDips:lTotDips(),totalContainers:lTotContainers(),totalPositive:lTotPositive(),track:TrackRecorder.getTrack()};
 }
 function saveLarvalSurvey(){
   if(window._estSaving)return;

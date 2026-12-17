@@ -8,9 +8,10 @@
 --                       The field app's locality drop-down and the dashboard's
 --                       case form read it; admins add rows. Old free-typed names
 --                       are mapped to it through locality_aliases (v6) by an admin.
---   ovitraps            fixed ovitrap points (code, GPS, locality) under the
---                       Aedes larval survey
---   ovitrap_readings    one row per trap per reading week: eggs, positive
+--   ovitraps            fixed trap points (code, kind = ovitrap or UV light trap,
+--                       GPS, locality) of the trap module
+--   ovitrap_readings    one row per ovitrap per reading week: eggs, positive
+--   lighttrap_readings  one row per light trap per night: mosquitoes by genus
 --   followups           7-day revisit tasks for positive houses (and other
 --                       follow-ups later): due date, assigned worker, status,
 --                       the survey that created it and the one that closed it
@@ -67,6 +68,26 @@ create table if not exists public.ovitraps (
   created_by  text,
   created_at  timestamptz not null default now(),
   unique (trap_code)
+);
+alter table public.ovitraps add column if not exists kind text not null default 'ovitrap';  -- 'ovitrap' or 'light' (UV light trap)
+-- UV light trap: one row per trap per night, mosquitoes by genus (the trap module, separate from the larval survey)
+create table if not exists public.lighttrap_readings (
+  id          uuid primary key default gen_random_uuid(),
+  trap_code   text not null,
+  district    text,
+  locality    text,
+  trap_date   date not null,
+  hours       double precision not null default 12 check (hours > 0),
+  anopheles   integer not null default 0 check (anopheles >= 0),
+  culex       integer not null default 0 check (culex >= 0),
+  aedes       integer not null default 0 check (aedes >= 0),
+  other       integer not null default 0 check (other >= 0),
+  total       integer not null default 0 check (total >= 0),
+  remark      text,
+  read_by     text,
+  local_id    text,
+  created_at  timestamptz not null default now(),
+  unique (local_id)
 );
 create table if not exists public.ovitrap_readings (
   id          uuid primary key default gen_random_uuid(),
@@ -179,14 +200,14 @@ create policy "ews_alerts: approved read" on public.ews_alerts for select to aut
 create policy "ews_alerts: admin write"   on public.ews_alerts for all    to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- ── privileges ──────────────────────────────────────────────────────────
-revoke all on public.localities_master, public.ovitraps, public.ovitrap_readings, public.followups, public.breeding_sites, public.site_observations from anon;
-grant select, insert, update, delete on public.localities_master, public.ovitraps, public.ovitrap_readings, public.followups, public.breeding_sites, public.site_observations to authenticated;
+revoke all on public.localities_master, public.ovitraps, public.ovitrap_readings, public.lighttrap_readings, public.followups, public.breeding_sites, public.site_observations from anon;
+grant select, insert, update, delete on public.localities_master, public.ovitraps, public.ovitrap_readings, public.lighttrap_readings, public.followups, public.breeding_sites, public.site_observations to authenticated;
 
 -- ── row level security ──────────────────────────────────────────────────
 do $$
 declare t text;
 begin
-  foreach t in array array['localities_master','ovitraps','ovitrap_readings','followups','breeding_sites','site_observations'] loop
+  foreach t in array array['localities_master','ovitraps','ovitrap_readings','lighttrap_readings','followups','breeding_sites','site_observations'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists "%s: approved read" on public.%I', t, t);
     execute format('drop policy if exists "%s: admin write"   on public.%I', t, t);
@@ -196,7 +217,7 @@ begin
     execute format('create policy "%s: admin write" on public.%I for all to authenticated using (public.is_admin()) with check (public.is_admin())', t, t);
   end loop;
   -- field logins add traps, readings, sites, observations and follow-ups
-  foreach t in array array['ovitraps','ovitrap_readings','followups','breeding_sites','site_observations'] loop
+  foreach t in array array['ovitraps','ovitrap_readings','lighttrap_readings','followups','breeding_sites','site_observations'] loop
     execute format('create policy "%s: field add" on public.%I for insert to authenticated with check (public.is_approved())', t, t);
   end loop;
 end $$;
@@ -227,7 +248,7 @@ create or replace function public.stamp_created_by()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if not public.is_admin() then
-    if tg_table_name in ('ovitrap_readings') then new.read_by := coalesce(public.my_username(), new.read_by);
+    if tg_table_name in ('ovitrap_readings','lighttrap_readings') then new.read_by := coalesce(public.my_username(), new.read_by);
     elsif tg_table_name in ('site_observations') then new.observed_by := coalesce(public.my_username(), new.observed_by);
     else new.created_by := coalesce(public.my_username(), new.created_by); end if;
   end if;
@@ -236,7 +257,7 @@ end $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['ovitraps','ovitrap_readings','followups','breeding_sites','site_observations'] loop
+  foreach t in array array['ovitraps','ovitrap_readings','lighttrap_readings','followups','breeding_sites','site_observations'] loop
     execute format('drop trigger if exists stamp_created_by on public.%I', t);
     execute format('create trigger stamp_created_by before insert on public.%I for each row execute procedure public.stamp_created_by()', t);
   end loop;
@@ -247,7 +268,7 @@ do $$
 declare t text;
 begin
   if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'est_audit') then
-    foreach t in array array['localities_master','ovitraps','ovitrap_readings','followups','breeding_sites','site_observations'] loop
+    foreach t in array array['localities_master','ovitraps','ovitrap_readings','lighttrap_readings','followups','breeding_sites','site_observations'] loop
       execute format('drop trigger if exists est_audit on public.%I', t);
       execute format('create trigger est_audit after insert or update or delete on public.%I for each row execute procedure public.est_audit()', t);
     end loop;

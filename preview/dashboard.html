@@ -774,7 +774,7 @@ tr:hover td{background:var(--teal-lt);}
   .breadcrumb{font-size:13px;}
 }
 </style>
-<link rel="stylesheet" href="ui/est.css?v=mxrwmv79">
+<link rel="stylesheet" href="ui/est.css?v=mxrx4w89">
 <style>
   /* preview-only adjustments to the live page's shell classes */
   .topbar.etop{height:auto!important;box-shadow:none!important;padding:0 30px!important;}
@@ -826,7 +826,7 @@ tr:hover td{background:var(--teal-lt);}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin=""></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js" crossorigin=""></script>
-<script src="ui/est.js?v=mxrwmv79" defer></script>
+<script src="ui/est.js?v=mxrx4w89" defer></script>
 </head>
 <body>
 
@@ -928,6 +928,7 @@ tr:hover td{background:var(--teal-lt);}
     <button class="nav-item eni" id="nav-adult" onclick="switchSection('adult',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="13" rx="2.2" ry="5"/><path d="M12 8V5M10 5l-2-2M14 5l2-2M10 11L4 8M14 11l6-3M10 15l-6 3M14 15l6 3"/></svg><span style="flex:1">Adult surveys</span></button>
     <button class="nav-item eni" id="nav-manual" onclick="switchSection('manual',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg><span style="flex:1">Manual entries</span></button>
     <button class="nav-item eni" id="nav-explore" onclick="estGo('explore',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span style="flex:1">Survey list</span></button>
+    <button class="nav-item eni" id="nav-traps" onclick="estGo('traps',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-7.5 7-13a7 7 0 1 0-14 0c0 5.5 7 13 7 13z"/><circle cx="12" cy="9" r="2.5"/></svg><span style="flex:1">Traps</span></button>
     <button class="nav-item eni" id="nav-interventions" onclick="estGo('interventions',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span style="flex:1">Interventions</span></button>
     <button class="nav-item eni" id="nav-cases" onclick="estGo('cases',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-7.5 7-13a7 7 0 1 0-14 0c0 5.5 7 13 7 13z"/><circle cx="12" cy="9" r="2.5"/></svg><span style="flex:1">Case response</span></button>
     <div class="eng">Reports</div>
@@ -1143,6 +1144,12 @@ tr:hover td{background:var(--teal-lt);}
       </div>
 
       <!-- ═══ Aedes risk report (preview) — the live risk-card and the on-screen report are moved in here ═══ -->
+    <div class="panel" id="panel-traps">
+      <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0">Traps</h1><div class="esub">Ovitraps (eggs per trap per week, ovitrap index) and UV light traps (mosquitoes per trap-night by genus). A separate module with its own indices, not part of the larval survey densities.</div></div><div><label class="elab">District</label><select class="ein" id="tp-dist" onchange="estRenderTraps()"><option value="all">All districts</option></select></div></div>
+        <div id="tp-body"></div>
+      </div>
+    </div>
     <div class="panel" id="panel-fieldreport">
       <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0" id="fr-title">Field report</h1><div class="esub">Per worker and week, by vector section: surveys and houses, positives, containers, breeding sites, case responses on time or late, follow-ups done against due, GPS accuracy and irregular entries saved past.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ebtn" onclick="estFrExcel()">Excel</button><button class="ebtn ebtn-primary" onclick="estFrPrint()">Print / PDF</button></div></div>
@@ -1187,7 +1194,7 @@ tr:hover td{background:var(--teal-lt);}
         <section class="ecard">
           <div class="ecard-head" style="padding:12px 16px 6px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 class="eh2" style="margin:0">Cases</h2><span class="esub" id="cs-count"></span></div>
           <div class="esub" style="padding:0 16px 8px">Before = Aedes indices from houses inside the circle in the 30 days up to the case date · After = the 30 days from the response survey.</div>
-          <div class="etbl-wrap"><table class="etbl" id="cs-table"><thead><tr><th>Date</th><th>Disease</th><th>Locality</th><th>Response</th><th>Due</th><th>Assigned</th><th>Done</th><th class="num">HI before → after</th><th class="num">CI</th><th class="num">BI</th><th></th></tr></thead><tbody></tbody></table></div>
+          <div class="etbl-wrap"><table class="etbl" id="cs-table"><thead><tr><th>Date</th><th>Disease</th><th>Locality</th><th>Response</th><th>Due</th><th>Assigned</th><th>Done</th><th>Action taken</th><th class="num">HI before → after</th><th class="num">CI</th><th class="num">BI</th><th></th></tr></thead><tbody></tbody></table></div>
         </section>
       </div>
     </div>
@@ -1285,6 +1292,7 @@ tr:hover td{background:var(--teal-lt);}
           <div class="esub ehome-bar-sub" id="ex-sub"></div>
         </section>
         <div class="ehome-kpis" id="ov-kpis"></div>
+        <div id="ov-score"></div>
         <div class="ehome-2col" id="ov-action"></div>
         <section class="ecard" id="ov-map-card">
           <div class="ehome-head"><div><h2 class="eh2" style="margin:0">Risk map</h2><div class="esub" id="ov-map-sub">Localities graded on the last 30 days of surveys</div></div>
@@ -1315,7 +1323,7 @@ tr:hover td{background:var(--teal-lt);}
         <section class="ecard ecard-p">
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
             <div><h1 class="eh1" style="margin:0 0 2px">Survey list</h1><div class="esub" id="sl-sub">Every field and manual survey that matches the filters, newest first.</div></div>
-            <div class="eseg" id="sl-presets"><button onclick="estSlPreset('week',this)">Last 7 days</button><button onclick="estSlPreset('30',this)">Last 30 days</button><button onclick="estSlPreset('month',this)">This month</button><button onclick="estSlPreset('year',this)">Year to date</button><button onclick="estSlPreset('all',this)">All dates</button></div>
+            <div class="eseg" id="sl-presets"><button onclick="estSlPreset('week',this)">Last 7 days</button><button onclick="estSlPreset('30',this)">Last 30 days</button><button onclick="estSlPreset('month',this)">This month</button><button onclick="estSlPreset('last',this)">Last month</button><button onclick="estSlPreset('year',this)">Year to date</button><button onclick="estSlPreset('all',this)">All dates</button></div>
           </div>
           <div class="efilters">
             <div><label class="elab">From</label><input class="ein" type="date" id="sl-from" onchange="estSlRender()"></div>
@@ -1325,9 +1333,12 @@ tr:hover td{background:var(--teal-lt);}
             <div><label class="elab">PHC / zone</label><select class="ein" id="sl-zone" onchange="estSlRender()"></select></div>
             <div><label class="elab">Locality</label><input class="ein" id="sl-loc" list="sl-loc-list" placeholder="type to filter" oninput="estSlRender()"><datalist id="sl-loc-list"></datalist></div>
             <div><label class="elab">Species</label><select class="ein" id="sl-species" onchange="estSlRender()"></select></div>
+            <div><label class="elab">Station / worker</label><select class="ein" id="sl-worker" onchange="estSlRender()"></select></div>
+            <div><label class="elab">Vector section</label><select class="ein" id="sl-vec" onchange="estSlRender()"><option value="all">All sections</option><option value="aedes">Aedes</option><option value="anopheles">Anopheles</option><option value="culex">Culex</option><option value="other">Other vectors</option></select></div>
             <div style="align-self:end"><button class="ebtn" onclick="estSlReset()">Reset</button></div>
           </div>
         </section>
+        <div id="sl-loopholes"></div>
         <div id="ex-out"></div>
         <div id="ov-checks"></div>
       </div>
@@ -6195,9 +6206,9 @@ function showDashUpdateBanner(ver){
 })();
 
 </script>
-<script src="ui/dash-fixes.js?v=mxrwmv79"></script>
-<script src="ui/dash-preview.js?v=mxrwmv79"></script>
-<script src="ui/dash-v3.js?v=mxrwmv79"></script>
+<script src="ui/dash-fixes.js?v=mxrx4w89"></script>
+<script src="ui/dash-preview.js?v=mxrx4w89"></script>
+<script src="ui/dash-v3.js?v=mxrx4w89"></script>
 <script src="ui/dash-cases.js"></script>
 <script src="ui/dash-ews.js"></script>
 <script src="ui/dash-sections.js"></script>
