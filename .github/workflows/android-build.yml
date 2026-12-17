@@ -31,6 +31,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
+      max-parallel: 1   # one Gradle run at a time: two at once hit Maven Central's rate limit (HTTP 429)
       matrix:
         # debug runs build two APKs: the live pages and the preview pages (for testers); a release builds live only
         source: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.kind == 'release') && fromJSON('["live"]') || fromJSON('["live","preview"]') }}
@@ -49,6 +50,8 @@ jobs:
 
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
+
+      - uses: gradle/actions/setup-gradle@v4   # caches Gradle and Maven downloads between runs
 
       # The ubuntu-latest runner ships the Android SDK (ANDROID_HOME preset); the Android
       # Gradle plugin downloads any missing platform/build-tools itself, licences pre-accepted.
