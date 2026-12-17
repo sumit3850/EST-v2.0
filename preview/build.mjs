@@ -318,7 +318,7 @@ const REC = String.raw`const TrackRecorder=(()=>{
      - The GPS watch is re-attached whenever the page returns to the foreground; inside the Android app a foreground
        service (background-geolocation plugin, window.__estBgGeo) keeps recording while the screen is locked. */
   let _wid=null,_bg=null,_pts=[],_dist=0,_t0=0,_t1=0,_timer=null,_on=false,_last=null,_mod='';
-  const KEY='est_track_live';
+  const KEYP='est_track_live:';let KEY=KEYP;
   function _hav(a,b,c,d){const R=6371,dA=(c-a)*Math.PI/180,dB=(d-b)*Math.PI/180;const x=Math.sin(dA/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dB/2)**2;return R*2*Math.asin(Math.sqrt(x));}
   function _fmt(s){const m=Math.floor(s/60),h=Math.floor(m/60);return h>0?h+':'+String(m%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0'):String(m).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
   function _ui(){const d=document.getElementById('trk-dist'),t=document.getElementById('trk-time');if(d)d.textContent=_dist.toFixed(2)+' km';if(t)t.textContent=_fmt(Math.max(0,Math.floor((Date.now()-_t0)/1000)));}
@@ -340,16 +340,16 @@ const REC = String.raw`const TrackRecorder=(()=>{
     start(mod){
       mod=mod||(typeof activeModule!=='undefined'&&activeModule)||'';
       if(_on&&(!mod||_mod===mod)){_watch();_show(true);return;}          // same survey: keep the clock and the points
-      let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
+      let saved=null;try{saved=JSON.parse(localStorage.getItem(KEYP+mod)||'null');}catch(e){}
       if(saved&&saved.on&&saved.mod===mod&&saved.t0){                     // a recording interrupted by a reload / app close
         _t0=saved.t0;_pts=Array.isArray(saved.pts)?saved.pts:[];_dist=+saved.dist||0;
         _last=_pts.length?{la:_pts[_pts.length-1].lat,lo:_pts[_pts.length-1].lng,ts:_pts[_pts.length-1].ts}:null;
       }else{_pts=[];_dist=0;_t0=Date.now();_last=null;}
-      _t1=0;_on=true;_mod=mod;_persist();
+      _t1=0;_on=true;_mod=mod;KEY=KEYP+mod;_persist();
       _show(true);_watch();clearInterval(_timer);_timer=setInterval(_ui,1000);_ui();
     },
     stop(){_unwatch();clearInterval(_timer);_timer=null;if(_on)_t1=Date.now();_on=false;_show(false);try{localStorage.removeItem(KEY);}catch(e){}},
-    reset(mod){if(_on&&mod&&_mod&&_mod!==mod)return;this.stop();_pts=[];_dist=0;_t0=0;_t1=0;_last=null;_mod='';},
+    reset(mod){if(_on&&mod&&_mod&&_mod!==mod)return;this.stop();try{localStorage.removeItem(KEYP+(mod||_mod));}catch(e){}_pts=[];_dist=0;_t0=0;_t1=0;_last=null;_mod='';},
     resume(){if(_on)_watch();},
     isOn(){return _on;},
     getLastPos(){return _pts.length?{lat:_pts[_pts.length-1].lat,lng:_pts[_pts.length-1].lng}:null;},
@@ -391,6 +391,13 @@ function buildApp(live){
     // 3. no double save; an adult survey needs a location and at least one collection record before it saves
     ['adult save guard', "function saveAdultSurvey(){TrackRecorder.stop();", "function saveAdultSurvey(){\n  if(window._estSaving)return; // a second tap while the first save runs must not create a second record\n  if(!parseFloat(aS.lat)||!parseFloat(aS.lng)){const p=TrackRecorder.getLastPos()||aS.houses.find(h=>h.lat&&h.lng);if(p){aS.lat=String(p.lat);aS.lng=String(p.lng);aS.gpsSource=aS.gpsSource||'device';}}\n  if(!parseFloat(aS.lat)||!parseFloat(aS.lng)){showToast('No location yet — get a GPS fix (or type the coordinates) before saving','warn');return;}\n  if(!aS.houses.length){showToast('No collection data — log at least one house / station before saving','warn');return;}\n  window._estSaving=true;setTimeout(()=>{window._estSaving=false;},2500);\n  TrackRecorder.stop();"],
     ['larval save guard', "function saveLarvalSurvey(){TrackRecorder.stop();", "function saveLarvalSurvey(){\n  if(window._estSaving)return;\n  window._estSaving=true;setTimeout(()=>{window._estSaving=false;},2500);\n  TrackRecorder.stop();"],
+    // ── other field bugs found while building the Android app ──
+    // a station whose end time equals its start time counted as 24 hours (the overnight wrap fired on zero)
+    ['time wrap only for overnight', "let v=(eh*60+em)-(sh*60+sm);if(v<=0)v+=1440;", "let v=(eh*60+em)-(sh*60+sm);if(v<0)v+=1440;"],
+    ['station needs a real duration', "  if(!start||!end){\n    if(twEl)twEl.style.display='flex';\n    if(twMsg)twMsg.textContent=(!start&&!end)?'Start time and End time are both required — tap NOW at start and end of collection.':(!start?'Start time is required — tap NOW when collection begins.':'End time is required — tap NOW when collection ends.')", "  if(!start||!end||start===end){\n    if(twEl)twEl.style.display='flex';\n    if(twMsg)twMsg.textContent=(!start&&!end)?'Start time and End time are both required — tap NOW at start and end of collection.':(!start?'Start time is required — tap NOW when collection begins.':(!end?'End time is required — tap NOW when collection ends.':'End time is the same as the start time — tap NOW on End when the collection is over.'))"],
+    // a worker's own surveys uploaded under a differently-cased username (SHIVA-1 vs Shiva-1) never came back to the device
+    ['pull own surveys case-insensitively', "?select=data,local_id&username=eq.'+encodeURIComponent(uname)+'&limit='+PAGE", "?select=data,local_id&username=ilike.'+encodeURIComponent(uname)+'&limit='+PAGE"],
+    ['permissions case-insensitively', "user_permissions?select=perms&username=eq.'+encodeURIComponent(uname)", "user_permissions?select=perms&username=ilike.'+encodeURIComponent(uname)"],
     // ── survey clock and GPS track (review items: time stopped at Review, draft restart wiped the track, GPS paused when hidden) ──
     ['recorder: keep running in Review (adult)', "document.getElementById('a-coll-warn').style.display='none';TrackRecorder.stop();populateAdultReview();showScreen('adult-review');}", "document.getElementById('a-coll-warn').style.display='none';populateAdultReview();showScreen('adult-review');}"],
     ['recorder: keep running in Review (larval)', "  if(warn)warn.style.display='none';TrackRecorder.stop();populateLarvalReview();showScreen('larval-review');", "  if(warn)warn.style.display='none';populateLarvalReview();showScreen('larval-review');"],
