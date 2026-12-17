@@ -36,7 +36,7 @@
       if (s.appType === 'adult' || s.totalManHours != null || s.speciesBreakdown){
         const mh = num(s.totalManHours), tot = num(s.totalMosq), cx = num(s.totCulex);
         const an = (s.speciesBreakdown || []).filter(x => (x.genus || '').toUpperCase() === 'ANOPHELES').reduce((a, x) => a + num(x.indoor) + num(x.outdoor), 0);
-        if (mh > 0){ s.MHD = (tot / mh).toFixed(2); s.PMHD_AN = (an / mh).toFixed(2); s.TMHD = (cx / mh * 10).toFixed(2); } else { s.MHD = '—'; s.PMHD_AN = '—'; }
+        const nc = s.totNonCulex != null ? num(s.totNonCulex) : Math.max(0, tot - cx); if (mh > 0){ s.MHD = (nc / mh).toFixed(2); s.PMHD_AN = (an / mh).toFixed(2); s.TMHD = (cx / mh * 10).toFixed(2); } else { s.MHD = '—'; s.PMHD_AN = '—'; } // PMHD (MHD) = non-Culex per man-hour; TMHD = Culex per 10 man-hours
         s._anoph = an; s._idxFixed = true; return s;
       }
       const houses = s.houses || [];
@@ -44,7 +44,7 @@
       const tC = num(s.totalContainers) || houses.reduce((a, h) => a + num(h.containers), 0), tP = num(s.totalPositive) || houses.reduce((a, h) => a + num(h.positive), 0);
       s.HI = hEx ? (hPos / hEx * 100).toFixed(1) + '%' : '—';
       s.CI = tC ? (tP / tC * 100).toFixed(1) + '%' : '—';
-      s.BI = hEx ? (tP / hEx * 100).toFixed(1) + (hEx < 100 ? '*' : '') : '—';
+      s.BI = hEx >= 100 ? (tP / hEx * 100).toFixed(1) : '—'; // BI needs 100 houses
       if (houses.length){ const pupH = houses.filter(h => num(h.pupal) > 0 || (h.contDetails || []).some(c => num(c.pupae) > 0)).length; s.PI = hEx ? (pupH / hEx * 100).toFixed(1) + '%' : '—'; s._pupalHouses = pupH; s._piDef = 'houses with pupae'; }
       else { const pc = num(s.totalPupalContainers); s.PI = hEx ? (pc / hEx * 100).toFixed(1) + '%' : '—'; s._piDef = 'pupal-positive containers per 100 houses (manual entry)'; }
       const dips = (s.dipSites && s.dipSites.length) ? s.dipSites : houses.filter(h => num(h.dips) > 0);
@@ -102,7 +102,7 @@
       ${item(dup.length, 'Probable duplicates (field survey and manual entry, same place and day)', 'pl-warn', dup.length ? list(dup.map(v => v.s)) : '')}
       ${item(badCont.length, 'Positive counts above examined counts', 'pl-err', badCont.length ? list(badCont) : '')}
       ${item(empty.length, 'Surveys with no houses or no man-hours', 'pl-warn', empty.length ? list(empty) : '')}
-      ${item(prov.length, 'Larval surveys under 100 houses (BI provisional, marked *)', 'pl-grey', '')}
+      ${item(prov.length, 'Larval surveys under 100 houses (no BI)', 'pl-grey', '')}
       ${item(noGps.length, 'Surveys without any GPS point', 'pl-grey', noGps.length ? 'mostly manual entries' : '')}
     </div>`;
   };
@@ -113,8 +113,8 @@
     const u = _mb.apply(this, arguments);
     const problems = [];
     if (mod === 'adult'){ if (!(u.totalManHours > 0)) problems.push('man-hours must be above 0'); if (u.housePositive > u.housesExamined) problems.push('positive houses exceed houses examined'); const mh = num(u.totalManHours); u.MHD = mh ? (num(u.totalMosq) / mh).toFixed(2) : '—'; u.TMHD = mh ? (num(u.totCulex) / mh * 10).toFixed(2) : '—'; }
-    else { if (u.housePositive > u.housesExamined) problems.push('positive houses exceed houses examined'); if (u.totalPositive > u.totalContainers) problems.push('positive containers exceed containers examined'); if (u.totalPupalContainers > u.totalPositive) problems.push('pupal-positive containers exceed positive containers'); if (u.totalPupae + u.totalLarvae > 0 && !(u.totalDips > 0)) problems.push('larvae or pupae entered with zero dips');
-      const hEx = num(u.housesExamined), tC = num(u.totalContainers); u.HI = hEx ? (num(u.housePositive) / hEx * 100).toFixed(1) : '0'; u.CI = tC ? (num(u.totalPositive) / tC * 100).toFixed(1) : '0'; u.BI = hEx ? (num(u.totalPositive) / hEx * 100).toFixed(1) + (hEx < 100 ? '*' : '') : '0'; u.PI = hEx ? (num(u.totalPupalContainers) / hEx * 100).toFixed(1) : '0'; u.LD = u.totalDips ? (num(u.totalLarvae) / u.totalDips).toFixed(2) : '0'; u.PD = u.totalDips ? (num(u.totalPupae) / u.totalDips).toFixed(2) : '0'; }
+    else { if (u.housePositive > u.housesExamined) problems.push('positive houses exceed houses examined'); if (u.housePositive > 0 && !(u.housesExamined > 0)) problems.push('positive houses given but houses examined is 0'); if (u.totalPositive > u.totalContainers) problems.push('positive containers exceed containers examined'); if (u.totalPupalContainers > u.totalPositive) problems.push('pupal-positive containers exceed positive containers'); if (u.totalPupae + u.totalLarvae > 0 && !(u.totalDips > 0)) problems.push('larvae or pupae entered with zero dips');
+      const hEx = num(u.housesExamined), tC = num(u.totalContainers); u.HI = hEx ? (num(u.housePositive) / hEx * 100).toFixed(1) : '0'; u.CI = tC ? (num(u.totalPositive) / tC * 100).toFixed(1) : '0'; u.BI = hEx >= 100 ? (num(u.totalPositive) / hEx * 100).toFixed(1) : '—'; u.PI = hEx ? (num(u.totalPupalContainers) / hEx * 100).toFixed(1) : '0'; u.LD = u.totalDips ? (num(u.totalLarvae) / u.totalDips).toFixed(2) : '0'; u.PD = u.totalDips ? (num(u.totalPupae) / u.totalDips).toFixed(2) : '0'; }
     const d = _parseSDate(u.date); if (!d) problems.push('date is not readable (use DD-MM-YYYY)'); else if (d > new Date()) problems.push('date is in the future'); else if (d < new Date(2000, 0, 1)) problems.push('date is before 2000 — check the year');
     if (problems.length){ alert('Not saved:\n• ' + problems.join('\n• ')); throw new Error('validation: ' + problems.join('; ')); }
     u._editedBy = (window._estUser && _estUser.username) || 'admin'; u._editedAt = new Date().toISOString();
@@ -137,9 +137,16 @@
   };
   const pillFor = a => window.EST ? EST.pill(a === 'delete' ? 'high' : a === 'edit' ? 'moderate' : 'low', a) : a;
 
+  /* ── a manual summary entered for the same place and day as a field survey is a duplicate: the field survey is the record of truth ── */
+  window._estMarkDups = function(){
+    const key = s => _sDist(s) + '|' + (s.location || '').trim().toLowerCase().replace(/\s+/g, ' ') + '|' + (_parseSDate(s.date) ? _parseSDate(s.date).toDateString() : String(s.date || ''));
+    const fieldL = new Set(allLarval.map(key)), fieldA = new Set(allAdult.map(key));
+    let n = 0; allManualLarval.forEach(s => { s._dupOfField = fieldL.has(key(s)); if (s._dupOfField) n++; }); allManualAdult.forEach(s => { s._dupOfField = fieldA.has(key(s)); if (s._dupOfField) n++; });
+    window._estDupCount = n; return n;
+  };
   /* ── wiring ── */
   const _us = window.updateStats;
-  if (typeof _us === 'function') window.updateStats = function(){ const r = _us.apply(this, arguments); try{ estRenderChecks(); }catch(e){} return r; };
+  if (typeof _us === 'function') window.updateStats = function(){ try{ _estMarkDups(); }catch(e){} const r = _us.apply(this, arguments); try{ estRenderChecks(); }catch(e){} return r; };
   document.addEventListener('DOMContentLoaded', () => { loadAliases(); });
   document.addEventListener('est:signedin', () => { loadAliases(); });
 })();

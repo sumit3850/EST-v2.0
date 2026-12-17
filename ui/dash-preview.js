@@ -53,12 +53,13 @@
   }
   window.estRenderSettings = function(){
     const tb = document.getElementById('st-rows'); if (!tb) return;
-    tb.innerHTML = Object.keys(thresholds).map(k => `<tr><td class="strong">${({HI:'House index %',CI:'Container index %',BI:'Breteau index',PI:'Pupal index %',PMHD:'Anopheles per man-hour (PMHD)',LD:'Anopheles larvae per dip'})[k]||k} <span class="esub">${k}</span></td><td class="num"><input class="ein" style="width:110px;text-align:right" type="number" step="0.1" id="st-${k}-mod" value="${thresholds[k].mod}"></td><td class="num"><input class="ein" style="width:110px;text-align:right" type="number" step="0.1" id="st-${k}-high" value="${thresholds[k].high}"></td></tr>`).join('');
+    tb.innerHTML = Object.keys(thresholds).map(k => `<tr><td class="strong">${({HI:'House index %',CI:'Container index %',BI:'Breteau index',PI:'Pupal index %',PMHD:'PMHD (non-Culex mosquitoes per man-hour)',LD:'Anopheles larvae per dip'})[k]||k} <span class="esub">${k}</span></td><td class="num"><input class="ein" style="width:110px;text-align:right" type="number" step="0.1" id="st-${k}-mod" value="${thresholds[k].mod}"></td><td class="num"><input class="ein" style="width:110px;text-align:right" type="number" step="0.1" id="st-${k}-high" value="${thresholds[k].high}"></td></tr>`).join('');
     const h = $('#st-rs-high'), m = $('#st-rs-mod'); if (h) h.value = rsRule.high; if (m) m.value = rsRule.mod;
     notice('st-notice', tablesOk ? '' : sqlNotice);
   };
   window.estSaveThresholds = async function(){
-    Object.keys(thresholds).forEach(k => { thresholds[k] = { mod:+$('#st-'+k+'-mod').value || 0, high:+$('#st-'+k+'-high').value || 0 }; });
+    const rd = (id, old) => { const el = $(id); if (!el || el.value.trim() === '') return old; const v = +el.value; return isNaN(v) || v < 0 ? old : v; }; // a blank or bad box keeps the old value
+    Object.keys(thresholds).forEach(k => { thresholds[k] = { mod:rd('#st-'+k+'-mod', thresholds[k].mod), high:rd('#st-'+k+'-high', thresholds[k].high) }; });
     rsRule = { high:+$('#st-rs-high').value || 7, mod:+$('#st-rs-mod').value || 14 };
     localStorage.setItem('est3_thresholds', JSON.stringify(thresholds)); localStorage.setItem('est3_rsrule', JSON.stringify(rsRule));
     if (window.EST) EST.thresholds = thresholds;
@@ -75,19 +76,19 @@
   const lvl = (k, v) => v == null ? 'na' : v >= thresholds[k].high ? 'high' : v >= thresholds[k].mod ? 'moderate' : v > 0 ? 'low' : 'none';
   const rank = { high:3, moderate:2, low:1, none:0, na:-1 };
   function localityStats(days){
-    const since = Date.now() - days * 864e5, out = {};
+    const sd = new Date(); sd.setHours(0, 0, 0, 0); const since = sd.getTime() - (days - 1) * 864e5, out = {};
     const larv = [].concat(allLarval, allManualLarval);
-    larv.forEach(s => { const d = _parseSDate(s.date); if (!d || d.getTime() < since) return;
-      const k = (s.location || 'Unknown').trim() + '|' + _sDist(s); const o = out[k] = out[k] || { locality:(s.location||'Unknown').trim(), district:_sDist(s), zone:(s.zone||'').trim(), hEx:0, hPos:0, tCont:0, tPos:0, last:null, n:0, adultMH:0, adultN:0, pupae:0 };
+    larv.forEach(s => { const d = _parseSDate(s.date); if (!d || d.getTime() < since || s._dupOfField) return;
+      const k = (s.location || 'Unknown').trim().toLowerCase().replace(/\s+/g, ' ') + '|' + _sDist(s); const o = out[k] = out[k] || { locality:(s.location||'Unknown').trim(), district:_sDist(s), zone:(s.zone||'').trim(), hEx:0, hPos:0, tCont:0, tPos:0, last:null, n:0, adultMH:0, adultN:0, pupae:0 };
       o.hEx += _hEx(s); o.hPos += _hPos(s); o.tCont += _tCont(s); o.tPos += _tPos(s); o.n++; if (!o.last || d > o.last) o.last = d;
       o.pupae += parseFloat(s.totalPupalContainers) || 0; });
-    [].concat(allAdult, allManualAdult).forEach(s => { const d = _parseSDate(s.date); if (!d || d.getTime() < since) return;
-      const k = (s.location || 'Unknown').trim() + '|' + _sDist(s); const o = out[k] = out[k] || { locality:(s.location||'Unknown').trim(), district:_sDist(s), zone:(s.zone||'').trim(), hEx:0, hPos:0, tCont:0, tPos:0, last:null, n:0, adultMH:0, adultN:0, pupae:0 };
-      const mh = parseFloat(s.totalManHours) || 0, mos = parseFloat(s.totalMosq) || 0; if (mh > 0){ o.adultMH += mh; o.adultN += mos; } if (!o.last || d > o.last) o.last = d; });
+    [].concat(allAdult, allManualAdult).forEach(s => { const d = _parseSDate(s.date); if (!d || d.getTime() < since || s._dupOfField) return;
+      const k = (s.location || 'Unknown').trim().toLowerCase().replace(/\s+/g, ' ') + '|' + _sDist(s); const o = out[k] = out[k] || { locality:(s.location||'Unknown').trim(), district:_sDist(s), zone:(s.zone||'').trim(), hEx:0, hPos:0, tCont:0, tPos:0, last:null, n:0, adultMH:0, adultN:0, pupae:0 };
+      const mh = parseFloat(s.totalManHours) || 0, mos = s.totNonCulex != null ? parseFloat(s.totNonCulex) || 0 : Math.max(0, (parseFloat(s.totalMosq) || 0) - (parseFloat(s.totCulex) || 0)); if (mh > 0){ o.adultMH += mh; o.adultN += mos; } /* PMHD: non-Culex only */ if (!o.last || d > o.last) o.last = d; });
     return Object.values(out).map(o => {
-      o.HI = o.hEx > 0 ? o.hPos / o.hEx * 100 : null; o.CI = o.tCont > 0 ? o.tPos / o.tCont * 100 : null; o.BI = o.hEx > 0 ? o.tPos / o.hEx * 100 : null; o.PMHD = o.adultMH > 0 ? o.adultN / o.adultMH : null;
+      o.HI = o.hEx > 0 ? o.hPos / o.hEx * 100 : null; o.CI = o.tCont > 0 ? o.tPos / o.tCont * 100 : null; o.BI = o.hEx >= 100 ? o.tPos / o.hEx * 100 : null; o.PMHD = o.adultMH > 0 ? o.adultN / o.adultMH : null;
       // BI is defined per 100 houses: under 100 houses it is shown with * but does not set the level
-      const levels = { HI:lvl('HI', o.HI), CI:lvl('CI', o.CI), BI:lvl('BI', o.hEx >= 100 ? o.BI : null), PMHD:lvl('PMHD', o.PMHD) };
+      const levels = { HI:lvl('HI', o.HI), CI:lvl('CI', o.CI), BI:lvl('BI', o.BI), PMHD:lvl('PMHD', o.PMHD) };
       o.level = Object.keys(levels).reduce((a, k) => rank[levels[k]] > rank[a] ? levels[k] : a, 'na'); o.levels = levels; return o;
     }).sort((a, b) => rank[b.level] - rank[a.level] || (b.HI || 0) - (a.HI || 0));
   }
@@ -115,7 +116,7 @@
   };
   window.estScheduleResurvey = async function(key, level){
     const [locality, district] = key.split('|'); const days = level === 'high' ? rsRule.high : rsRule.mod;
-    const due = new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
+    const due = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date(Date.now() + days * 864e5));
     const assigned = prompt(`Schedule a re-survey of ${locality} (${district}) for ${due}.\nAssign to (team or username, optional):`, '');
     if (assigned === null) return;
     const row = { locality, district, due_date:due, reason:(level === 'high' ? 'High alert — after source reduction' : 'Moderate alert'), assigned_to:assigned, status:'planned', created_by:(window._estUser && _estUser.username) || 'admin' };
@@ -125,7 +126,7 @@
   window.estLoadResurveys = async function(){
     const tb = document.querySelector('#rs-table tbody'); if (!tb) return; let rows = [];
     try{ rows = await sb('resurveys?select=*&order=due_date.asc&limit=200') || []; notice('al-notice', ''); }catch(e){ rows = JSON.parse(localStorage.getItem('est3_resurveys') || '[]'); if (!tablesOk) notice('al-notice', sqlNotice); }
-    const today = new Date().toISOString().slice(0, 10);
+    const today = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date());
     tb.innerHTML = rows.length ? rows.map(r => { const late = r.status === 'planned' && r.due_date < today; return `<tr><td><div class="strong">${esc(r.locality)}</div><div class="esub" style="font-size:11.5px">${esc(r.district)}</div></td><td style="color:${late?'var(--e-err)':''}">${esc(r.due_date)}${late ? ' · overdue' : ''}</td><td>${esc(r.reason)}</td><td>${esc(r.assigned_to) || '—'}</td><td>${pill(r.status === 'done' ? 'low' : late ? 'high' : 'moderate', r.status === 'done' ? 'Done' : late ? 'Overdue' : 'Planned')}</td><td>${r.status !== 'done' ? `<button class="ebtn ebtn-sm" onclick="estResurveyDone(EST.dec('${enc(r.id)}'))">Mark done</button>` : ''}</td></tr>`; }).join('')
       : '<tr><td colspan="6" class="esub" style="padding:18px 12px">No re-surveys scheduled. Use "Next step" in the table above.</td></tr>';
   };
@@ -140,7 +141,7 @@
     const d0 = _parseSDate(dateStr); if (!d0) return null; const t = d0.getTime(), lo = before ? t - 30 * 864e5 : t, hi = before ? t : t + 30 * 864e5;
     let hEx = 0, hPos = 0, tCont = 0, tPos = 0, n = 0;
     [].concat(allLarval, allManualLarval).forEach(s => { const d = _parseSDate(s.date); if (!d) return; const x = d.getTime(); if (x < lo || x > hi) return; if ((s.location || '').trim().toLowerCase() !== locality.toLowerCase()) return; if (district && _sDist(s) !== district) return; hEx += _hEx(s); hPos += _hPos(s); tCont += _tCont(s); tPos += _tPos(s); n++; });
-    if (!n) return null; return { HI: hEx ? hPos / hEx * 100 : null, CI: tCont ? tPos / tCont * 100 : null, BI: hEx ? tPos / hEx * 100 : null, n };
+    if (!n) return null; return { HI: hEx ? hPos / hEx * 100 : null, CI: tCont ? tPos / tCont * 100 : null, BI: hEx >= 100 ? tPos / hEx * 100 : null, n };
   }
   window.estToggleIvForm = function(show){ const f = $('#iv-form'); if (!f) return; f.style.display = show ? '' : 'none'; if (show){ const dsel = $('#iv-district'); if (dsel && !dsel.options.length) dsel.innerHTML = _DISTRICTS_ALL.map(d => `<option>${esc(d)}</option>`).join(''); const dl = $('#iv-loc-list'); if (dl) dl.innerHTML = [...new Set([].concat(allLarval, allManualLarval).map(s => (s.location || '').trim()).filter(Boolean))].sort().map(l => `<option value="${esc(l)}">`).join(''); if (!$('#iv-date').value) $('#iv-date').value = new Date().toISOString().slice(0, 10); } };
   window.estSaveIntervention = async function(){

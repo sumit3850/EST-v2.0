@@ -1437,8 +1437,8 @@ body.lt-aedes #larval-ancx-block,body.lt-aedes #l-rev-dips{display:none !importa
     <!-- Anopheles/Culex Larval Indices -->
     <div style="font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--primary);margin-bottom:7px;">Anopheles / Culex Larval Indices</div>
     <div class="idx-grid" style="margin-bottom:14px;">
-      <div class="idx-card hl"><div class="idx-lbl">Larval Density</div><div class="idx-val" id="r-l-ld">-</div><div class="idx-sub">larvae/100 dips</div></div>
-      <div class="idx-card"><div class="idx-lbl">Pupal Density</div><div class="idx-val" id="r-l-pd">-</div><div class="idx-sub">pupae/100 dips</div></div>
+      <div class="idx-card hl"><div class="idx-lbl">Larval Density</div><div class="idx-val" id="r-l-ld">-</div><div class="idx-sub">larvae per dip</div></div>
+      <div class="idx-card"><div class="idx-lbl">Pupal Density</div><div class="idx-val" id="r-l-pd">-</div><div class="idx-sub">pupae per dip</div></div>
       <div class="idx-card"><div class="idx-lbl">Immature Density</div><div class="idx-val" id="r-l-imd">-</div><div class="idx-sub">(L+P)/100 dips</div></div>
       <div class="idx-card"><div class="idx-lbl">Total Dips</div><div class="idx-val" id="r-l-tot-d-b">0</div><div class="idx-sub">dips taken</div></div>
     </div>
@@ -1982,6 +1982,10 @@ async function _appStatusProbe(){
   }catch(e){dot.style.background='#ff4d4f';if(txt)txt.textContent='cloud: unreachable';}
 }
 window.addEventListener('online',()=>{try{_appStatusProbe();}catch(e){}});
+/* Saved surveys reach the cloud within a minute: retried every 60 s while online, and right after the connection or the app comes back */
+setInterval(()=>{try{if(navigator.onLine&&window._estLoggedIn&&typeof sbSyncAll==='function')sbSyncAll().catch(()=>{});}catch(e){}},60000);
+window.addEventListener('online',()=>{setTimeout(()=>{try{if(window._estLoggedIn)sbSyncAll().catch(()=>{});}catch(e){}},2500);});
+document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&navigator.onLine&&window._estLoggedIn)sbSyncAll().catch(()=>{});}catch(e){}});
 window.addEventListener('offline',()=>{try{_appStatusProbe();}catch(e){}});
 
 const SB_KEY='sb_publishable_SUdRGiarUt92Tl67FzBCvw_Vsf4G_aW';
@@ -1993,6 +1997,89 @@ const _sbAuth=(window.supabase&&window.supabase.createClient)?window.supabase.cr
 let _sbSession=null;
 if(_sbAuth){try{_sbAuth.auth.onAuthStateChange((_e,sess)=>{_sbSession=sess||null;});}catch(e){}}
 const EST_EMAIL_DOMAIN='@est-andaman.in';
+/* local (Indian) calendar date as YYYY-MM-DD; toISOString() would give the UTC date, a day early before 05:30 */
+function _estLocalDate(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+/* survey date must be a real DD-MM-YYYY date, not in the future */
+function _estDateOk(dateStr){const d=_dmyValid(String(dateStr||''));if(!d){showToast('Survey date must be a real date as DD-MM-YYYY','warn');return false;}const p=d.split('-');const dt=new Date(+p[2],+p[1]-1,+p[0]);const t=new Date();t.setHours(23,59,59,999);if(dt>t){showToast('Survey date cannot be in the future','warn');return false;}return true;}
+/* a larval survey needs date, place, GPS and at least one house (Aedes) or dip site (An./Cx.) before it is saved */
+function _estLarvalReady(){
+  if(!_estDateOk(lS.date))return false;
+  if(!lS.district||!(lS.location||'').trim()){showToast('Fill district and place on the survey form first','warn');return false;}
+  const t=lS.larvalType||'';const nH=lS.houses.length,nD=(lS.dipSites||[]).length;
+  if(t==='aedes'?!nH:t==='ancx'?!nD:!(nH||nD)){showToast(t==='ancx'?'Log at least one dip site before saving':'Log at least one house before saving','warn');return false;}
+  const hasFix=(parseFloat(lS.lat)&&parseFloat(lS.lng))||lS.houses.some(h=>h.lat&&h.lng)||(lS.dipSites||[]).some(x=>x.lat&&x.lng)||TrackRecorder.getLastPos();
+  if(!hasFix){showToast('No location yet — get a GPS fix (or type the coordinates) before saving','warn');return false;}
+  if(!parseFloat(lS.lat)||!parseFloat(lS.lng)){const p=TrackRecorder.getLastPos()||lS.houses.find(h=>h.lat&&h.lng)||(lS.dipSites||[]).find(x=>x.lat&&x.lng);if(p){lS.lat=String(p.lat);lS.lng=String(p.lng);lS.gpsSource=lS.gpsSource||'device';}}
+  return true;
+}
+/* entries that look wrong — shown to the worker before saving so they can correct them */
+function _estIrregular(mod,live){
+  const out=[];
+  if(mod==='adult'){
+    const hs=aS.houses||[];const mh=aManHours();
+    if(!live&&!hs.length)out.push('no house / station logged');
+    hs.forEach(h=>{if(!(h.hours>0))out.push(h.houseNo+': no collection time');else if(h.hours>14)out.push(h.houseNo+': '+h.hours.toFixed(1)+' hours of collection looks too long');if((h.total||0)>2000)out.push(h.houseNo+': '+h.total+' mosquitoes in one house looks too many');});
+    if(!live&&hs.length&&hs.every(h=>!(h.total||0)))out.push('no mosquito counted in any house');
+    if(!live&&!(mh>0))out.push('man-hours are 0');
+    if(aS.gpsAccuracy!=null&&aS.gpsAccuracy>50)out.push('GPS accuracy is poor (±'+Math.round(aS.gpsAccuracy)+' m)');
+  }else{
+    const hs=lS.houses||[],ds=lS.dipSites||[];
+    hs.forEach(h=>{if(!(h.containers>0))out.push(h.houseNo+': 0 containers checked');if((h.positive||0)>(h.containers||0))out.push(h.houseNo+': positive containers more than checked');if((h.containers||0)>200)out.push(h.houseNo+': '+h.containers+' containers in one house looks too many');if(h.start&&h.end&&h.start!=='-'&&h.end!=='-'&&h.start===h.end)out.push(h.houseNo+': start and end time are the same');});
+    ds.forEach(d=>{if(!(d.dips>0)&&((d.larvae||0)+(d.pupae||0))>0)out.push(d.siteNo+': larvae recorded with 0 dips');if((d.larvae||0)>5000)out.push(d.siteNo+': '+d.larvae+' larvae looks too many');});
+    if(!live&&hs.length&&hs.every(h=>!(h.containers||0)))out.push('no container checked in any house');
+    if(lS.gpsAccuracy!=null&&lS.gpsAccuracy>50)out.push('GPS accuracy is poor (±'+Math.round(lS.gpsAccuracy)+' m)');
+  }
+  if(!live){const d=_dmyValid(String((mod==='adult'?aS:lS).date||''));if(d){const p=d.split('-');const age=(Date.now()-new Date(+p[2],+p[1]-1,+p[0]).getTime())/864e5;if(age>60)out.push('survey date is '+Math.round(age)+' days ago');}}
+  return out;
+}
+/* the same checks while the worker enters data on the collect tab: shown in the existing warning box of that
+   tab (updated on every count, time or container change), so mistakes are corrected on the spot */
+function _estLiveIrregular(mod){
+  const box=document.getElementById(mod==='adult'?'a-coll-warn':'l-coll-warn');if(!box)return;
+  const msgs=[];
+  try{
+    if(mod==='adult'){
+      const st=(document.getElementById('a-start')||{}).value||'',en=(document.getElementById('a-end')||{}).value||'';
+      if(st&&en&&st===en)msgs.push('Current station: end time is the same as the start time');
+      else if(st&&en){const h=calcHrs(st,en);if(h>14)msgs.push('Current station: '+h.toFixed(1)+' hours of collection looks too long');}
+      const cur=(aS.curCounts||[]).reduce((s,r)=>s+(r[0]||0)+(r[1]||0),0);if(cur>2000)msgs.push('Current station: '+cur+' mosquitoes looks too many');
+    }else{
+      if((lContainers||[]).some(c=>(c.positive||0)>(c.examined||0)))msgs.push('Current house: positive containers more than containers checked');
+      const te=(lContainers||[]).reduce((s,c)=>s+(c.examined||0),0),spc=(lS.curCounts||[]).reduce((s,r)=>s+(r[0]||0)+(r[1]||0),0);
+      if(te===0&&(spc>0||(lS.curHousePos||0)>0))msgs.push('Current house: larvae or a positive house recorded with 0 containers checked');
+      if(!(lS.curDips>0)&&((lS.curLarvae||0)+(lS.curPupae||0))>0)msgs.push('Current dip site: larvae recorded with 0 dips');
+    }
+    _estIrregular(mod,true).forEach(m=>msgs.push(m));
+  }catch(e){}
+  const SVG='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>';
+  if(msgs.length){box.innerHTML=SVG+'Please check: '+msgs.join(' · ');box.style.display='flex';box.dataset.live='1';}
+  else if(box.dataset.live==='1'){box.style.display='none';box.dataset.live='';}
+}
+(function(){
+  const w=(name,mod)=>{const f=window[name];if(typeof f!=='function')return;window[name]=function(){const r=f.apply(this,arguments);try{_estLiveIrregular(mod);}catch(e){}return r;};};
+  ['updateAdultSummary','updateTimeCalc','chgASp','renderAdultHouses','changeOtherLogCnt'].forEach(n=>w(n,'adult'));
+  ['updateContSummary','updateLarvalSummary','chgLSp','changeLarvalCnt','renderDipSites','renderLarvalHouses','changeHousePos'].forEach(n=>w(n,'larval'));
+})();
+/* ── phone storage: every saved survey, draft and recording is mirrored into IndexedDB (far larger than
+   localStorage) and restored from there if localStorage is cleared or full; low space shows a warning ── */
+(function(){
+  const KEYS=/^(est_adult_saved|est_larval_saved|est_manual_adult_saved|est_manual_larval_saved|est_adult_draft|est_larval_draft|est_track_live:.*)$/;
+  const mem={};let db=null;
+  function open(){return new Promise(res=>{try{const r=indexedDB.open('est-store',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);}catch(e){res(null);}});}
+  function put(k,v){if(!db)return;try{const tx=db.transaction('kv','readwrite');v==null?tx.objectStore('kv').delete(k):tx.objectStore('kv').put(v,k);}catch(e){}}
+  function getAll(){return new Promise(res=>{if(!db)return res({});try{const out={};const tx=db.transaction('kv','readonly');const st=tx.objectStore('kv');const rq=st.openCursor();rq.onsuccess=()=>{const c=rq.result;if(c){out[c.key]=c.value;c.continue();}else res(out);};rq.onerror=()=>res(out);}catch(e){res({});}});}
+  const LS=Storage.prototype,_set=LS.setItem,_get=LS.getItem,_rm=LS.removeItem;
+  LS.setItem=function(k,v){if(this===localStorage&&KEYS.test(k)){mem[k]=String(v);put(k,String(v));try{_set.call(this,k,v);}catch(e){window._estStorageFull=true;showToast&&showToast('Phone storage is full — kept in the app\'s database; free some space soon','warn');return;}return;}return _set.call(this,k,v);};
+  LS.getItem=function(k){if(this===localStorage&&KEYS.test(k)){const v=_get.call(this,k);if(v!=null)return v;return mem[k]!=null?mem[k]:null;}return _get.call(this,k);};
+  LS.removeItem=function(k){if(this===localStorage&&KEYS.test(k)){delete mem[k];put(k,null);}return _rm.call(this,k);};
+  window._estStoreReady=open().then(async d=>{db=d;if(!db)return;const all=await getAll();let restored=0;Object.keys(all).forEach(k=>{if(!KEYS.test(k))return;mem[k]=all[k];if(_get.call(localStorage,k)==null){try{_set.call(localStorage,k,all[k]);}catch(e){}restored++;}});
+    // first run with the mirror: copy what localStorage already holds
+    Object.keys(localStorage).forEach(k=>{if(KEYS.test(k)&&all[k]==null){const v=_get.call(localStorage,k);mem[k]=v;put(k,v);}});
+    if(restored){try{checkDrafts();}catch(e){}try{renderSaved();}catch(e){}}
+    try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+    try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();const free=(e.quota||0)-(e.usage||0);if(e.quota&&(free<50*1048576||e.usage/e.quota>0.85)){const last=+(_get.call(localStorage,'est_space_warned')||0);if(Date.now()-last>86400000){_set.call(localStorage,'est_space_warned',String(Date.now()));setTimeout(()=>showToast('Phone storage is nearly full ('+Math.round(free/1048576)+' MB free) — surveys are safe in the cloud, but free some space','warn'),3000);}}}}catch(e){}
+  });
+})();
 /* device verifier for offline station sign-in: salted SHA-256 of the PIN, saved only after a successful online sign-in */
 async function _estLegacyHash(salt,u,p){const b=new TextEncoder().encode(salt+'|'+u.toLowerCase()+'|'+p);const h=await crypto.subtle.digest('SHA-256',b);return Array.from(new Uint8Array(h)).map(x=>x.toString(16).padStart(2,'0')).join('');}
 async function _estLegacyRemember(u,p){const salt=Array.from(crypto.getRandomValues(new Uint8Array(12))).map(x=>x.toString(16).padStart(2,'0')).join('');const all=JSON.parse(localStorage.getItem('est_legacy_v')||'{}');all[u.toLowerCase()]={salt,hash:await _estLegacyHash(salt,u,p)};localStorage.setItem('est_legacy_v',JSON.stringify(all));}
@@ -2097,7 +2184,7 @@ async function applyUserPerms(){
   const uname=(window._estUser&&window._estUser.username)||'';
   if(uname&&navigator.onLine){
     try{
-      const r=await fetch(SB_URL+'/rest/v1/user_permissions?select=perms&username=eq.'+encodeURIComponent(uname),{headers:_sbH()});
+      const r=await fetch(SB_URL+'/rest/v1/user_permissions?select=perms&username=ilike.'+encodeURIComponent(uname),{headers:_sbH()});
       if(r.ok){const rows=await r.json();if(rows&&rows[0]&&rows[0].perms){perms=rows[0].perms;try{localStorage.setItem('est_perms_'+uname,JSON.stringify(perms));}catch(e){}}}
     }catch(e){}
   }
@@ -2119,7 +2206,7 @@ async function sbPullMine(){
   let addedTotal=0, changedTotal=0, removedTotal=0;
   for(const t of Object.keys(keyFor)){
     try{
-      const r=await fetch(SB_URL+'/rest/v1/'+t+'?select=data,local_id&username=eq.'+encodeURIComponent(uname)+'&limit='+PAGE,{headers:_sbH()});
+      const r=await fetch(SB_URL+'/rest/v1/'+t+'?select=data,local_id&username=ilike.'+encodeURIComponent(uname)+'&limit='+PAGE,{headers:_sbH()});
       if(!r.ok)continue;
       const rows=await r.json();
       // If the fetch might be truncated, skip the removal step for this table so
@@ -2487,7 +2574,8 @@ function aTotOutdoor(){if(aS.collType!=='resting')return 0;return aS.houses.redu
 function aTotRooms(){return aS.houses.reduce((s,h)=>s+h.rooms,0);}
 function aManHours(){return parseFloat((aS.houses.reduce((s,h)=>s+h.hours,0)*(aS.collectors||1)).toFixed(4));}
 function aRawHours(){return aS.houses.reduce((s,h)=>s+h.hours,0);}
-function calcMHD(){const mh=aManHours(),t=aTotAll();return mh>0?(t/mh).toFixed(2):'—';}
+function aTotPMHD(){let t=0;for(let i=0;i<ANS;i++)if(!ASP[i].cx&&ASP[i].g!=='OTHER VECTORS')t+=aTotSp(i);return t;} // dengue/malaria vectors: Culex (TMHD) and sandflies left out
+function calcMHD(){const mh=aManHours(),t=aTotPMHD();return mh>0?(t/mh).toFixed(2):'—';}
 function calcTMHD(){const mh=aManHours(),cx=aTotCulex();return mh>0?((cx/mh)*10).toFixed(2):'—';}
 function calcIndoorDensity(){const t=aTotIndoor(),h=aS.houses.length,n=aS.nights||1;return h>0&&n>0?(t/(h*n)).toFixed(2):'—';}
 function calcOutdoorDensity(){const t=aTotOutdoor(),h=aS.houses.length,n=aS.nights||1;return h>0&&n>0?(t/(h*n)).toFixed(2):'—';}
@@ -2507,10 +2595,10 @@ function dsCode(n){return'DS-'+String(n).padStart(3,'0');}
 function lPositiveHouses(){return lS.houses.filter(h=>h.housePositive||h.positive>0).length;}
 function calcHI(){const n=lS.houses.length;return n>0?((lPositiveHouses()/n)*100).toFixed(1)+'%':'—';}
 function calcCI(){const tot=lTotContainers(),pos=lTotPositive();return tot>0?((pos/tot)*100).toFixed(1)+'%':'—';}
-function calcBI(){const n=lS.houses.length,pos=lTotPositive();return n>=100?((pos/n)*100).toFixed(1):n>0?'Nil*':'—';}
-function calcPI(){const n=lS.houses.length,pup=lTotPupal();return n>0?((pup/n)*100).toFixed(1)+'%':'—';}
-function calcLD(){const d=lTotDips(),l=lTotLarvae();return d>0?((l/d)*100).toFixed(1):'—';}
-function calcPD(){const d=lTotDips(),p=lTotPupae();return d>0?((p/d)*100).toFixed(1):'—';}
+function calcBI(){const n=lS.houses.length,pos=lTotPositive();return n>=100?((pos/n)*100).toFixed(1):'—';} // BI is defined per 100 houses: blank below that
+function calcPI(){const n=lS.houses.length,pup=lS.houses.filter(h=>(h.pupal||0)>0).length;return n>0?((pup/n)*100).toFixed(1)+'%':'—';} // houses with Aedes pupae ÷ houses
+function calcLD(){const d=lTotDips(),l=lTotLarvae();return d>0?(l/d).toFixed(2):'—';} // larvae per dip (NVBDCP), same as the dashboard
+function calcPD(){const d=lTotDips(),p=lTotPupae();return d>0?(p/d).toFixed(2):'—';}
 function todayStr(){const d=new Date();return String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear();}
 /* Validate a typed survey date. Accepts D-M-YYYY with - / or . separators (1–2 digit day/month,
    4-digit year; a 2-digit year is read as 20yy) and checks it is a real calendar date.
@@ -2525,7 +2613,7 @@ function _dmyValid(str){
   if(d.getFullYear()!==yy||d.getMonth()!==mm-1||d.getDate()!==dd)return null;
   return String(dd).padStart(2,'0')+'-'+String(mm).padStart(2,'0')+'-'+yy;
 }
-function calcHrs(s,e){if(!s||!e)return 0;const[sh,sm]=s.split(':').map(Number);const[eh,em]=e.split(':').map(Number);let v=(eh*60+em)-(sh*60+sm);if(v<=0)v+=1440;return parseFloat((v/60).toFixed(4));}
+function calcHrs(s,e){if(!s||!e)return 0;const[sh,sm]=s.split(':').map(Number);const[eh,em]=e.split(':').map(Number);let v=(eh*60+em)-(sh*60+sm);if(v<0)v+=1440;return parseFloat((v/60).toFixed(4));}
 function hCode(n){const pfx=aS.collType==='hlc'?'ST-':aS.collType==='hbr'?'BS-':aS.collType==='alr'?'CS-':'HH-';return pfx+String(n).padStart(3,'0');}
 const _P={check:'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z',warn:'M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z',del:'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',csv:'M20 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 2v3H5V5h15zm-8 14H5v-5h7v5zm0-7H5v-5h7v5zm8 7h-6v-5h6v5zm0-7h-6v-5h6v5z',pdf:'M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6z',wa:'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z'};
 function mkSvg(name,sz,col){sz=sz||16;const p=_P[name]||_P.check;const s=col?`color:${col};`:'';return `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;vertical-align:middle;${s}"><path d="${p}"/></svg>`;}
@@ -2638,7 +2726,7 @@ async function doLogin(){
   }
   err.style.display='none';
   window._estLoggedIn=true;
-  window._estUser={username:u, role:result.role};
+  window._estUser={username:(sbr&&sbr.ok&&sbr.profile&&sbr.profile.username)||u, role:result.role};
   checkPremiumStatus();
   setTimeout(()=>{try{sbPullMine();sbSyncAll();applyUserPerms();}catch(e){}},1200);
   // Sync local users to GitHub in background after login
@@ -2912,8 +3000,8 @@ function goTo(key){
   if(key==='about'){goToAbout();return;}
   if(!activeModule){showToast('Select a module first','warn');return;}
   if(key==='survey'){showScreen(activeModule+'-survey');return;}
-  if(key==='collect'){showScreen(activeModule+'-collect');return;}
-  if(key==='review'){TrackRecorder.stop();if(activeModule==='adult'){populateAdultReview();showScreen('adult-review');}else{populateLarvalReview();showScreen('larval-review');}return;}
+  if(key==='collect'){const p=activeModule==='adult'?'a':'l';const miss=['date','district','location'].filter(f=>!((document.getElementById(p+'-'+f)||{}).value||'').trim());if(miss.length){showToast('Fill date, district and place on the survey form first','warn');showScreen(activeModule+'-survey');return;}showScreen(activeModule+'-collect');return;}
+  if(key==='review'){if(activeModule==='adult')proceedToAdultReview();else proceedToLarvalReview();return;}
 }
 function selectAdultSubmod(sub){
   // sub: 'amd' | 'hbr' | 'alr'
@@ -2929,9 +3017,9 @@ function selectAdultSubmod(sub){
 }
 function startModule(mod,mode){
   activeModule=mod;
-  if(mode==='draft'){loadDraft(mod);showScreen(mod+'-collect');TrackRecorder.start();}
+  if(mode==='draft'){loadDraft(mod);showScreen(mod+'-collect');TrackRecorder.start(mod);}
   else{
-    if(mode==='new')resetStateOnly(mod);
+    if(mode==='new'){resetStateOnly(mod);TrackRecorder.reset(mod);}
     if(mod==='adult'){
       if(mode==='new'){showScreen('adult-submod');return;}
       document.getElementById('a-date').value=todayStr();buildAdultMatrix();
@@ -3037,7 +3125,7 @@ function resetStateOnly(mod){
 }
 function resetModule(mod){
   if(!confirm('Reset all data for this survey?'))return;
-  resetStateOnly(mod);clearDraft(mod);
+  resetStateOnly(mod);clearDraft(mod);TrackRecorder.reset(mod);
   if(mod==='adult'){
     ['a-date','a-location','a-workers','a-officers'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=id==='a-date'?todayStr():'';});
     document.getElementById('a-district').selectedIndex=0;
@@ -3240,45 +3328,56 @@ function openGoogleMaps(){
   window.open('https://maps.google.com','_blank');
 }
 const TrackRecorder=(()=>{
-  let _wid=null,_pts=[],_dist=0,_t0=0,_t1=0,_timer=null,_on=false;
+  /* Survey clock + GPS track.
+     - The clock runs from the moment the survey form opens until the final Save; opening Review no longer stops it.
+     - Time, points and distance are written to localStorage after every point, so a draft re-opened later (or after the
+       app was closed) continues the same clock and track instead of starting again.
+     - The GPS watch is re-attached whenever the page returns to the foreground; inside the Android app a foreground
+       service (background-geolocation plugin, window.__estBgGeo) keeps recording while the screen is locked. */
+  let _wid=null,_bg=null,_pts=[],_dist=0,_t0=0,_t1=0,_timer=null,_on=false,_last=null,_mod='';
+  const KEYP='est_track_live:';let KEY=KEYP;
   function _hav(a,b,c,d){const R=6371,dA=(c-a)*Math.PI/180,dB=(d-b)*Math.PI/180;const x=Math.sin(dA/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dB/2)**2;return R*2*Math.asin(Math.sqrt(x));}
   function _fmt(s){const m=Math.floor(s/60),h=Math.floor(m/60);return h>0?h+':'+String(m%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0'):String(m).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
-  function _ui(){const d=document.getElementById('trk-dist'),t=document.getElementById('trk-time');if(d)d.textContent=_dist.toFixed(2)+' km';if(t)t.textContent=_fmt(Math.floor((Date.now()-_t0)/1000));}
+  function _ui(){const d=document.getElementById('trk-dist'),t=document.getElementById('trk-time');if(d)d.textContent=_dist.toFixed(2)+' km';if(t)t.textContent=_fmt(Math.max(0,Math.floor((Date.now()-_t0)/1000)));}
+  function _persist(){try{localStorage.setItem(KEY,JSON.stringify({mod:_mod,t0:_t0,pts:_pts,dist:_dist,on:_on}));}catch(e){}}
+  function _onPos(la,lo,acc,ts){
+    if(typeof la!=='number'||typeof lo!=='number')return;
+    if((acc||999)>40)return;
+    if(_last){const d=_hav(_last.la,_last.lo,la,lo);if(d<0.01)return;if(_last.ts){const dtH=(ts-_last.ts)/3600000;if(dtH>0&&d/dtH>35)return;}_dist+=d;}
+    _pts.push({lat:la,lng:lo,ts});_last={la,lo,ts};_ui();_persist();
+  }
+  function _unwatch(){if(_wid!==null){try{navigator.geolocation.clearWatch(_wid);}catch(e){}_wid=null;}if(_bg){try{window.__estBgGeo.stop(_bg);}catch(e){}_bg=null;}}
+  function _watch(){
+    _unwatch();
+    if(window.__estBgGeo){try{_bg=window.__estBgGeo.start(p=>_onPos(p.latitude,p.longitude,p.accuracy,p.time||Date.now()));return;}catch(e){_bg=null;}}
+    if(navigator.geolocation){_wid=navigator.geolocation.watchPosition(pos=>_onPos(pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy,Date.now()),()=>{},{enableHighAccuracy:true,timeout:20000,maximumAge:3000});}
+  }
+  function _show(on){const bar=document.getElementById('track-rec-bar');if(bar)bar.style.display=on?'flex':'none';document.body.classList.toggle('tracking',!!on);}
   return{
-    start(){
-      if(_wid!==null)navigator.geolocation.clearWatch(_wid);
-      clearInterval(_timer);
-      _pts=[];_dist=0;_t0=Date.now();_t1=0;_on=true;
-      let _last=null;
-      const bar=document.getElementById('track-rec-bar');if(bar)bar.style.display='flex';
-      document.body.classList.add('tracking');
-      if(navigator.geolocation){
-        _wid=navigator.geolocation.watchPosition(pos=>{
-          const{latitude:la,longitude:lo}=pos.coords,ts=Date.now();
-          const acc=pos.coords.accuracy||999;if(acc>40)return;
-          if(_last){const d=_hav(_last.la,_last.lo,la,lo);if(d<0.01)return;if(_last.ts){const dtH=(ts-_last.ts)/3600000;if(dtH>0&&d/dtH>35)return;}_dist+=d;}
-          _pts.push({lat:la,lng:lo,ts});_last={la,lo,ts};_ui();
-        },()=>{},{enableHighAccuracy:true,timeout:20000,maximumAge:3000});
-      }
-      _timer=setInterval(_ui,1000);
+    start(mod){
+      mod=mod||(typeof activeModule!=='undefined'&&activeModule)||'';
+      if(_on&&(!mod||_mod===mod)){_watch();_show(true);return;}          // same survey: keep the clock and the points
+      let saved=null;try{saved=JSON.parse(localStorage.getItem(KEYP+mod)||'null');}catch(e){}
+      if(saved&&saved.on&&saved.mod===mod&&saved.t0){                     // a recording interrupted by a reload / app close
+        _t0=saved.t0;_pts=Array.isArray(saved.pts)?saved.pts:[];_dist=+saved.dist||0;
+        _last=_pts.length?{la:_pts[_pts.length-1].lat,lo:_pts[_pts.length-1].lng,ts:_pts[_pts.length-1].ts}:null;
+      }else{_pts=[];_dist=0;_t0=Date.now();_last=null;}
+      _t1=0;_on=true;_mod=mod;KEY=KEYP+mod;_persist();
+      _show(true);_watch();clearInterval(_timer);_timer=setInterval(_ui,1000);_ui();
     },
-    stop(){
-      if(_wid!==null){navigator.geolocation.clearWatch(_wid);_wid=null;}
-      clearInterval(_timer);_timer=null;_on=false;_t1=Date.now();
-      const bar=document.getElementById('track-rec-bar');if(bar)bar.style.display='none';
-      document.body.classList.remove('tracking');
-    },
+    stop(){_unwatch();clearInterval(_timer);_timer=null;if(_on)_t1=Date.now();_on=false;_show(false);try{localStorage.removeItem(KEY);}catch(e){}},
+    reset(mod){if(_on&&mod&&_mod&&_mod!==mod)return;this.stop();try{localStorage.removeItem(KEYP+(mod||_mod));}catch(e){}_pts=[];_dist=0;_t0=0;_t1=0;_last=null;_mod='';},
+    resume(){if(_on)_watch();},
+    isOn(){return _on;},
     getLastPos(){return _pts.length?{lat:_pts[_pts.length-1].lat,lng:_pts[_pts.length-1].lng}:null;},
-    getTrack(){const end=_on?Date.now():(_t1||Date.now());return{waypoints:[..._pts],distanceKm:parseFloat(_dist.toFixed(3)),durationSec:Math.floor((end-_t0)/1000),startTime:new Date(_t0).toISOString(),endTime:new Date(end).toISOString()};},
-    pauseGPS(){if(_wid!==null){navigator.geolocation.clearWatch(_wid);_wid=null;}}
+    getTrack(){const end=_on?Date.now():(_t1||Date.now());const t0=_t0||end;return{waypoints:[..._pts],distanceKm:parseFloat(_dist.toFixed(3)),durationSec:Math.max(0,Math.floor((end-t0)/1000)),startTime:new Date(t0).toISOString(),endTime:new Date(end).toISOString()};},
+    pauseGPS(){/* kept for compatibility: recording now continues in the background */}
   };
 })();
-// Release GPS when app goes to background to save battery
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && typeof TrackRecorder !== 'undefined') {
-    TrackRecorder.pauseGPS();
-  }
-});
+// The recording must survive screen lock and app switching: re-attach the GPS watch whenever the page is back in front.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&typeof TrackRecorder!=='undefined')TrackRecorder.resume();});
+window.addEventListener('pageshow',()=>{if(typeof TrackRecorder!=='undefined')TrackRecorder.resume();});
+window.addEventListener('focus',()=>{if(typeof TrackRecorder!=='undefined')TrackRecorder.resume();});
 function liveCoords(pfx){const lat=parseFloat(document.getElementById(pfx+'-mlat').value);const lng=parseFloat(document.getElementById(pfx+'-mlng').value);if(!isNaN(lat)&&!isNaN(lng)){const s=pfx==='a'?aS:lS;s.lat=lat.toFixed(6);s.lng=lng.toFixed(6);s.gpsSource='manual';s.gpsAccuracy=null;document.getElementById(pfx+'-gps-status').textContent='Manual Location';document.getElementById(pfx+'-gps-coords').textContent=lat.toFixed(5)+'N  '+lng.toFixed(5)+'E';setGpsPill(pfx,'Manual coordinates set','ok');}}
 function applyCoords(pfx){const lat=parseFloat(document.getElementById(pfx+'-mlat').value);const lng=parseFloat(document.getElementById(pfx+'-mlng').value);if(isNaN(lat)||isNaN(lng)){showToast('Enter valid coordinates','warn');return;}const s=pfx==='a'?aS:lS;s.lat=lat.toFixed(6);s.lng=lng.toFixed(6);s.gpsSource='manual';s.gpsAccuracy=null;document.getElementById(pfx+'-gps-status').textContent='Manual Location';document.getElementById(pfx+'-gps-coords').textContent=lat.toFixed(5)+'N  '+lng.toFixed(5)+'E';setGpsPill(pfx,'Coordinates applied','ok');showToast('Coordinates applied','check');}
 function setNow(pfx,which){const now=new Date();const ts=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');const el=document.getElementById(pfx+'-'+which);if(el)el.value=ts;if(pfx==='a')updateTimeCalc('a');showToast((which==='start'?'Start':'End')+': '+ts,'check');}
@@ -3352,9 +3451,9 @@ function logAdultHouse(){
   if(btn)btn.disabled=true;
   const code=hCode(aS.curHN),start=document.getElementById('a-start').value,end=document.getElementById('a-end').value;
   const twEl=document.getElementById('a-time-warn'),twMsg=document.getElementById('a-time-warn-msg');
-  if(!start||!end){
+  if(!start||!end||start===end){
     if(twEl)twEl.style.display='flex';
-    if(twMsg)twMsg.textContent=(!start&&!end)?'Start time and End time are both required — tap NOW at start and end of collection.':(!start?'Start time is required — tap NOW when collection begins.':'End time is required — tap NOW when collection ends.');
+    if(twMsg)twMsg.textContent=(!start&&!end)?'Start time and End time are both required — tap NOW at start and end of collection.':(!start?'Start time is required — tap NOW when collection begins.':(!end?'End time is required — tap NOW when collection ends.':'End time is the same as the start time — tap NOW on End when the collection is over.'));
     if(btn)btn.disabled=false;return;
   }
   if(twEl)twEl.style.display='none';
@@ -3383,7 +3482,7 @@ function logAdultHouse(){
   showToast(code+' logged — '+total+' mosquito'+(total!==1?'es':'')+' ✓','check');
   if(navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>{const h=aS.houses.find(h=>h.id===entry.id);if(h){h.lat=p.coords.latitude;h.lng=p.coords.longitude;saveDraft('adult');}},()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:8000});}
 }
-function proceedToAdultReview(){if(!aS.houses.length){document.getElementById('a-coll-warn').style.display='flex';return;}document.getElementById('a-coll-warn').style.display='none';TrackRecorder.stop();populateAdultReview();showScreen('adult-review');}
+function proceedToAdultReview(){if(!aS.houses.length){document.getElementById('a-coll-warn').style.display='flex';return;}document.getElementById('a-coll-warn').style.display='none';populateAdultReview();showScreen('adult-review');}
 function renderAdultHouses(){
   const list=document.getElementById('a-houses-list'),empty=document.getElementById('a-houses-empty');
   list.innerHTML='';if(!aS.houses.length){empty.style.display='block';return;}empty.style.display='none';
@@ -3468,11 +3567,11 @@ function populateAdultReview(){
   document.getElementById('r-a-mhrs').textContent=aManHours().toFixed(2)+' hrs';
   const ig=document.getElementById('r-a-idx-grid'),cg=document.getElementById('r-a-col-grid');
   if(isR){
-    ig.innerHTML=`<div class="idx-card hl"><div class="idx-lbl">PMHD</div><div class="idx-val">${calcMHD()}</div><div class="idx-sub">Total Mosq. ÷ (Collectors × Time hrs)</div></div><div class="idx-card am"><div class="idx-lbl">Culex TMHD (×10)</div><div class="idx-val am">${calcTMHD()}</div><div class="idx-sub">(Culex ÷ man-hours) × 10</div></div><div class="idx-card"><div class="idx-lbl">Indoor Resting Density</div><div class="idx-val">${calcIndoorDensity()}</div><div class="idx-sub">mosq/house/night</div></div><div class="idx-card"><div class="idx-lbl">Outdoor Resting Density</div><div class="idx-val">${calcOutdoorDensity()}</div><div class="idx-sub">mosq/house/night</div></div><div class="idx-card"><div class="idx-lbl">Room Density</div><div class="idx-val">${calcRoomDensity()}</div><div class="idx-sub">mosq/room</div></div><div class="idx-card"><div class="idx-lbl">Total Mosquitoes</div><div class="idx-val">${aTotAll()}</div><div class="idx-sub">all species combined</div></div>`;
+    ig.innerHTML=`<div class="idx-card hl"><div class="idx-lbl">PMHD</div><div class="idx-val">${calcMHD()}</div><div class="idx-sub">Non-Culex mosq. ÷ (Collectors × Time hrs)</div></div><div class="idx-card am"><div class="idx-lbl">Culex TMHD (×10)</div><div class="idx-val am">${calcTMHD()}</div><div class="idx-sub">(Culex ÷ man-hours) × 10</div></div><div class="idx-card"><div class="idx-lbl">Indoor Resting Density</div><div class="idx-val">${calcIndoorDensity()}</div><div class="idx-sub">mosq/house/night</div></div><div class="idx-card"><div class="idx-lbl">Outdoor Resting Density</div><div class="idx-val">${calcOutdoorDensity()}</div><div class="idx-sub">mosq/house/night</div></div><div class="idx-card"><div class="idx-lbl">Room Density</div><div class="idx-val">${calcRoomDensity()}</div><div class="idx-sub">mosq/room</div></div><div class="idx-card"><div class="idx-lbl">Total Mosquitoes</div><div class="idx-val">${aTotAll()}</div><div class="idx-sub">all species combined</div></div>`;
     cg.innerHTML=`<div class="idx-card hl"><div class="idx-lbl">Indoor</div><div class="idx-val">${aTotIndoor()}</div></div><div class="idx-card"><div class="idx-lbl">Outdoor</div><div class="idx-val">${aTotOutdoor()}</div></div><div class="idx-card"><div class="idx-lbl">Non-Culex</div><div class="idx-val">${aTotNonCulex()}</div></div>`;
   } else if(aS.collType==='hlc'){
     ig.innerHTML=`
-      <div class="idx-card hl"><div class="idx-lbl">PMHD</div><div class="idx-val">${calcMHD()}</div><div class="idx-sub">Total Mosq. ÷ (Collectors × Time hrs)</div></div>
+      <div class="idx-card hl"><div class="idx-lbl">PMHD</div><div class="idx-val">${calcMHD()}</div><div class="idx-sub">Non-Culex mosq. ÷ (Collectors × Time hrs)</div></div>
       <div class="idx-card am"><div class="idx-lbl">Culex TMHD (×10)</div><div class="idx-val am">${calcTMHD()}</div><div class="idx-sub">(Culex ÷ man-hours) × 10</div></div>
       <div class="idx-card"><div class="idx-lbl">Human Biting Rate</div><div class="idx-val">${calcHBR()}</div><div class="idx-sub">mosq ÷ nights ÷ collectors</div></div>
       <div class="idx-card"><div class="idx-lbl">HBR per Hour</div><div class="idx-val">${calcHBRHr()}</div><div class="idx-sub">mosq ÷ (collectors × hrs)</div></div>
@@ -3486,7 +3585,7 @@ function populateAdultReview(){
     ig.innerHTML=`
       <div class="idx-card hl"><div class="idx-lbl">Human Biting Rate (HBR)</div><div class="idx-val">${calcHBR()}</div><div class="idx-sub">mosq ÷ nights ÷ volunteers</div></div>
       <div class="idx-card"><div class="idx-lbl">HBR per Hour</div><div class="idx-val">${calcHBRHr()}</div><div class="idx-sub">mosq ÷ (volunteers × hrs)</div></div>
-      <div class="idx-card hl"><div class="idx-lbl">PMHD</div><div class="idx-val">${calcMHD()}</div><div class="idx-sub">Total Mosq. ÷ (Volunteers × Time hrs)</div></div>
+      <div class="idx-card hl"><div class="idx-lbl">PMHD</div><div class="idx-val">${calcMHD()}</div><div class="idx-sub">Non-Culex mosq. ÷ (Volunteers × Time hrs)</div></div>
       <div class="idx-card am"><div class="idx-lbl">Culex TMHD (×10)</div><div class="idx-val am">${calcTMHD()}</div><div class="idx-sub">(Culex ÷ man-hours) × 10</div></div>
       <div class="idx-card"><div class="idx-lbl">Nights Surveyed</div><div class="idx-val">${aS.nights}</div><div class="idx-sub">total nights</div></div>
       <div class="idx-card"><div class="idx-lbl">Total Collected</div><div class="idx-val">${aTotAll()}</div><div class="idx-sub">all species</div></div>`;
@@ -3541,6 +3640,8 @@ function saveAdultSurvey(){
   if(!parseFloat(aS.lat)||!parseFloat(aS.lng)){const p=TrackRecorder.getLastPos()||aS.houses.find(h=>h.lat&&h.lng);if(p){aS.lat=String(p.lat);aS.lng=String(p.lng);aS.gpsSource=aS.gpsSource||'device';}}
   if(!parseFloat(aS.lat)||!parseFloat(aS.lng)){showToast('No location yet — get a GPS fix (or type the coordinates) before saving','warn');return;}
   if(!aS.houses.length){showToast('No collection data — log at least one house / station before saving','warn');return;}
+  if(!_estDateOk(aS.date))return;
+  const _irr=_estIrregular('adult');if(_irr.length&&!confirm('Please check before saving:\n\u2022 '+_irr.join('\n\u2022 ')+'\n\nSave anyway?'))return;
   window._estSaving=true;setTimeout(()=>{window._estSaving=false;},2500);
   TrackRecorder.stop();saveLastZone('a');const s=aSnap();let saved=[];try{saved=JSON.parse(localStorage.getItem(A_SAVED)||'[]');}catch(e){}saved.unshift(s);try{localStorage.setItem(A_SAVED,JSON.stringify(saved));}catch(e){showToast('Storage full','warn');return;}clearDraft('adult');_clearFormFields('a');activeSavedTab='adult';lastSavedId=s.id;lastSavedType='adult';document.getElementById('success-modal').classList.add('open');ghAutoSync(s,'adult');_resetFormAfterSave('adult');}
 
@@ -3609,7 +3710,7 @@ function updateContSummary(){
   const lhEl=document.getElementById('live-hi'),lciEl=document.getElementById('live-ci'),lbiEl=document.getElementById('live-bi');
   if(lhEl)lhEl.textContent=curH>0?((curPosH/curH)*100).toFixed(1)+'%':'-';
   if(lciEl)lciEl.textContent=curTotE>0?((curTotP/curTotE)*100).toFixed(1)+'%':'-';
-  if(lbiEl)lbiEl.textContent=curH>0?((curTotP/curH)*100).toFixed(1):'-';
+  if(lbiEl)lbiEl.textContent=curH>=100?((curTotP/curH)*100).toFixed(1):'-';
   updateLarvalSummary();
 }
 function resetContainerMatrix(){lContainers=CONTAINERS.map(c=>({...c}));buildContainerMatrix();}
@@ -3637,9 +3738,9 @@ function changeLarvalCnt(type,d){
   // Live An/Cx density indices
   const totD=lTotDips()+lS.curDips,totL=lTotLarvae()+lS.curLarvae,totP2=lTotPupae()+lS.curPupae;
   const ldEl=document.getElementById('live-ld'),pdEl=document.getElementById('live-pd'),idEl=document.getElementById('live-id');
-  if(ldEl)ldEl.textContent=totD>0?((totL/totD)*100).toFixed(1):'-';
-  if(pdEl)pdEl.textContent=totD>0?((totP2/totD)*100).toFixed(1):'-';
-  if(idEl)idEl.textContent=totD>0?(((totL+totP2)/totD)*100).toFixed(1):'-';
+  if(ldEl)ldEl.textContent=totD>0?(totL/totD).toFixed(2):'-';
+  if(pdEl)pdEl.textContent=totD>0?(totP2/totD).toFixed(2):'-';
+  if(idEl)idEl.textContent=totD>0?((totL+totP2)/totD).toFixed(2):'-';
   // If pupal changed, also update Aedes live
   if(type==='pupal')updateContSummary();
 }
@@ -3674,6 +3775,7 @@ function logLarvalHouse(){
   const code=hCode(lS.curHN),start=document.getElementById('l-start')?.value||'',end=document.getElementById('l-end')?.value||'';
   const counts=lS.curCounts.map(r=>[...r]);
   const contSnap=lContainers.map(c=>({...c}));
+  if(contSnap.some(c=>(c.positive||0)>(c.examined||0))){showToast('Positive containers cannot be more than containers checked — correct the container table','warn');if(btn)btn.disabled=false;return;}
   const totExamined=contSnap.reduce((s,c)=>s+c.examined,0);
   const totPositive=contSnap.reduce((s,c)=>s+c.positive,0);
   lS.curContainers=totExamined;lS.curPositive=totPositive;
@@ -3718,7 +3820,7 @@ function proceedToLarvalReview(){
     if(warn){warn.querySelector('span')||null;warn.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>'+(needDip?'Log at least one dip site first.':needHouse?'Log at least one house first.':'Log at least one house or dip site first.');warn.style.display='flex';}
     return;
   }
-  if(warn)warn.style.display='none';TrackRecorder.stop();populateLarvalReview();showScreen('larval-review');
+  if(warn)warn.style.display='none';populateLarvalReview();showScreen('larval-review');
 }
 function changeSiteN(d){lS.curSiteN=Math.max(1,lS.curSiteN+d);const code=dsCode(lS.curSiteN);const sd=document.getElementById('ds-num-disp');if(sd)sd.textContent=code;const slb=document.getElementById('ds-log-btn-code');if(slb)slb.textContent=code;const snn=document.getElementById('ds-next-num');if(snn)snn.textContent=lS.curSiteN;}
 function logDipSite(){
@@ -3787,7 +3889,7 @@ function populateLarvalReview(){
   const _lStateEl2=document.getElementById('r-l-state');if(_lStateEl2)_lStateEl2.textContent=lS.state||'-';
   const _lDistEl=document.getElementById('r-l-dist');if(_lDistEl)_lDistEl.textContent=lS.district||'-';document.getElementById('r-l-loc').textContent=lS.location||'-';document.getElementById('r-l-gps').textContent=gpsStr;document.getElementById('r-l-workers').textContent=lS.workers||'-';document.getElementById('r-l-offr').textContent=lS.officers||'-';document.getElementById('r-l-hcount').textContent=lS.houses.length;
   document.getElementById('r-l-hi').textContent=calcHI();document.getElementById('r-l-ci').textContent=calcCI();document.getElementById('r-l-bi').textContent=calcBI();document.getElementById('r-l-pi').textContent=calcPI();document.getElementById('r-l-ld').textContent=calcLD();document.getElementById('r-l-pd').textContent=calcPD();
-  const imdEl=document.getElementById('r-l-imd');if(imdEl){const d=lTotDips(),l=lTotLarvae(),p=lTotPupae();imdEl.textContent=d>0?(((l+p)/d)*100).toFixed(1):'—';}
+  const imdEl=document.getElementById('r-l-imd');if(imdEl){const d=lTotDips(),l=lTotLarvae(),p=lTotPupae();imdEl.textContent=d>0?((l+p)/d).toFixed(2):'—';}
   const tll=document.getElementById('r-l-tot-l');if(tll)tll.textContent=lTotLarvae();
   const tpp=document.getElementById('r-l-tot-p');if(tpp)tpp.textContent=lTotPupae();
   const tdd=document.getElementById('r-l-tot-d');if(tdd)tdd.textContent=lTotDips();
@@ -3818,6 +3920,8 @@ function lSnap(){
 }
 function saveLarvalSurvey(){
   if(window._estSaving)return;
+  if(!_estLarvalReady())return;
+  const _irr=_estIrregular('larval');if(_irr.length&&!confirm('Please check before saving:\n\u2022 '+_irr.join('\n\u2022 ')+'\n\nSave anyway?'))return;
   window._estSaving=true;setTimeout(()=>{window._estSaving=false;},2500);
   TrackRecorder.stop();saveLastZone('l');const s=lSnap();let saved=[];try{saved=JSON.parse(localStorage.getItem(L_SAVED)||'[]');}catch(e){}saved.unshift(s);try{localStorage.setItem(L_SAVED,JSON.stringify(saved));}catch(e){showToast('Storage full','warn');return;}clearDraft('larval');_clearFormFields('l');activeSavedTab='larval';lastSavedId=s.id;lastSavedType='larval';document.getElementById('success-modal').classList.add('open');ghAutoSync(s,'larval');_resetFormAfterSave('larval');}
 
@@ -4067,7 +4171,7 @@ function buildAdultXLSX(surveys,isCompiled){
     ['API','Adult Premise Index'],
     ['APH','Adult Per House']
   ];
-  const HDR=['Survey#','Survey ID','Date','State/UT','District','Zone','Location','Type','Indoor/Outdoor',null,'Night Spent','Days Spent','Houses Examined','House Positive','Rooms Examined','Rooms Positive','Non-Culex Collected','Culex Collected','Total Mosquitoes','Time Spent (hrs)','Total Male','Total Female','Collectors','PMHD','TMHD','API','APH','GPS Lat','GPS Long','Surveillance Workers/Collectors','Senior Officer','Saved At'];
+  const HDR=['Survey#','Survey ID','Date','State/UT','District','Zone','Location','Type','Indoor/Outdoor',null,'Night Spent','Days Spent','Houses Examined','House Positive','Rooms Examined','Rooms Positive','Non-Culex Collected','Culex Collected','Total Mosquitoes','Man-hours (collectors × hrs)','Total Male','Total Female','Collectors','PMHD','TMHD','API','APH','GPS Lat','GPS Long','Surveillance Workers/Collectors','Senior Officer','Saved At'];
   function makeAdultSheet(label,typeLabel,inoutLabel,filter,blankHR){
     const slist=surveys.filter(filter);
     if(!slist.length)return null;
@@ -4159,13 +4263,13 @@ function buildLarvalXLSX(surveys,isCompiled){
       si+1,fmtSid('larval',s.id),s.date||'',s.state||'',s.district||'',s.zone||'',s.location||'',
       housesEx,posH,s.totalContainers||0,s.totalPositive||0,s.totalDips||0,
       s.totalLarvae||0,pupCont,pupAnCx,
-      {f:'IFERROR(I'+r+'/H'+r+'*100,0)'},
-      {f:'IFERROR(K'+r+'/J'+r+'*100,0)'},
-      {f:'IFERROR(K'+r+'/H'+r+'*100,0)'},
-      {f:'IFERROR(N'+r+'/H'+r+'*100,0)'},
-      {f:'IFERROR(M'+r+'/L'+r+',0)'},
-      {f:'IFERROR(SUM(N'+r+':O'+r+')/L'+r+',0)'},
-      {f:'IFERROR(SUM(L'+r+':N'+r+')/K'+r+',0)'},
+      {f:'IF(H'+r+'>0,I'+r+'/H'+r+'*100,"")'},
+      {f:'IF(J'+r+'>0,K'+r+'/J'+r+'*100,"")'},
+      {f:'IF(H'+r+'>=100,K'+r+'/H'+r+'*100,"")'},
+      {f:'IF(H'+r+'>0,N'+r+'/H'+r+'*100,"")'},
+      {f:'IF(L'+r+'>0,M'+r+'/L'+r+',"")'},
+      {f:'IF(L'+r+'>0,O'+r+'/L'+r+',"")'},
+      {f:'IF(L'+r+'>0,(M'+r+'+O'+r+')/L'+r+',"")'},
       '',s.lat||'',s.lng||'',s.workers||'',s.officers||'',
       new Date(s.savedAt).toLocaleString('en-IN')
     ]);
@@ -4246,7 +4350,7 @@ function buildLarvalCSV(s){
   r('Index','Value','Formula');
   r('House Index (HI)',s.HI,'(Positive houses / Total houses) x 100');
   r('Container Index (CI)',s.CI,'(Positive containers / Total containers) x 100');
-  r('Breteau Index (BI)',s.BI,'(Positive containers / Total houses) x 100 — valid only when ≥100 houses inspected; shown as Nil* otherwise');
+  r('Breteau Index (BI)',s.BI,'(Positive containers / Total houses) x 100 — needs 100 houses inspected; left blank below that');
   r('Pupal Index',s.PI,'(Pupal +ve containers / Total houses) x 100');
   r('Total Containers Inspected',s.totalContainers||0,'');
   r('Total Positive Containers',s.totalPositive||0,'');
@@ -4254,8 +4358,8 @@ function buildLarvalCSV(s){
 
   sep('ANOPHELES / CULEX DIPPING INDICES');
   r('Index','Value','Formula');
-  r('Larval Density',s.LD,'(Total larvae / Total dips) x 100');
-  r('Pupal Density',s.PD,'(Total pupae / Total dips) x 100');
+  r('Larval Density',s.LD,'Total larvae / Total dips (per dip)');
+  r('Pupal Density',s.PD,'Total pupae / Total dips (per dip)');
   const imd=s.totalDips>0?(((s.totalLarvae+s.totalPupae)/s.totalDips)*100).toFixed(1):'\u2014';
   r('Immature Density',imd,'((Larvae + Pupae) / Total dips) x 100');
   r('Total Larvae',s.totalLarvae||0,'');
@@ -4715,7 +4819,7 @@ function sendEmail(mod){
 function shareWA(mod){if(!isPremium()){showPaymentModal();return;}const s=mod==='adult'?aSnap():lSnap();const text=mod==='adult'?buildAdultText(s):buildLarvalText(s);const a=document.createElement('a');a.href='https://wa.me/?text='+encodeURIComponent(text);a.target='_blank';document.body.appendChild(a);a.click();document.body.removeChild(a);showToast('Opening WhatsApp…','wa');}
 
 /* ── DRAFTS ─────────────────────────────────────────────── */
-function saveDraft(mod){try{if(mod==='adult'){const d={...aS,houses:aS.houses.map(h=>({...h,counts:h.counts.map(r=>[...r])}))};localStorage.setItem(A_DRAFT,JSON.stringify(d));}else{const d={...lS,houses:lS.houses.map(h=>({...h,counts:h.counts.map(r=>[...r])}))};localStorage.setItem(L_DRAFT,JSON.stringify(d));}}catch(e){}}
+function saveDraft(mod){if(window._estStorageFull&&!window._estDraftWarned){window._estDraftWarned=true;showToast('Phone storage is full — the draft is kept in the app\'s database','warn');}try{if(mod==='adult'){const d={...aS,houses:aS.houses.map(h=>({...h,counts:h.counts.map(r=>[...r])}))};localStorage.setItem(A_DRAFT,JSON.stringify(d));}else{const d={...lS,houses:lS.houses.map(h=>({...h,counts:h.counts.map(r=>[...r])}))};localStorage.setItem(L_DRAFT,JSON.stringify(d));}}catch(e){}}
 function loadDraft(mod){
   try{
     const raw=localStorage.getItem(mod==='adult'?A_DRAFT:L_DRAFT);if(!raw)return;const d=JSON.parse(raw);
@@ -5099,7 +5203,7 @@ function exportSelCSV(mod){
   const toExp=sel.size>0?surveys.filter(s=>sel.has(String(s.id))):surveys;
   if(!toExp.length){showToast('No surveys to export','warn');return;}
   const blob=mod==='adult'?buildAdultXLSX(toExp,toExp.length>1):buildLarvalXLSX(toExp,toExp.length>1);
-  dlXLSX(blob,'EST_'+mod+'_'+toExp.length+'surveys_'+new Date().toISOString().slice(0,10)+'.xlsx');
+  dlXLSX(blob,'EST_'+mod+'_'+toExp.length+'surveys_'+_estLocalDate()+'.xlsx');
   showToast(toExp.length+' survey'+(toExp.length!==1?'s':'')+' exported as XLSX','csv');
 }
 function exportSelPDF(mod){
@@ -6133,7 +6237,7 @@ function exportSelManualXLSX(){
   const selA=aE.filter(s=>manualSel.has(String(s.id)));
   const selL=lE.filter(s=>manualSel.has(String(s.id)));
   if(!selA.length&&!selL.length){showToast('Select at least one entry','warn');return;}
-  const dn=new Date().toISOString().slice(0,10).replace(/-/g,'');
+  const dn=_estLocalDate().replace(/-/g,'');
   if(selA.length)dlXLSX(buildAdultXLSX(selA,selA.length>1),'EST_Manual_Adult_'+dn+'.xlsx');
   if(selL.length)dlXLSX(buildLarvalXLSX(selL,selL.length>1),'EST_Manual_Larval_'+dn+'.xlsx');
   showToast('Exported','csv');
