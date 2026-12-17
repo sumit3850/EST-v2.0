@@ -774,7 +774,7 @@ tr:hover td{background:var(--teal-lt);}
   .breadcrumb{font-size:13px;}
 }
 </style>
-<link rel="stylesheet" href="ui/est.css?v=mxrjkzf4">
+<link rel="stylesheet" href="ui/est.css?v=mxrs53f0">
 <style>
   /* preview-only adjustments to the live page's shell classes */
   .topbar.etop{height:auto!important;box-shadow:none!important;padding:0 30px!important;}
@@ -825,7 +825,7 @@ tr:hover td{background:var(--teal-lt);}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin=""></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js" crossorigin=""></script>
-<script src="ui/est.js?v=mxrjkzf4" defer></script>
+<script src="ui/est.js?v=mxrs53f0" defer></script>
 </head>
 <body>
 
@@ -1077,7 +1077,7 @@ tr:hover td{background:var(--teal-lt);}
             </div>
           </div>
           <div id="map-track-bar" style="display:none">
-            <div class="efilters"><div><label class="elab">Search</label><input class="ein" id="map-track-q" placeholder="locality, surveyor, date…" oninput="estTrackFilter()"></div><div><label class="elab">From</label><input class="ein" type="date" id="map-track-from" onchange="estTrackFilter()"></div><div><label class="elab">To</label><input class="ein" type="date" id="map-track-to" onchange="estTrackFilter()"></div><div style="align-self:end" class="esub" id="map-track-count"></div></div>
+            <div class="efilters"><div><label class="elab">Search</label><input class="ein" id="map-track-q" placeholder="locality, zone, surveyor, date…" oninput="estTrackFilter()"></div><div><label class="elab">Type</label><select class="ein" id="map-track-type" onchange="estTrackFilter()"><option value="all">All surveys</option><option value="larval">Larval</option><option value="adult">Adult</option></select></div><div><label class="elab">Zone / PHC</label><select class="ein" id="map-track-zone" onchange="estTrackFilter()"><option value="all">All zones</option></select></div><div><label class="elab">From</label><input class="ein" type="date" id="map-track-from" onchange="estTrackFilter()"></div><div><label class="elab">To</label><input class="ein" type="date" id="map-track-to" onchange="estTrackFilter()"></div><div style="align-self:end" class="esub" id="map-track-count"></div></div>
             <div id="map-track-list"></div>
           </div>
           <div id="map-head" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px"></div>
@@ -1119,7 +1119,7 @@ tr:hover td{background:var(--teal-lt);}
       <!-- ═══ Localities (preview) ═══ -->
       <div class="panel" id="panel-localities">
         <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0">Localities</h1><div class="esub">Every place name as typed in the field, grouped by district. Where one place has several spellings, merge them into one name; the dashboard then groups all of its surveys together (the records themselves are not changed).</div></div><input class="ein" id="loc-q" placeholder="search…" oninput="estRenderLocalities()" style="width:220px"></div>
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0">Localities</h1><div class="esub">Each row is a place name exactly as a field worker typed it, grouped by district. The same place often appears under several spellings, for example "Japan Road", "japan road" and "Japan Rd", and the dashboard then treats them as different places. Pick one spelling as the main name and use <b>Merge into</b> on the others: from then on every map, table and report counts all those surveys under the one name. The survey records themselves are not changed, and a merge can be removed here at any time.</div></div><input class="ein" id="loc-q" placeholder="search…" oninput="estRenderLocalities()" style="width:220px"></div>
           <div id="loc-summary" class="esub"></div>
           <section class="ecard"><div class="etbl-wrap"><table class="etbl" id="loc-table"><thead><tr><th>District</th><th>Locality (as grouped)</th><th class="num">Surveys</th><th>Merge into</th></tr></thead><tbody></tbody></table></div></section>
           <datalist id="loc-canon-list"></datalist>
@@ -1237,6 +1237,10 @@ tr:hover td{background:var(--teal-lt);}
         </div>
         <div class="ov-kpis" id="ov-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px"></div>
       </section>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:0 0 14px">
+        <button class="etile" onclick="estGo('risk',document.getElementById('nav-risk'))"><div class="etile-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 5 7 5 10a5 5 0 0 1-10 0c0-3 2-6 5-10z"/></svg></div><b>Aedes risk report</b><span class="s">District and locality indices, figures and PDF / Excel export</span></button>
+        <button class="etile teal" onclick="estGo('reports',document.getElementById('nav-reports'))"><div class="etile-ic teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg></div><b>Monthly formats</b><span class="s">Annexure 2 (Aedes larval) and Annexure 1 (adult vector) for the chosen month</span></button>
+      </div>
       <div id="ov-analytics" style="margin-bottom:18px"></div>
       <div id="ex-out" style="margin-bottom:18px"></div>
       <div id="ov-checks" style="margin-bottom:18px"></div>
@@ -1474,6 +1478,7 @@ tr:hover td{background:var(--teal-lt);}
           <div class="eseg"><button onclick="estAnSet('preset','month')">This month</button><button onclick="estAnSet('preset','90')">90 days</button><button class="on" onclick="estAnSet('preset','year')">Year to date</button><button onclick="estAnSet('preset','all')">All</button></div>
           <input class="ein" type="date" id="an-from" style="width:150px" onchange="estAnSet('from',this.value)" title="From"><input class="ein" type="date" id="an-to" style="width:150px" onchange="estAnSet('to',this.value)" title="To">
           <select class="ein" id="an-dist" style="width:190px" onchange="estAnSet('dist',this.value)"></select>
+          <button class="ebtn ebtn-sm" onclick="estAnReset()" title="Back to year to date, all districts, all indices">Clear</button>
         </div>
       </div>
       <div id="an-v3" class="an-section"></div>
@@ -6109,8 +6114,8 @@ function showDashUpdateBanner(ver){
 })();
 
 </script>
-<script src="ui/dash-fixes.js?v=mxrjkzf4"></script>
-<script src="ui/dash-preview.js?v=mxrjkzf4"></script>
-<script src="ui/dash-v3.js?v=mxrjkzf4"></script>
+<script src="ui/dash-fixes.js?v=mxrs53f0"></script>
+<script src="ui/dash-preview.js?v=mxrs53f0"></script>
+<script src="ui/dash-v3.js?v=mxrs53f0"></script>
 </body>
 </html>

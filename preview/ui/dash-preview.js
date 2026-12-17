@@ -220,5 +220,13 @@
     (async () => { try{ let u = ''; if (_sbSession && _sbSession.user){ const p = await _sbProfileFor(_sbSession.user.id); u = (p && p.username) || (_sbSession.user.user_metadata || {}).username || (_sbSession.user.email || '').split('@')[0]; } u = u || 'Administrator'; window._estUser = { username:u }; const n = $('#est-user-name'); if (n) n.textContent = u; const a = $('#est-avatar'); if (a) a.textContent = u.slice(0, 2).toUpperCase(); }catch(e){} })();
     return r; };
 
+  /* phone: every filter row (.efilters) folds behind a Filters button; the button is added after each render */
+  window._estFoldFilters = function(){
+    if (window.innerWidth > 720) return;
+    document.querySelectorAll('.efilters').forEach(f => { if (f.previousElementSibling && f.previousElementSibling.classList && f.previousElementSibling.classList.contains('efilt-toggle')) return;
+      const b = document.createElement('button'); b.className = 'ebtn ebtn-sm efilt-toggle'; b.type = 'button'; b.textContent = 'Filters'; b.onclick = () => { f.classList.toggle('open'); b.textContent = f.classList.contains('open') ? 'Hide filters' : 'Filters'; }; f.parentNode.insertBefore(b, f); });
+  };
+  const _goFold = window.estGo; if (typeof _goFold === 'function') window.estGo = function(){ const r = _goFold.apply(this, arguments); setTimeout(window._estFoldFilters, 50); return r; };
+  new MutationObserver(() => { clearTimeout(window._estFoldT); window._estFoldT = setTimeout(window._estFoldFilters, 80); }).observe(document.body, { childList:true, subtree:true });
   document.addEventListener('DOMContentLoaded', () => { registerSearch(); estLoadThresholds().then(() => { try{ estRenderAlerts(); }catch(e){} }); });
 })();
