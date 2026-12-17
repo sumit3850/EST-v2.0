@@ -6,7 +6,8 @@
 (function(){
   const $ = s => document.querySelector(s), esc = v => (window.EST ? EST.esc(v) : String(v == null ? '' : v)), enc = v => encodeURIComponent(String(v == null ? '' : v)).replace(/'/g, '%27');
   const DAY = 864e5, H48 = 48 * 3600e3;
-  const DISEASES = { dengue:'Dengue', malaria:'Malaria', chikungunya:'Chikungunya', other:'Other' };
+  const DISEASES = { dengue:'Dengue', chikungunya:'Chikungunya', malaria:'Malaria', filaria:'Filaria', je:'JE', other:'Other' };
+  const vecOk = (c, v) => !v || !window._estVecOf || _estVecOf(c.disease) === v;
   const SOURCES = { hospital:'Hospital', idsp:'IDSP', other:'Other' };
   const ST = { pending:{ c:'#ffa21d', t:'Pending', cls:'pl-warn' }, done:{ c:'#17c666', t:'Done', cls:'pl-ok' }, overdue:{ c:'#ea4d4d', t:'Overdue', cls:'pl-err' }, cancelled:{ c:'#b8bec9', t:'Cancelled', cls:'pl-grey' } };
   const sqlNotice = 'Case tables not found — run <b>supabase-schema-v12-case-response.sql</b> in the Supabase SQL Editor once. Until then cases are kept in this browser only and the field app cannot see the tasks.';
@@ -48,17 +49,17 @@
   const inDist = (c, d) => !d || d === 'all' || c.district === d;
 
   /* ── hooks used by the home page and the maps (dash-v3.js) ── */
-  window._estCaseCircles = function(d){
-    return cases.filter(c => +c.lat && +c.lng && inDist(c, d)).map(c => { const s = statusOf(c), t = taskOf(c); return { lat:+c.lat, lng:+c.lng, r:+c.radius_m || 400, color:ST[s].c, status:s, title:`${DISEASES[c.disease] || c.disease} case · ${c.locality} · ${ST[s].t}`, html:`<b>${esc(DISEASES[c.disease] || c.disease)} case</b> · ${esc(c.locality)}, ${esc(c.district)}<br>${fmtD(c.case_date)}${c.case_ref ? ' · ref ' + esc(c.case_ref) : ''}<br>Response: ${ST[s].t}${t ? (s === 'done' ? ' · ' + fmtDT(t.done_at) + (t.done_by ? ' by ' + esc(t.done_by) : '') : ' · due ' + fmtDT(t.due_at) + (t.assigned_to ? ' · ' + esc(t.assigned_to) : '')) : ''}<br>Radius ${c.radius_m || 400} m · point: ${c.point_source === 'house' ? 'case house (GPS)' : c.point_source === 'map' ? 'placed on the map' : 'centre of the locality'}` }; });
+  window._estCaseCircles = function(d, v){
+    return cases.filter(c => +c.lat && +c.lng && inDist(c, d) && vecOk(c, v)).map(c => { const s = statusOf(c), t = taskOf(c); return { lat:+c.lat, lng:+c.lng, r:+c.radius_m || 400, color:ST[s].c, status:s, title:`${DISEASES[c.disease] || c.disease} case · ${c.locality} · ${ST[s].t}`, html:`<b>${esc(DISEASES[c.disease] || c.disease)} case</b> · ${esc(c.locality)}, ${esc(c.district)}<br>${fmtD(c.case_date)}${c.case_ref ? ' · ref ' + esc(c.case_ref) : ''}<br>Response: ${ST[s].t}${t ? (s === 'done' ? ' · ' + fmtDT(t.done_at) + (t.done_by ? ' by ' + esc(t.done_by) : '') : ' · due ' + fmtDT(t.due_at) + (t.assigned_to ? ' · ' + esc(t.assigned_to) : '')) : ''}<br>Radius ${c.radius_m || 400} m · point: ${c.point_source === 'house' ? 'case house (GPS)' : c.point_source === 'map' ? 'placed on the map' : 'centre of the locality'}` }; });
   };
-  window._estCaseLegend = function(d){
-    const n = { pending:0, done:0, overdue:0 }; cases.filter(c => inDist(c, d)).forEach(c => { const s = statusOf(c); if (n[s] != null) n[s]++; });
+  window._estCaseLegend = function(d, v){
+    const n = { pending:0, done:0, overdue:0 }; cases.filter(c => inDist(c, d) && vecOk(c, v)).forEach(c => { const s = statusOf(c); if (n[s] != null) n[s]++; });
     const tot = n.pending + n.done + n.overdue; if (!tot) return '';
     return ['overdue','pending','done'].filter(k => n[k]).map(k => `<span class="pl pl-grey" style="gap:6px"><i style="width:9px;height:9px;border-radius:50%;background:${ST[k].c};display:inline-block;box-shadow:0 0 0 2px ${ST[k].c}44"></i>Case response ${ST[k].t.toLowerCase()}: ${n[k]}</span>`).join(' ');
   };
-  window._estCaseOverdue = function(d){ return cases.filter(c => inDist(c, d) && statusOf(c) === 'overdue').map(c => ({ c, t:taskOf(c) })).sort((a, b) => new Date(a.t.due_at) - new Date(b.t.due_at)); };
-  window._estCaseOverdueRows = function(d){
-    return _estCaseOverdue(d).map(({ c, t }) => { const h = Math.floor((Date.now() - new Date(t.due_at)) / 3600e3); return `<tr><td><div class="strong">Case response overdue · ${esc(c.locality)}</div><div class="esub" style="font-size:11.5px">${esc(c.district)} · ${esc(DISEASES[c.disease] || c.disease)} case of ${fmtD(c.case_date)} · due ${h < 48 ? h + ' h' : Math.floor(h / 24) + ' d'} ago${t.assigned_to ? ' · ' + esc(t.assigned_to) : ''}</div></td><td><span class="pl" style="background:${ST.overdue.c}22;color:${ST.overdue.c}">Overdue</span></td><td style="text-align:right"><button class="ebtn ebtn-sm ebtn-primary" onclick="estGo('cases',document.getElementById('nav-cases'))">Open case</button></td></tr>`; }).join('');
+  window._estCaseOverdue = function(d, v){ return cases.filter(c => inDist(c, d) && vecOk(c, v) && statusOf(c) === 'overdue').map(c => ({ c, t:taskOf(c) })).sort((a, b) => new Date(a.t.due_at) - new Date(b.t.due_at)); };
+  window._estCaseOverdueRows = function(d, v){
+    return _estCaseOverdue(d, v).map(({ c, t }) => { const h = Math.floor((Date.now() - new Date(t.due_at)) / 3600e3); return `<tr><td><div class="strong">Case response overdue · ${esc(c.locality)}</div><div class="esub" style="font-size:11.5px">${esc(c.district)} · ${esc(DISEASES[c.disease] || c.disease)} case of ${fmtD(c.case_date)} · due ${h < 48 ? h + ' h' : Math.floor(h / 24) + ' d'} ago${t.assigned_to ? ' · ' + esc(t.assigned_to) : ''}</div></td><td><span class="pl" style="background:${ST.overdue.c}22;color:${ST.overdue.c}">Overdue</span></td><td style="text-align:right"><button class="ebtn ebtn-sm ebtn-primary" onclick="estGo('cases',document.getElementById('nav-cases'))">Open case</button></td></tr>`; }).join('');
   };
 
   /* ── locality helpers ── */
@@ -174,7 +175,7 @@
     const mon = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
     const weeks = []; for (let w = mon(new Date(now - 11 * 7 * DAY)); w <= now; w = new Date(w.getTime() + 7 * DAY)) weeks.push(iso(w));
     const labels = weeks.map(k => new Date(k + 'T00:00:00').toLocaleDateString('en-IN', { day:'numeric', month:'short' }));
-    const col = { dengue:'#ea4d4d', malaria:'#ffa21d', chikungunya:'#8e44ad', other:'#6b7280' };
+    const col = { dengue:'#ea4d4d', chikungunya:'#8e44ad', malaria:'#ffa21d', filaria:'#1565c0', je:'#3dc7be', other:'#6b7280' };
     const series = Object.keys(DISEASES).map(k => ({ name:DISEASES[k], color:col[k], type:'bar', values:weeks.map(w => { const m = recent.filter(c => c.disease === k && iso(mon(new Date(c.case_date + 'T00:00:00'))) === w).length; return m || null; }) })).filter(s => s.values.some(v => v));
     const ch = $('#cs-chart'); if (ch) ch.innerHTML = series.length && V3().chart ? V3().chart({ labels, series, label:'Cases per week', height:200, minMax:3 }) : '<div class="esub">No cases in the last 12 weeks.</div>';
     const rp = $('#cs-resp'); if (rp) rp.innerHTML = V3().hbars ? V3().hbars([['done', 'Responded in 48 h', ST.done.c, in48], ['late', 'Responded late', ST.pending.c, closed.length - in48], ['overdue', 'Overdue, no survey', ST.overdue.c, n.overdue], ['pending', 'Pending, in window', '#b8bec9', n.pending]].map(([k, l, c, v]) => ({ label:l, v, text:String(v), color:c })), { labelW:150, minMax:1 }) + '<div class="esub" style="margin-top:8px">A task counts as responded when its larval survey was saved in the field app (or marked done here) before the 48 h ran out.</div>' : '';

@@ -93,13 +93,7 @@ function _estTaskCard(t,dark){
     +'<div style="margin:8px 0 6px">'+_estTaskMap(t,false)+'</div>'
     +'<button onclick="_estStartCaseSurvey(\''+esc(t.id)+'\')" style="width:100%;height:36px;background:rgba(255,152,0,.12);border:1.5px solid rgba(255,152,0,.6);border-radius:var(--rmd);font-size:12px;font-weight:700;color:#e65100;cursor:pointer;">Start survey around case</button></div></div>';
 }
-function _estRenderTasks(){
-  const list=_estTasks().sort((a,b)=>new Date(a.due_at)-new Date(b.due_at));
-  const home=document.getElementById('est-tasks-home'),saved=document.getElementById('est-tasks-saved');
-  const head=n=>'<div style="font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#ffb74d;margin-bottom:11px;">Case response · '+n+' task'+(n===1?'':'s')+'</div>';
-  if(home)home.innerHTML=list.length?head(list.length)+list.map(t=>_estTaskCard(t,true)).join(''):'';
-  if(saved)saved.innerHTML=list.length?'<div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#e65100;margin-bottom:8px;">Case response tasks</div>'+list.map(t=>_estTaskCard(t,false)).join('')+'<div style="height:14px"></div>':'';
-}
+/* _estRenderTasks: see app-sections.js (Case based module card, task screen, Saved strip) */
 /* start the Aedes larval survey for a task: date, district and locality are filled in, the survey carries the case link */
 function _estStartCaseSurvey(taskId){
   const t=_estTasks().find(x=>String(x.id)===String(taskId));if(!t){showToast('Task not found — pull to refresh','warn');return;}

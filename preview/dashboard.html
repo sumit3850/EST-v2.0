@@ -10,7 +10,7 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com; img-src * data: blob:; connect-src 'self' https://fivqdckmtymtuxlhjjoj.supabase.co wss://fivqdckmtymtuxlhjjoj.supabase.co https://api.github.com https://raw.githubusercontent.com https://server.arcgisonline.com https://*.google.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://demotiles.maplibre.org; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com; img-src * data: blob:; connect-src 'self' https://fivqdckmtymtuxlhjjoj.supabase.co wss://fivqdckmtymtuxlhjjoj.supabase.co https://archive-api.open-meteo.com https://api.open-meteo.com https://api.github.com https://raw.githubusercontent.com https://server.arcgisonline.com https://*.google.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://demotiles.maplibre.org; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>window._estH=function(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");};window._estA=function(v){return encodeURIComponent(String(v==null?"":v)).replace(/'/g,"%27");};</script>
 <title>EST Console — v3 preview</title>
@@ -774,7 +774,7 @@ tr:hover td{background:var(--teal-lt);}
   .breadcrumb{font-size:13px;}
 }
 </style>
-<link rel="stylesheet" href="ui/est.css?v=mxruvcz8">
+<link rel="stylesheet" href="ui/est.css?v=mxrw3tub">
 <style>
   /* preview-only adjustments to the live page's shell classes */
   .topbar.etop{height:auto!important;box-shadow:none!important;padding:0 30px!important;}
@@ -821,11 +821,12 @@ tr:hover td{background:var(--teal-lt);}
   .map-grid{grid-template-columns:minmax(0,1fr) 520px!important;} .trk-tbl th,.trk-tbl td{padding:5px 7px!important;font-size:11.5px!important;white-space:nowrap;} .trk-tbl tr.on td{background:var(--e-acc-soft);}
   @media(max-width:1100px){.map-grid{grid-template-columns:1fr!important;}}
   @media(max-width:900px){.sidebar.eside{position:fixed!important;}}
+  @media print{.sidebar,.topbar,.escrim,.ehamb,#est-sync-pill,.ebtn,#setup-banner{display:none!important;} .main-content{overflow:visible!important;height:auto!important;} .main-wrapper,body,html{overflow:visible!important;height:auto!important;} body{background:#fff!important;} .panel{display:none!important;} .panel.active{display:block!important;} .wk-sec{break-inside:avoid;} .ecard{box-shadow:none!important;}}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin=""></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js" crossorigin=""></script>
-<script src="ui/est.js?v=mxruvcz8" defer></script>
+<script src="ui/est.js?v=mxrw3tub" defer></script>
 </head>
 <body>
 
@@ -931,6 +932,7 @@ tr:hover td{background:var(--teal-lt);}
     <button class="nav-item eni" id="nav-cases" onclick="estGo('cases',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-7.5 7-13a7 7 0 1 0-14 0c0 5.5 7 13 7 13z"/><circle cx="12" cy="9" r="2.5"/></svg><span style="flex:1">Case response</span></button>
     <div class="eng">Reports</div>
     <button class="nav-item eni" id="nav-monthly" onclick="estGo('reports',this,'monthly')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v18H3zM3 9h18M8 2v4M16 2v4"/></svg><span style="flex:1">Monthly formats</span></button>
+    <button class="nav-item eni" id="nav-weekly" onclick="estGo('weekly',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg><span style="flex:1">Weekly summary</span></button>
     <button class="nav-item eni" id="nav-risk" onclick="estGo('risk',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M7 14l4-4 3 3 5-6"/></svg><span style="flex:1">Aedes risk report</span></button>
     <div class="eng">Admin</div>
     <button class="nav-item eni" id="nav-users" onclick="switchSection('users',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span style="flex:1">Users & approvals</span><span class="pl pl-warn" id="signup-badge" style="display:none">0</span></button>
@@ -1072,8 +1074,8 @@ tr:hover td{background:var(--teal-lt);}
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
             <div><h1 class="eh1" style="margin:0">Maps</h1><div class="esub">Risk by locality, survey coverage and individual survey tracks.</div></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-              <div class="eseg" id="map-tabs"><button class="on" onclick="estMapTab('risk',this)">Risk map</button><button onclick="estMapTab('coverage',this)">Coverage</button><button onclick="estMapTab('tracks',this)">Survey tracks</button></div>
-              <div class="eseg" id="map-vec"><button class="on" onclick="estMapVector('dengue',this)">Dengue · Aedes</button><button onclick="estMapVector('malaria',this)">Malaria · Anopheles</button></div>
+              <div class="eseg" id="map-tabs"><button class="on" onclick="estMapTab('risk',this)">Risk map</button><button onclick="estMapTab('coverage',this)">Coverage</button><button onclick="estMapTab('tracks',this)">Survey tracks</button><button onclick="estMapTab('sites',this)">Breeding sites</button></div>
+              <div class="eseg" id="map-vec" data-vecseg></div>
               <div class="eseg" id="map-base"><button class="on" onclick="estMapBase('google',this)">Google satellite</button><button onclick="estMapBase('esri',this)">Esri</button><button onclick="estMapBase('topo',this)">Topo</button></div>
               <div class="eseg" id="map-heat"><button class="on" onclick="estMapHeat(false,this)">Points</button><button onclick="estMapHeat(true,this)">Heat</button></div>
               <button class="ebtn ebtn-sm" onclick="exportGeoJSON()" title="All GPS points for QGIS / ArcGIS">GeoJSON</button><button class="ebtn ebtn-sm" onclick="exportKML()" title="All GPS points for Google Earth">KML</button>
@@ -1123,6 +1125,7 @@ tr:hover td{background:var(--teal-lt);}
       <div class="panel" id="panel-localities">
         <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0">Localities</h1><div class="esub">Each row is a place name exactly as a field worker typed it, grouped by district. The same place often appears under several spellings, for example "Japan Road", "japan road" and "Japan Rd", and the dashboard then treats them as different places. Pick one spelling as the main name and use <b>Merge into</b> on the others: from then on every map, table and report counts all those surveys under the one name. The survey records themselves are not changed, and a merge can be removed here at any time.</div></div><input class="ein" id="loc-q" placeholder="search…" oninput="estRenderLocalities()" style="width:220px"></div>
+          <div id="loc-master"></div>
           <div id="loc-summary" class="esub"></div>
           <section class="ecard"><div class="etbl-wrap"><table class="etbl" id="loc-table"><thead><tr><th>District</th><th>Locality (as grouped)</th><th class="num">Surveys</th><th>Merge into</th></tr></thead><tbody></tbody></table></div></section>
           <datalist id="loc-canon-list"></datalist>
@@ -1139,6 +1142,12 @@ tr:hover td{background:var(--teal-lt);}
       </div>
 
       <!-- ═══ Aedes risk report (preview) — the live risk-card and the on-screen report are moved in here ═══ -->
+    <div class="panel" id="panel-weekly">
+      <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0" id="wk-title">Weekly summary</h1><div class="esub">Built every Monday for the week just ended: risk changes per vector, pending cases, overdue revisits and team output. Print it or save it as a PDF.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ebtn" onclick="estWeekShift(-1)">‹ Earlier week</button><button class="ebtn" onclick="estWeekShift(1)">Later week ›</button><button class="ebtn ebtn-primary" onclick="window.print()">Print / PDF</button></div></div>
+        <div id="wk-body" style="display:flex;flex-direction:column;gap:14px"></div>
+      </div>
+    </div>
     <div class="panel" id="panel-cases">
       <div class="econtent" style="padding:0;gap:20px;">
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;">
@@ -1150,7 +1159,7 @@ tr:hover td{background:var(--teal-lt);}
           <h2 class="eh2" style="margin-bottom:14px;">New case</h2>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;">
             <div><label class="elab" for="cs-date">Date of onset / report</label><input class="ein" id="cs-date" type="date"></div>
-            <div><label class="elab" for="cs-disease">Disease</label><select class="ein" id="cs-disease"><option value="dengue">Dengue</option><option value="malaria">Malaria</option><option value="chikungunya">Chikungunya</option><option value="other">Other</option></select></div>
+            <div><label class="elab" for="cs-disease">Disease</label><select class="ein" id="cs-disease"><option value="dengue">Dengue</option><option value="chikungunya">Chikungunya</option><option value="malaria">Malaria</option><option value="filaria">Filaria</option><option value="je">JE (Japanese encephalitis)</option><option value="other">Other</option></select></div>
             <div><label class="elab" for="cs-district">District</label><select class="ein" id="cs-district" onchange="estCasePlace()"></select></div>
             <div><label class="elab" for="cs-locality">Locality / village</label><input class="ein" id="cs-locality" list="cs-loc-list" placeholder="Start typing…" onchange="estCasePlace()" oninput="estCasePlace()"><datalist id="cs-loc-list"></datalist></div>
             <div><label class="elab" for="cs-address">Address (text)</label><input class="ein" id="cs-address" placeholder="Street, landmark, house"></div>
@@ -1260,6 +1269,7 @@ tr:hover td{background:var(--teal-lt);}
       <!-- preview: dashboard home -->
       <div class="ehome" id="ehome">
         <section class="ecard ehome-bar">
+          <div class="eseg" data-vecseg id="ex-vec"></div>
           <div class="eseg" id="ex-presets"><button onclick="estExPreset('week',this)">Last 7 days</button><button onclick="estExPreset('30',this)">Last 30 days</button><button class="on" onclick="estExPreset('month',this)">This month</button><button onclick="estExPreset('year',this)">Year to date</button><button onclick="estExPreset('custom',this)">Custom</button></div>
           <div class="ehome-bar-f"><label class="elab" for="ex-from">From</label><input class="ein" type="date" id="ex-from" onchange="estExRender()"></div>
           <div class="ehome-bar-f"><label class="elab" for="ex-to">To</label><input class="ein" type="date" id="ex-to" onchange="estExRender()"></div>
@@ -1270,7 +1280,7 @@ tr:hover td{background:var(--teal-lt);}
         <div class="ehome-2col" id="ov-action"></div>
         <section class="ecard" id="ov-map-card">
           <div class="ehome-head"><div><h2 class="eh2" style="margin:0">Risk map</h2><div class="esub" id="ov-map-sub">Localities graded on the last 30 days of surveys</div></div>
-            <div class="ehome-head-acts"><div class="eseg" id="ov-map-vec"><button class="on" onclick="estHomeVector('dengue',this)">Dengue · Aedes</button><button onclick="estHomeVector('malaria',this)">Malaria · Anopheles</button></div><button class="ebtn" onclick="switchSection('maps',document.getElementById('nav-maps'))">Full map</button></div></div>
+            <div class="ehome-head-acts"><button class="ebtn" onclick="switchSection('maps',document.getElementById('nav-maps'))">Full map</button></div></div>
           <div id="ov-map" class="ehome-map"></div>
           <div id="ov-map-head" class="ehome-legend"></div>
         </section>
@@ -1537,6 +1547,7 @@ tr:hover td{background:var(--teal-lt);}
       <div id="an-head" style="margin:6px 0 10px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
         <div><h1 class="eh1" style="margin:0 0 2px">Analytics</h1><div class="esub">Vector indices against WHO / NVBDCP action levels, with cases and rainfall where entered. The period and district here are the same as on the Dashboard.</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+          <div class="eseg" data-vecseg></div>
           <div class="eseg" id="an-presets"><button onclick="estAnSet('preset','month',this)">This month</button><button onclick="estAnSet('preset','90',this)">90 days</button><button onclick="estAnSet('preset','year',this)">Year to date</button><button onclick="estAnSet('preset','all',this)">All dates</button></div>
           <div><label class="elab">From</label><input class="ein" type="date" id="an-from" style="width:150px" onchange="estAnSet('from',this.value)"></div>
           <div><label class="elab">To</label><input class="ein" type="date" id="an-to" style="width:150px" onchange="estAnSet('to',this.value)"></div>
@@ -6176,9 +6187,11 @@ function showDashUpdateBanner(ver){
 })();
 
 </script>
-<script src="ui/dash-fixes.js?v=mxruvcz8"></script>
-<script src="ui/dash-preview.js?v=mxruvcz8"></script>
-<script src="ui/dash-v3.js?v=mxruvcz8"></script>
+<script src="ui/dash-fixes.js?v=mxrw3tub"></script>
+<script src="ui/dash-preview.js?v=mxrw3tub"></script>
+<script src="ui/dash-v3.js?v=mxrw3tub"></script>
 <script src="ui/dash-cases.js"></script>
+<script src="ui/dash-ews.js"></script>
+<script src="ui/dash-sections.js"></script>
 </body>
 </html>
