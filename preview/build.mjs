@@ -457,25 +457,53 @@ function _estLarvalReady(){
   return true;
 }
 /* entries that look wrong — shown to the worker before saving so they can correct them */
-function _estIrregular(mod){
+function _estIrregular(mod,live){
   const out=[];
   if(mod==='adult'){
     const hs=aS.houses||[];const mh=aManHours();
-    if(!hs.length)out.push('no house / station logged');
+    if(!live&&!hs.length)out.push('no house / station logged');
     hs.forEach(h=>{if(!(h.hours>0))out.push(h.houseNo+': no collection time');else if(h.hours>14)out.push(h.houseNo+': '+h.hours.toFixed(1)+' hours of collection looks too long');if((h.total||0)>2000)out.push(h.houseNo+': '+h.total+' mosquitoes in one house looks too many');});
-    if(hs.length&&hs.every(h=>!(h.total||0)))out.push('no mosquito counted in any house');
-    if(!(mh>0))out.push('man-hours are 0');
+    if(!live&&hs.length&&hs.every(h=>!(h.total||0)))out.push('no mosquito counted in any house');
+    if(!live&&!(mh>0))out.push('man-hours are 0');
     if(aS.gpsAccuracy!=null&&aS.gpsAccuracy>50)out.push('GPS accuracy is poor (±'+Math.round(aS.gpsAccuracy)+' m)');
   }else{
     const hs=lS.houses||[],ds=lS.dipSites||[];
     hs.forEach(h=>{if(!(h.containers>0))out.push(h.houseNo+': 0 containers checked');if((h.positive||0)>(h.containers||0))out.push(h.houseNo+': positive containers more than checked');if((h.containers||0)>200)out.push(h.houseNo+': '+h.containers+' containers in one house looks too many');if(h.start&&h.end&&h.start!=='-'&&h.end!=='-'&&h.start===h.end)out.push(h.houseNo+': start and end time are the same');});
     ds.forEach(d=>{if(!(d.dips>0)&&((d.larvae||0)+(d.pupae||0))>0)out.push(d.siteNo+': larvae recorded with 0 dips');if((d.larvae||0)>5000)out.push(d.siteNo+': '+d.larvae+' larvae looks too many');});
-    if(hs.length&&hs.every(h=>!(h.containers||0)))out.push('no container checked in any house');
+    if(!live&&hs.length&&hs.every(h=>!(h.containers||0)))out.push('no container checked in any house');
     if(lS.gpsAccuracy!=null&&lS.gpsAccuracy>50)out.push('GPS accuracy is poor (±'+Math.round(lS.gpsAccuracy)+' m)');
   }
-  const d=_dmyValid(String((mod==='adult'?aS:lS).date||''));if(d){const p=d.split('-');const age=(Date.now()-new Date(+p[2],+p[1]-1,+p[0]).getTime())/864e5;if(age>60)out.push('survey date is '+Math.round(age)+' days ago');}
+  if(!live){const d=_dmyValid(String((mod==='adult'?aS:lS).date||''));if(d){const p=d.split('-');const age=(Date.now()-new Date(+p[2],+p[1]-1,+p[0]).getTime())/864e5;if(age>60)out.push('survey date is '+Math.round(age)+' days ago');}}
   return out;
 }
+/* the same checks while the worker enters data on the collect tab: shown in the existing warning box of that
+   tab (updated on every count, time or container change), so mistakes are corrected on the spot */
+function _estLiveIrregular(mod){
+  const box=document.getElementById(mod==='adult'?'a-coll-warn':'l-coll-warn');if(!box)return;
+  const msgs=[];
+  try{
+    if(mod==='adult'){
+      const st=(document.getElementById('a-start')||{}).value||'',en=(document.getElementById('a-end')||{}).value||'';
+      if(st&&en&&st===en)msgs.push('Current station: end time is the same as the start time');
+      else if(st&&en){const h=calcHrs(st,en);if(h>14)msgs.push('Current station: '+h.toFixed(1)+' hours of collection looks too long');}
+      const cur=(aS.curCounts||[]).reduce((s,r)=>s+(r[0]||0)+(r[1]||0),0);if(cur>2000)msgs.push('Current station: '+cur+' mosquitoes looks too many');
+    }else{
+      if((lContainers||[]).some(c=>(c.positive||0)>(c.examined||0)))msgs.push('Current house: positive containers more than containers checked');
+      const te=(lContainers||[]).reduce((s,c)=>s+(c.examined||0),0),spc=(lS.curCounts||[]).reduce((s,r)=>s+(r[0]||0)+(r[1]||0),0);
+      if(te===0&&(spc>0||(lS.curHousePos||0)>0))msgs.push('Current house: larvae or a positive house recorded with 0 containers checked');
+      if(!(lS.curDips>0)&&((lS.curLarvae||0)+(lS.curPupae||0))>0)msgs.push('Current dip site: larvae recorded with 0 dips');
+    }
+    _estIrregular(mod,true).forEach(m=>msgs.push(m));
+  }catch(e){}
+  const SVG='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>';
+  if(msgs.length){box.innerHTML=SVG+'Please check: '+msgs.join(' · ');box.style.display='flex';box.dataset.live='1';}
+  else if(box.dataset.live==='1'){box.style.display='none';box.dataset.live='';}
+}
+(function(){
+  const w=(name,mod)=>{const f=window[name];if(typeof f!=='function')return;window[name]=function(){const r=f.apply(this,arguments);try{_estLiveIrregular(mod);}catch(e){}return r;};};
+  ['updateAdultSummary','updateTimeCalc','chgASp','renderAdultHouses','changeOtherLogCnt'].forEach(n=>w(n,'adult'));
+  ['updateContSummary','updateLarvalSummary','chgLSp','changeLarvalCnt','renderDipSites','renderLarvalHouses','changeHousePos'].forEach(n=>w(n,'larval'));
+})();
 /* ── phone storage: every saved survey, draft and recording is mirrored into IndexedDB (far larger than
    localStorage) and restored from there if localStorage is cleared or full; low space shows a warning ── */
 (function(){
