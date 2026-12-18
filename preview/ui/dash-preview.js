@@ -49,23 +49,23 @@
   /* ── thresholds ── */
   async function estLoadThresholds(){
     try{ const saved = JSON.parse(localStorage.getItem('est3_thresholds') || 'null'); if (saved) thresholds = Object.assign(JSON.parse(JSON.stringify(DEFAULT_T)), saved); const rr = JSON.parse(localStorage.getItem('est3_rsrule') || 'null'); if (rr) rsRule = rr; }catch(e){}
-    try{ const rows = await sb('thresholds?select=*'); if (rows && rows.length){ rows.forEach(r => { if (r.idx === 'RESURVEY'){ rsRule = { high:r.high, mod:r.moderate }; } else if (thresholds[r.idx]) thresholds[r.idx] = { mod:+r.moderate, high:+r.high }; }); localStorage.setItem('est3_thresholds', JSON.stringify(thresholds)); localStorage.setItem('est3_rsrule', JSON.stringify(rsRule)); } }catch(e){}
+    try{ const rows = await sb('thresholds?select=*'); if (rows && rows.length){ rows.forEach(r => { if (r.idx === 'RESURVEY'){ rsRule = { high:r.high, mod:r.moderate }; } else if (r.idx === 'OVITRAP'){ window._estOviDays = +r.moderate || 7; try{ localStorage.setItem('est3_ovidays', String(window._estOviDays)); }catch(e){} } else if (thresholds[r.idx]) thresholds[r.idx] = { mod:+r.moderate, high:+r.high }; }); localStorage.setItem('est3_thresholds', JSON.stringify(thresholds)); localStorage.setItem('est3_rsrule', JSON.stringify(rsRule)); } }catch(e){}
     if (window.EST) EST.thresholds = thresholds;
   }
   window.estRenderSettings = function(){
     const tb = document.getElementById('st-rows'); if (!tb) return;
     tb.innerHTML = Object.keys(thresholds).map(k => `<tr><td class="strong">${({HI:'House index %',CI:'Container index %',BI:'Breteau index',PI:'Pupal index %',PMHD:'PMHD (non-Culex mosquitoes per man-hour)',LD:'Anopheles larvae per dip'})[k]||k} <span class="esub">${k}</span></td><td class="num"><input class="ein" style="width:110px;text-align:right" type="number" step="0.1" id="st-${k}-mod" value="${thresholds[k].mod}"></td><td class="num"><input class="ein" style="width:110px;text-align:right" type="number" step="0.1" id="st-${k}-high" value="${thresholds[k].high}"></td></tr>`).join('');
-    const h = $('#st-rs-high'), m = $('#st-rs-mod'); if (h) h.value = rsRule.high; if (m) m.value = rsRule.mod;
+    const h = $('#st-rs-high'), m = $('#st-rs-mod'); if (h) h.value = rsRule.high; if (m) m.value = rsRule.mod; const od = $('#st-ovi-days'); if (od) od.value = window._estOviDays || +(localStorage.getItem('est3_ovidays') || 7);
     notice('st-notice', tablesOk ? '' : sqlNotice);
   };
   window.estSaveThresholds = async function(){
     const rd = (id, old) => { const el = $(id); if (!el || el.value.trim() === '') return old; const v = +el.value; return isNaN(v) || v < 0 ? old : v; }; // a blank or bad box keeps the old value
     Object.keys(thresholds).forEach(k => { thresholds[k] = { mod:rd('#st-'+k+'-mod', thresholds[k].mod), high:rd('#st-'+k+'-high', thresholds[k].high) }; });
-    rsRule = { high:+$('#st-rs-high').value || 7, mod:+$('#st-rs-mod').value || 14 };
+    rsRule = { high:+$('#st-rs-high').value || 7, mod:+$('#st-rs-mod').value || 14 }; const oviDays = Math.max(1, +(($('#st-ovi-days') || {}).value) || 7); window._estOviDays = oviDays; try{ localStorage.setItem('est3_ovidays', String(oviDays)); }catch(e){}
     localStorage.setItem('est3_thresholds', JSON.stringify(thresholds)); localStorage.setItem('est3_rsrule', JSON.stringify(rsRule));
     if (window.EST) EST.thresholds = thresholds;
     try{
-      const rows = Object.keys(thresholds).map(k => ({ idx:k, moderate:thresholds[k].mod, high:thresholds[k].high })).concat([{ idx:'RESURVEY', moderate:rsRule.mod, high:rsRule.high }]);
+      const rows = Object.keys(thresholds).map(k => ({ idx:k, moderate:thresholds[k].mod, high:thresholds[k].high })).concat([{ idx:'RESURVEY', moderate:rsRule.mod, high:rsRule.high }, { idx:'OVITRAP', moderate:oviDays, high:oviDays }]);
       await sb('thresholds?on_conflict=idx', { method:'POST', body: JSON.stringify(rows), prefer:'resolution=merge-duplicates,return=minimal' });
       notice('st-notice', ''); alert('Thresholds saved ✓');
     }catch(e){ alert('Saved on this browser. ' + (tablesOk ? 'Cloud save failed: ' + e.message : 'Run the v6 SQL to share them with all devices.')); estRenderSettings(); }

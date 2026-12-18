@@ -36,6 +36,7 @@ async function _estFlushCaseQueue(){
     let ok=false;
     try{
       const by=(window._estUser&&window._estUser.username)||it.by||'';
+      if(it.patch){const r0=await fetch(SB_URL+'/rest/v1/cases?id=eq.'+encodeURIComponent(it.caseId),{method:'PATCH',headers:Object.assign({},_sbH(),{'Prefer':'return=minimal'}),body:JSON.stringify(it.patch)});if(!r0.ok)keep.push(it);continue;}
       const r=await fetch(SB_URL+'/rest/v1/response_tasks?id=eq.'+encodeURIComponent(it.taskId),{method:'PATCH',headers:Object.assign({},_sbH(),{'Prefer':'return=minimal'}),body:JSON.stringify({status:'done',survey_id:String(it.surveyId),done_by:by,done_at:it.at})});
       ok=r.ok;
       if(ok&&it.caseId&&it.lat&&it.lng){
@@ -59,6 +60,24 @@ function _estCaseAfterSave(s){
   _estRenderTasks();
   showToast(h?'Case response recorded — the case point is '+(s.houses[0]&&s.houses[0].houseNo||'the first house')+' ✓':'Case response recorded ✓','check');
   _estFlushCaseQueue().catch(()=>{});
+  try{document.getElementById('success-modal').classList.remove('open');}catch(e){}
+  _estCaseActionOpen(s);
+}
+/* step 3: action taken, recorded after the survey and compiled on the dashboard */
+let _estActionFor=null;
+function _estCaseActionOpen(s){
+  _estActionFor=s;const pre=String(s.caseAction||'').split(',').filter(Boolean);
+  document.querySelectorAll('#ca-list input[type=checkbox]').forEach(cb=>{cb.checked=pre.includes(cb.value);});const n=document.getElementById('ca-notes');if(n)n.value='';
+  const info=document.getElementById('ca-info');if(info)info.textContent=(s.location||'')+' · '+(s.houses||[]).length+' houses · '+(s.houses||[]).filter(h=>h.housePositive||(+h.positive||0)>0).length+' positive'+(s.caseRef?' · ref '+s.caseRef:'');
+  showScreen('caseaction');
+}
+function _estCaseActionSave(){
+  const s=_estActionFor;if(!s){goTo('saved');return;}
+  const picked=[...document.querySelectorAll('#ca-list input[type=checkbox]:checked')].map(cb=>cb.value);const notes=((document.getElementById('ca-notes')||{}).value||'').trim();
+  if(!picked.length){showToast('Tick at least one action (or "No action needed")','warn');return;}
+  try{const arr=JSON.parse(localStorage.getItem(L_SAVED)||'[]');const i=arr.findIndex(x=>String(x.id)===String(s.id));if(i>=0){arr[i].caseAction=picked.join(',');arr[i].caseActionNotes=notes;localStorage.setItem(L_SAVED,JSON.stringify(arr));if(arr[i].sbSynced){arr[i].sbSynced=false;localStorage.setItem(L_SAVED,JSON.stringify(arr));}}}catch(e){}
+  if(s.caseId){const q=_estCaseQueue();q.push({taskId:'',caseId:s.caseId,surveyId:String(s.id),patch:{action_taken:picked.join(','),action_notes:notes||null,action_at:new Date().toISOString()},at:new Date().toISOString(),by:(window._estUser&&window._estUser.username)||''});localStorage.setItem(EST_CASE_QUEUE,JSON.stringify(q));_estFlushCaseQueue().catch(()=>{});}
+  _estActionFor=null;showToast('Action taken recorded ✓','check');try{sbSyncAll().catch(()=>{});}catch(e){}goTo('saved');
 }
 function _estDueText(t){
   const ms=new Date(t.due_at)-Date.now();if(isNaN(ms))return{txt:'',late:false};
@@ -96,7 +115,29 @@ function _estTaskCard(t,dark){
 }
 /* _estRenderTasks: see app-sections.js (Case based module card, task screen, Saved strip) */
 /* start the Aedes larval survey for a task: date, district and locality are filled in, the survey carries the case link */
+/* step 1: the case details (patient name, phone, exact location) — shown before the larval form */
+let _estCaseOpen='';
 function _estStartCaseSurvey(taskId){
+  const t=_estTasks().find(x=>String(x.id)===String(taskId));if(!t){showToast('Task not found — pull to refresh','warn');return;}
+  const c=t.case||{};_estCaseOpen=String(taskId);
+  const g=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v||'';};
+  g('cd-name',c.patient_name);g('cd-phone',c.phone);g('cd-address',c.address);
+  const info=document.getElementById('cd-info');if(info)info.innerHTML='<b style="color:#e65100">'+_estEsc(_EST_DISEASE[c.disease]||c.disease||'Case')+'</b> · '+_estEsc(c.locality||t.locality||'')+(c.district?', '+_estEsc(c.district):'')+(c.case_date?' · onset / report <b>'+_estEsc(String(c.case_date).split('-').reverse().join('-'))+'</b>':'')+(c.case_ref?' · ref '+_estEsc(c.case_ref):'')+' · circle '+(c.radius_m||400)+' m';
+  const pt=document.getElementById('cd-point');if(pt)pt.textContent=c.lat&&c.lng?'Case point: '+(c.point_source==='house'?'case house (GPS)':c.point_source==='map'?'placed on the map':'centre of the locality')+' · '+(+c.lat).toFixed(5)+', '+(+c.lng).toFixed(5):'No map point yet';
+  showScreen('casedetail');
+}
+function _estCaseUseGps(){const here=_estHere();if(!here){showToast('Waiting for a GPS fix — stand at the house and try again','warn');return;}const t=_estTasks().find(x=>String(x.id)===_estCaseOpen);if(!t||!t.case)return;t.case.lat=here.lat;t.case.lng=here.lng;t.case.point_source='house';t.case._pointDirty=true;const all=_estTasks().map(x=>String(x.id)===_estCaseOpen?t:x);localStorage.setItem(EST_TASKS_KEY,JSON.stringify(all));const pt=document.getElementById('cd-point');if(pt)pt.textContent='Case point: your GPS now ±'+(here.acc?Math.round(here.acc):'?')+' m · '+here.lat.toFixed(5)+', '+here.lng.toFixed(5);showToast('Case point set from your GPS ✓','check');}
+function _estCaseDetailSave(startSurvey){
+  const t=_estTasks().find(x=>String(x.id)===_estCaseOpen);if(!t){showToast('Task not found','warn');return;}const c=t.case||(t.case={});
+  const v=id=>((document.getElementById(id)||{}).value||'').trim();const patch={patient_name:v('cd-name')||null,phone:v('cd-phone')||null,address:v('cd-address')||null};
+  if(c._pointDirty){patch.lat=c.lat;patch.lng=c.lng;patch.point_source=c.point_source||'house';delete c._pointDirty;}
+  Object.assign(c,patch);localStorage.setItem(EST_TASKS_KEY,JSON.stringify(_estTasks().map(x=>String(x.id)===_estCaseOpen?t:x)));
+  if(c.id){const q=_estCaseQueue();q.push({taskId:'',caseId:c.id,surveyId:'',patch,at:new Date().toISOString(),by:(window._estUser&&window._estUser.username)||''});localStorage.setItem(EST_CASE_QUEUE,JSON.stringify(q));_estFlushCaseQueue().catch(()=>{});}
+  showToast('Case details saved ✓','check');
+  if(startSurvey)_estStartCaseSurveyNow(_estCaseOpen);
+}
+/* step 2: the larval survey around the case */
+function _estStartCaseSurveyNow(taskId){
   const t=_estTasks().find(x=>String(x.id)===String(taskId));if(!t){showToast('Task not found — pull to refresh','warn');return;}
   const c=t.case||{};
   if(localStorage.getItem(L_DRAFT)&&!confirm('A larval draft is open. Replace it with the survey around this case?'))return;

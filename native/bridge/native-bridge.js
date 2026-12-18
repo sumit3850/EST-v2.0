@@ -45,6 +45,13 @@
     }
   } catch (e) {}
 
+  /* ── Android back button: one screen back inside the app; it leaves the app only from Home ── */
+  try {
+    if (P.App && P.App.addListener) {
+      P.App.addListener('backButton', () => { try { if (window.__estBack && window.__estBack()) return; } catch (e) {} try { P.App.exitApp(); } catch (e) {} });
+    }
+  } catch (e) {}
+
   /* ── precise foreground location: the web app's warm GPS watch uses the native fused location service here ── */
   try {
     if (P.Geolocation && P.Geolocation.watchPosition) {

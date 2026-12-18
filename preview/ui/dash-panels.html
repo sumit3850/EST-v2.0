@@ -83,6 +83,7 @@
           <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:end;">
             <div><label class="elab" for="st-rs-high">High → re-survey after (days)</label><input class="ein" id="st-rs-high" type="number" min="1" value="7" style="width:160px;"></div>
             <div><label class="elab" for="st-rs-mod">Moderate → re-survey after (days)</label><input class="ein" id="st-rs-mod" type="number" min="1" value="14" style="width:160px;"></div>
+            <div><label class="elab" for="st-ovi-days">Ovitrap → collect after (days)</label><input class="ein" id="st-ovi-days" type="number" min="1" max="30" value="7" style="width:160px;"></div>
           </div>
         </section>
         <section class="ecard ecard-p">
@@ -193,7 +194,7 @@
     <div class="panel" id="panel-cases">
       <div class="econtent" style="padding:0;gap:20px;">
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;">
-          <div style="flex:1;min-width:260px;"><h1 class="eh1">Case response</h1><div class="esub">A dengue, malaria or chikungunya case creates a task for the station of that locality: survey around the case within 48 hours. Status shows on the risk maps; overdue cases go into Needs action. No patient name or phone number is stored.</div></div>
+          <div style="flex:1;min-width:260px;"><h1 class="eh1">Case response</h1><div class="esub">A dengue, malaria or chikungunya case creates a task for the station of that locality: survey around the case within 48 hours. Status shows on the risk maps; overdue cases go into Needs action. The worker confirms the patient name, phone and exact location on the phone, then records the action taken after the survey.</div></div>
           <button class="ebtn ebtn-primary" onclick="estCaseForm(true)">+ Case entry</button>
         </div>
         <div id="cs-notice"></div>
@@ -204,6 +205,8 @@
             <div><label class="elab" for="cs-disease">Disease</label><select class="ein" id="cs-disease"><option value="dengue">Dengue</option><option value="chikungunya">Chikungunya</option><option value="malaria">Malaria</option><option value="filaria">Filaria</option><option value="je">JE (Japanese encephalitis)</option><option value="other">Other</option></select></div>
             <div><label class="elab" for="cs-district">District</label><select class="ein" id="cs-district" onchange="estCasePlace()"></select></div>
             <div><label class="elab" for="cs-locality">Locality / village</label><input class="ein" id="cs-locality" list="cs-loc-list" placeholder="Start typing…" onchange="estCasePlace()" oninput="estCasePlace()"><datalist id="cs-loc-list"></datalist></div>
+            <div><label class="elab" for="cs-name">Patient name</label><input class="ein" id="cs-name" placeholder="As on the record"></div>
+            <div><label class="elab" for="cs-phone">Phone</label><input class="ein" id="cs-phone" type="tel" placeholder="Patient or family"></div>
             <div><label class="elab" for="cs-address">Address (text)</label><input class="ein" id="cs-address" placeholder="Street, landmark, house"></div>
             <div><label class="elab" for="cs-source">Source</label><select class="ein" id="cs-source"><option value="hospital">Hospital</option><option value="idsp">IDSP</option><option value="other">Other</option></select></div>
             <div><label class="elab" for="cs-ref">Case reference no. (optional)</label><input class="ein" id="cs-ref" placeholder="Hospital / IDSP reference"></div>
@@ -216,12 +219,13 @@
         <div id="cs-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px"></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">
           <section class="ecard ecard-p" style="min-width:0"><h2 class="eh2" style="margin:0 0 4px">Cases per week</h2><div class="esub" style="margin-bottom:8px">Last 12 weeks, by disease</div><div id="cs-chart"></div></section>
+          <section class="ecard ecard-p" style="min-width:0" id="cs-actions"></section>
           <section class="ecard ecard-p" style="min-width:0"><h2 class="eh2" style="margin:0 0 4px">Response within 48 h</h2><div class="esub" style="margin-bottom:8px">All tasks</div><div id="cs-resp"></div></section>
         </div>
         <section class="ecard">
           <div class="ecard-head" style="padding:12px 16px 6px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 class="eh2" style="margin:0">Cases</h2><span class="esub" id="cs-count"></span></div>
           <div class="esub" style="padding:0 16px 8px">Before = Aedes indices from houses inside the circle in the 30 days up to the case date · After = the 30 days from the response survey.</div>
-          <div class="etbl-wrap"><table class="etbl" id="cs-table"><thead><tr><th>Date</th><th>Disease</th><th>Locality</th><th>Response</th><th>Due</th><th>Assigned</th><th>Done</th><th>Action taken</th><th class="num">HI before → after</th><th class="num">CI</th><th class="num">BI</th><th></th></tr></thead><tbody></tbody></table></div>
+          <div class="etbl-wrap"><table class="etbl" id="cs-table"><thead><tr><th>Date</th><th>Disease</th><th>Locality</th><th>Response</th><th>Due</th><th>Assigned</th><th>Done</th><th>Action taken</th><th>Patient</th><th class="num">HI before → after</th><th class="num">CI</th><th class="num">BI</th><th></th></tr></thead><tbody></tbody></table></div>
         </section>
       </div>
     </div>

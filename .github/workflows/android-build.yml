@@ -60,6 +60,10 @@ jobs:
       - name: Android SDK on runner
         run: echo "ANDROID_HOME=$ANDROID_HOME" && ls "$ANDROID_HOME/platforms" | tail -3
 
+      - name: App version from version.txt (same number as the console)
+        if: env.RELEASE != 'true'
+        run: 'test -f version.txt && echo "EST_VERSION_NAME=$(tr -d "[:space:]" < version.txt)" >> "$GITHUB_ENV" || true'
+
       - name: Install native project deps
         working-directory: native
         run: npm ci
