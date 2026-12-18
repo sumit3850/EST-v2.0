@@ -56,13 +56,19 @@ begin
   return new;
 end $$;
 
--- ── traps: codes are unique per station (the login that registered them), date-based from the phone ──
+-- ── traps: plain codes OT-01, OT-02… that restart at 01 each day, so a trap is
+--    identified by code + station (the login that registered it) + deployment date ──
 alter table public.ovitraps drop constraint if exists ovitraps_trap_code_key;
-alter table public.ovitraps add column if not exists state text;
-alter table public.ovitraps add column if not exists zone  text;
+alter table public.ovitraps drop constraint if exists ovitraps_code_station_key;
+alter table public.ovitraps add column if not exists state       text;
+alter table public.ovitraps add column if not exists zone        text;
+alter table public.ovitraps add column if not exists deployed_on date;
+update public.ovitraps set deployed_on = coalesce(created_at::date, current_date) where deployed_on is null;
+alter table public.ovitraps alter column deployed_on set default current_date;
+alter table public.ovitraps alter column deployed_on set not null;
 do $$ begin
-  if not exists (select 1 from pg_constraint where conname = 'ovitraps_code_station_key') then
-    alter table public.ovitraps add constraint ovitraps_code_station_key unique (trap_code, created_by);
+  if not exists (select 1 from pg_constraint where conname = 'ovitraps_code_station_day_key') then
+    alter table public.ovitraps add constraint ovitraps_code_station_day_key unique (trap_code, created_by, deployed_on);
   end if;
 end $$;
 

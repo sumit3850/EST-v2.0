@@ -536,7 +536,7 @@ body.lt-aedes #larval-ancx-block,body.lt-aedes #l-rev-dips{display:none !importa
         </svg>
       </div>
       <div class="dash-title" style="text-transform:uppercase;letter-spacing:.04em;">Entomological<br>Surveillance Tool</div>
-      <div class="dash-sub" id="dash-sub-ver">EST v3.0.103</div>
+      <div class="dash-sub" id="dash-sub-ver">EST v3.0.104</div>
 
     </div>
     <div style="font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.45);margin-bottom:11px;">Select Surveillance Module</div>
@@ -593,7 +593,7 @@ body.lt-aedes #larval-ancx-block,body.lt-aedes #l-rev-dips{display:none !importa
     </div>
     <button onclick="goTo('about')\" style="width:100%;padding:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:var(--rmd);display:flex;align-items:center;justify-content:center;gap:9px;color:rgba(255,255,255,.65);font-size:12px;font-weight:600;cursor:pointer;margin-top:8px;">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
-      About <span id="dash-about-ver">EST v3.0.103</span>
+      About <span id="dash-about-ver">EST v3.0.104</span>
     </button>
     <button onclick="estSignOut()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;background:rgba(248,113,113,.1);border:1.5px solid rgba(248,113,113,.35);border-radius:var(--rxl);color:#fca5a5;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;margin-top:12px;">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
@@ -1601,13 +1601,13 @@ body.lt-aedes #larval-ancx-block,body.lt-aedes #l-rev-dips{display:none !importa
 </div>
 
 <div class="screen" id="screen-traps">
+  <style>#screen-traps .flabel{font-size:9px;letter-spacing:.1em}#screen-traps .field input,#screen-traps .field select{font-size:12.5px;height:40px}#screen-traps .field textarea{font-size:12.5px;padding:8px 11px}#screen-traps .sdf-chip{font-size:11px;height:27px;padding:0 10px}#screen-traps .hli-name{font-size:12px}#screen-traps .hli-meta{font-size:9.5px}#screen-traps .hli-num{width:28px;height:28px}#screen-traps .zone-other{font-size:12.5px}</style>
   <div class="scroll-area">
     <div class="page-title">Traps</div>
     <div style="height:3px;width:36px;border-radius:2px;margin-bottom:14px;background:linear-gradient(90deg,#5e35b1,#b39ddb);"></div>
-    <div class="sdf" id="tp-kind" style="margin-bottom:12px;"><div class="sdf-top"><span class="sdf-ttl">Trap type</span><span id="tp-gps" style="font-size:11px;font-weight:600;color:var(--osv);"></span></div><div class="sdf-chips"><button class="sdf-chip active" data-k="ovitrap" onclick="_estTrapKind('ovitrap')">Ovitrap</button><button class="sdf-chip" data-k="light" onclick="_estTrapKind('light')">UV light trap</button></div></div>
+    <div class="sdf" id="tp-kind" style="margin-bottom:12px;"><div class="sdf-top"><span class="sdf-ttl">Trap type</span></div><div class="sdf-chips"><button class="sdf-chip active" data-k="ovitrap" onclick="_estTrapKind('ovitrap')">Ovitrap</button><button class="sdf-chip" data-k="light" onclick="_estTrapKind('light')">UV light trap</button></div></div>
     <div class="sdf" id="tp-tabs" style="margin-bottom:12px;"><div class="sdf-chips"><button class="sdf-chip active" data-t="set" onclick="_estTrapTab('set')">1 · Deployment</button><button class="sdf-chip" data-t="collect" onclick="_estTrapTab('collect')">2 · Collection</button><button class="sdf-chip" data-t="lab" onclick="_estTrapTab('lab')">3 · Lab · egg count</button></div></div>
-    <div style="font-size:11px;color:var(--osv);margin-bottom:10px;line-height:1.5;" id="tp-summary"></div>
-    <div id="tp-meta" style="background:var(--sfc);border:1px solid var(--olv);border-radius:var(--rmd);padding:11px;margin-bottom:12px;">
+        <div id="tp-meta" style="background:var(--sfc);border:1px solid var(--olv);border-radius:var(--rmd);padding:11px;margin-bottom:12px;">
       <div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--osv);margin-bottom:8px;">Deployment details</div>
       <div class="field"><label class="flabel">State / UT *</label><div class="sel-wrap"><select id="tp-state" onchange="populateDistricts('tp-state','tp-district');_estTrapPlace()"></select></div></div>
       <div class="field"><label class="flabel">District *</label><div class="sel-wrap"><select id="tp-district" onchange="_estTrapPlace()"><option value="" disabled selected>Select District…</option></select></div></div>
@@ -1620,26 +1620,30 @@ body.lt-aedes #larval-ancx-block,body.lt-aedes #l-rev-dips{display:none !importa
     </div>
     <div id="tp-ovi">
       <div id="tp-set">
-        <div class="field"><label class="flabel">Trap (nearest first)</label><div class="sel-wrap"><select id="tp-trap" onchange="_estTrapPick(this.value)"></select></div></div>
-        <div class="field"><label class="flabel">Trap code · automatic, date-based (overwrite if you want your own name)</label><input id="tp-code" placeholder="OT-01-18DEC26" oninput="_estTrapCodeEdit(this)"></div>
-        <div id="tp-sel-gps" style="font-size:11px;color:var(--osv);margin:-4px 0 8px;line-height:1.5;"></div>
+        <div class="field"><label class="flabel">Trap (nearest first)</label><div class="sel-wrap"><select id="tp-trap" onchange="_estTrapPick(this.value)" style="font-size:12px;"></select></div></div>
+        <div class="field"><label class="flabel">Trap code · automatic (overwrite with your own name if you want)</label><input id="tp-code" placeholder="OT-01" oninput="_estTrapCodeEdit(this)" style="font-family:var(--mono);font-weight:700;"></div>
+        <div class="gps-card" style="padding:11px;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px;">
+            <div id="tp-gps-dot" style="width:38px;height:38px;border-radius:50%;background:rgba(94,53,177,.12);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="17" height="17" viewBox="0 0 24 24" fill="#5e35b1"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg></div>
+            <div style="flex:1;min-width:0;"><div id="tp-gps-status" style="font-size:12.5px;font-weight:600;color:var(--os);margin-bottom:2px;">GPS not started</div><div id="tp-gps-coords" style="font-family:var(--mono);font-size:10px;color:var(--osv);">Tap Auto-Detect GPS</div></div>
+          </div>
+          <div id="tp-gps-pill" style="font-size:10.5px;font-weight:600;padding:7px 10px;border-radius:var(--rmd);background:#f0f0f0;color:var(--osv);margin-bottom:8px;">No GPS point yet</div>
+          <div id="tp-gps-acts" style="display:flex;gap:7px;"></div>
+        </div>
         <div id="tp-map" style="margin-bottom:10px;"></div>
-        <div style="font-size:11px;color:var(--osv);margin-bottom:10px;line-height:1.5;">Setting a trap records the deployment details above, the date and time, the phone's GPS at the trap and who set it. The code counts the station's traps of the day from 01. Collection is due after <b id="tp-days">7</b> days (Settings on the dashboard); the task then appears under Case based and under 2 · Collection.</div>
-        <button class="btn-p larval-btn" style="height:46px;background:#5e35b1;" onclick="_estTrapSet()">Set trap now at my GPS</button>
+        <button class="btn-p larval-btn" style="height:44px;background:#5e35b1;font-size:13px;" onclick="_estTrapSet()">Set trap now at my GPS</button>
         <div id="tp-set-list"></div>
       </div>
       <div id="tp-collect" style="display:none;">
-        <div style="font-size:11px;color:var(--osv);margin-bottom:8px;line-height:1.5;">Every set trap with its GPS point: tap <b>Google Maps</b> to walk to it, then mark it as you collect. Recovered traps go to 3 · Lab for the egg count; lost, damaged and dry traps close the cycle.</div>
-        <div id="tp-map-collect" style="margin-bottom:10px;"></div>
+                <div id="tp-map-collect" style="margin-bottom:10px;"></div>
         <div id="tp-collect-list"></div>
       </div>
       <div id="tp-lab" style="display:none;">
-        <div style="font-size:11px;color:var(--osv);margin-bottom:10px;line-height:1.5;">After the microscope: pick the trap and enter the egg count. Eggs &gt; 0 = positive. The trap keeps its location and deployment details.</div>
-        <div id="tp-lab-list"></div>
+                <div id="tp-lab-list"></div>
         <div id="tp-lab-form" style="display:none;background:var(--sfc);border:1px solid var(--olv);border-radius:var(--rmd);padding:11px;margin:10px 0;">
-          <div style="font-size:12px;font-weight:700;color:var(--os);margin-bottom:6px;" id="tp-lab-name"></div>
+          <div style="font-size:11.5px;font-weight:700;color:var(--os);margin-bottom:6px;" id="tp-lab-name"></div>
           <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 0;">
-            <div><div style="font-size:12px;font-weight:700;color:var(--os);">Eggs counted</div><div style="font-size:10px;color:var(--osv);" id="tp-pos">Negative</div></div>
+            <div><div style="font-size:11.5px;font-weight:700;color:var(--os);">Eggs counted</div><div style="font-size:10px;color:var(--osv);" id="tp-pos">Negative</div></div>
             <div class="cnt-row"><button class="cnt-btn" style="color:var(--larval);" onclick="_estTrapCnt('eggs',-1)">-</button><div class="cnt-val" id="tp-eggs" style="min-width:40px;font-size:17px;font-weight:700;">0</div><button class="cnt-btn" style="color:var(--larval);" onclick="_estTrapCnt('eggs',1)">+</button><button class="cnt-btn" style="color:var(--larval);width:auto;padding:0 10px;border-radius:18px;font-size:11px;" onclick="_estTrapCnt('eggs',10)">+10</button></div>
           </div>
           <button class="btn-p larval-btn" style="height:42px;" onclick="_estTrapLabSave()">Save egg count</button>
@@ -1648,7 +1652,7 @@ body.lt-aedes #larval-ancx-block,body.lt-aedes #l-rev-dips{display:none !importa
       </div>
     </div>
     <div id="tp-light" style="display:none;">
-      <div class="field"><label class="flabel">Trap (nearest first)</label><div class="sel-wrap"><select id="tp-trap-l" onchange="_estTrapPick(this.value)"></select></div></div>
+      <div class="field"><label class="flabel">Trap (nearest first)</label><div class="sel-wrap"><select id="tp-trap-l" onchange="_estTrapPick(this.value)" style="font-size:12px;"></select></div></div>
       <div style="background:var(--sfc);border:1px solid var(--olv);border-radius:var(--rmd);padding:11px;margin-bottom:10px;">
         <div class="field"><label class="flabel">Hours the trap ran</label><input id="tp-hours" type="number" inputmode="decimal" value="12" min="1" max="24" step="0.5"></div>
         <div style="display:flex;flex-direction:column;gap:0;background:rgba(94,53,177,.06);border-radius:var(--rsm);overflow:hidden;margin-bottom:8px;">
@@ -2195,7 +2199,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       if(_EST_SURVEY_SCREENS.test(prev.replace('screen-',''))&&!_EST_SURVEY_SCREENS.test(id)){try{TrackRecorder.stop();}catch(e){}try{_estGeoStop();}catch(e){}}
       // back inside a survey (draft continue, Survey/Collect tabs): a fresh clock if none is running
       if(_EST_SURVEY_SCREENS.test(id)&&!document.body.classList.contains('tracking')&&typeof activeModule!=='undefined'&&activeModule){try{TrackRecorder.start(activeModule);}catch(e){}}
-      if(id==='traps'){try{_estGeoStart('l');}catch(e){}}else if(prev==='screen-traps'){try{_estGeoStop();}catch(e){}}
+      if(id==='traps'){try{getGPS('tp');}catch(e){}}else if(prev==='screen-traps'){try{_estGeoStop();}catch(e){}}
       _estShowUserKey();
     }catch(e){}
     return r;
@@ -2207,8 +2211,9 @@ document.addEventListener('DOMContentLoaded',()=>{
 /* ── TRAP MODULE (preview): ovitrap deployment, collection and lab; UV light traps ──
    Deployment ("Set trap") carries the same first-page details as a larval survey: state,
    district, zone, location / site, date, workers, officer, and the GPS fix of the phone at
-   each trap. Codes are automatic and date-based: the station's first trap of the day is
-   OT-01-18DEC26, the next OT-02-18DEC26…; the worker can overwrite the code before setting.
+   each trap. Codes are automatic and plain: the station's first trap of the day is OT-01, the
+   next OT-02…; the numbers run on within the day and restart at 01 on a new date. A trap is
+   therefore identified by code + date + station. The worker can overwrite the code before setting.
    Collection lists every set trap with its GPS, distance from the phone and a Google Maps link
    so the worker can walk straight to it, then marks it recovered / lost / damaged / dry.
    Lab enters the egg count after the microscope. Ovitrap index = positive ÷ recovered;
@@ -2223,12 +2228,15 @@ function _estCycles(){return _estJ(EST_CYCLES);}
 function _estOviDays(){const n=parseInt(localStorage.getItem('est_ovi_days')||'7');return n>0?n:7;}
 function _estMe(){return (window._estUser&&window._estUser.username)||'';}
 function _estTrapDateTag(d){d=d||new Date();return String(d.getDate()).padStart(2,'0')+_EST_MON[d.getMonth()]+String(d.getFullYear()).slice(2);}
-/* automatic code: the station's traps of today, numbered from 01, with the date in the code */
+/* automatic code: the station's traps of today, numbered from 01 (OT-01, OT-02…); restarts at 01 each day */
 function _estTrapNextCode(kind){
-  const pfx=kind==='light'?'LT':'OT';const tag=_estTrapDateTag();const me=_estMe().toLowerCase();
-  let max=0;_estJ(EST_OT_KEY).filter(t=>(t.kind||'ovitrap')===kind&&(!me||String(t.created_by||me).toLowerCase()===me)).forEach(t=>{const m=new RegExp('^'+pfx+'-(\\d+)-'+tag+'$','i').exec(t.trap_code||'');if(m)max=Math.max(max,+m[1]);});
-  return pfx+'-'+String(max+1).padStart(2,'0')+'-'+tag;
+  const pfx=kind==='light'?'LT':'OT';const today=_estLocalDate();const me=_estMe().toLowerCase();const re=new RegExp('^'+pfx+'-(\\d+)$','i');
+  let max=0;_estJ(EST_OT_KEY).filter(t=>(t.kind||'ovitrap')===kind&&(t.deployed_on||'')===today&&(!me||String(t.created_by||me).toLowerCase()===me)).forEach(t=>{const m=re.exec(t.trap_code||'');if(m)max=Math.max(max,+m[1]);});
+  if(kind==='ovitrap')_estCycles().filter(c=>(c.set_date||String(c.set_at||'').slice(0,10))===today&&(!me||String(c.assigned_to||'').toLowerCase()===me)).forEach(c=>{const m=re.exec(c.trap_code||'');if(m)max=Math.max(max,+m[1]);});
+  return pfx+'-'+String(max+1).padStart(2,'0');
 }
+/* a trap's label with its deployment date when it is not today's */
+function _estTrapLabel(t){const d=t.deployed_on||t.set_date||'';if(!d||d===_estLocalDate())return t.trap_code;const x=new Date(d+'T00:00:00');return t.trap_code+' · '+x.toLocaleDateString('en-IN',{day:'numeric',month:'short'});}
 /* deployment details (the first page), remembered between deployments */
 function _estTrapLast(){const l=_estJ(EST_TRAP_LAST);return Array.isArray(l)?{}:l;}
 function _estTrapMeta(){
@@ -2239,38 +2247,68 @@ function _estTrapPlace(){const m=_estTrapMeta();_estJset(EST_TRAP_LAST,m);const 
 function _estTrapMetaOk(){const m=_estTrapMeta();const miss=[];if(!m.state)miss.push('state');if(!m.district)miss.push('district');if(!m.locality)miss.push('location / site');if(!m.date)miss.push('date');if(!m.workers)miss.push('worker names');if(!m.officers)miss.push('senior officer');const err=document.getElementById('tp-err');if(err){err.style.display=miss.length?'block':'none';err.textContent=miss.length?'Please fill: '+miss.join(', '):'';}return !miss.length;}
 function _estTrapKind(k){_tp.kind=k;_tp.trap='';document.querySelectorAll('#tp-kind .sdf-chip').forEach(b=>b.classList.toggle('active',b.dataset.k===k));const ov=document.getElementById('tp-ovi'),lt=document.getElementById('tp-light'),tabs=document.getElementById('tp-tabs');if(ov)ov.style.display=k==='ovitrap'?'block':'none';if(lt)lt.style.display=k==='light'?'block':'none';if(tabs)tabs.style.display=k==='ovitrap'?'block':'none';const meta=document.getElementById('tp-meta');if(meta)meta.style.display=(k==='light'||_tp.tab==='set')?'block':'none';_estTrapOptions();_estTrapRender();}
 function _estTrapTab(t){_tp.tab=t;document.querySelectorAll('#tp-tabs .sdf-chip').forEach(b=>b.classList.toggle('active',b.dataset.t===t));['set','collect','lab'].forEach(x=>{const el=document.getElementById('tp-'+x);if(el)el.style.display=x===t?'block':'none';});const meta=document.getElementById('tp-meta');if(meta)meta.style.display=t==='set'?'block':'none';_estTrapRender();}
+/* a trap's key: code + deployment date (numbers restart daily, so the date is part of the identity) */
+function _estTrapKey(t){return (t.trap_code||'')+'|'+(t.deployed_on||t.set_date||'');}
+function _estTrapFind(key){return _estJ(EST_OT_KEY).find(t=>_estTrapKey(t)===key)||null;}
 function _estTrapOptions(){
-  const here=_estHere();const dist=_estTrapMeta().district||'';
-  let traps=_estJ(EST_OT_KEY).filter(t=>(t.kind||'ovitrap')===_tp.kind&&(!dist||!t.district||t.district===dist));
+  const here=_estHere();const dist=_estTrapMeta().district||'';const today=_estLocalDate();
+  /* the picker lists today's traps of this station (set again / re-fix) and permanent traps without a date */
+  let traps=_estJ(EST_OT_KEY).filter(t=>(t.kind||'ovitrap')===_tp.kind&&(!dist||!t.district||t.district===dist)&&(!t.deployed_on||t.deployed_on===today));
   traps=traps.map(t=>Object.assign({},t,{_d:here&&t.lat&&t.lng?_estDistM(here.lat,here.lng,+t.lat,+t.lng):1e9})).sort((a,b)=>a._d-b._d);
-  const setNow=new Set(_estCycles().filter(c=>c.status==='set').map(c=>c.trap_code));
+  const setNow=new Set(_estCycles().filter(c=>c.status==='set').map(c=>_estTrapKey(c)));
   const cur=_tp.trap;const sels=[document.getElementById('tp-trap'),document.getElementById('tp-trap-l')].filter(Boolean);
-  sels.forEach(s=>{s.innerHTML='<option value="__new"'+(cur?'':' selected')+'>+ New trap '+_estTrapNextCode(_tp.kind)+' at my GPS</option>'+traps.slice(0,80).map(t=>'<option value="'+_estEsc(t.trap_code)+'"'+(t.trap_code===cur?' selected':'')+'>'+_estEsc(t.trap_code)+(t.locality?' · '+_estEsc(t.locality):'')+(t._d<1e9?' · '+(t._d<1000?Math.round(t._d)+' m':(t._d/1000).toFixed(1)+' km'):'')+(setNow.has(t.trap_code)?' · set, awaiting collection':' · set again')+'</option>').join('');});
-  const code=document.getElementById('tp-code');if(code&&!cur&&!code.dataset.custom)code.value=_estTrapNextCode(_tp.kind);if(code&&cur)code.value=cur;
-  const gps=document.getElementById('tp-gps');if(gps){gps.innerHTML=here?'GPS <b style="color:var(--primary)">'+here.lat.toFixed(5)+'N, '+here.lng.toFixed(5)+'E</b> ±'+(here.acc?Math.round(here.acc):'?')+' m':'<span style="color:#e65100">Waiting for GPS… stand still in the open</span>';}
+  sels.forEach(s=>{s.innerHTML='<option value="__new"'+(cur?'':' selected')+'>+ New trap '+_estTrapNextCode(_tp.kind)+' at my GPS</option>'+traps.slice(0,80).map(t=>{const k=_estTrapKey(t);return '<option value="'+_estEsc(k)+'"'+(k===cur?' selected':'')+'>'+_estEsc(_estTrapLabel(t))+(t.locality?' · '+_estEsc(t.locality):'')+(t._d<1e9?' · '+(t._d<1000?Math.round(t._d)+' m':(t._d/1000).toFixed(1)+' km'):'')+(setNow.has(k)?' · set, awaiting collection':' · set again')+'</option>';}).join('');});
+  const code=document.getElementById('tp-code');if(code&&!cur&&!code.dataset.custom)code.value=_estTrapNextCode(_tp.kind);if(code&&cur){const t=_estTrapFind(cur);code.value=t?t.trap_code:cur.split('|')[0];}
+  _estTrapGpsCard();
   try{_estTrapMap();}catch(e){}
 }
 function _estTrapPick(v){if(v==='__new'){_tp.trap='';const code=document.getElementById('tp-code');if(code){code.value=_estTrapNextCode(_tp.kind);delete code.dataset.custom;}}else _tp.trap=v;_estTrapOptions();}
+/* the acquired GPS point, shown the way the larval and adult survey pages show it (dot · status · coordinates · pill) */
+function _estTrapGpsCard(){
+  const dot=document.getElementById('tp-gps-dot'),st=document.getElementById('tp-gps-status'),cr=document.getElementById('tp-gps-coords'),pill=document.getElementById('tp-gps-pill'),acts=document.getElementById('tp-gps-acts');if(!st)return;
+  const g=(typeof _estGeo!=='undefined')?_estGeo:null;const live=g&&g.best&&g.best.lat?g.best:null;const sel=_tp.trap?_estTrapFind(_tp.trap):null;
+  const fmt=(la,ln)=>(+la).toFixed(5)+'°N, '+(+ln).toFixed(5)+'°E';const mapsBtn=(la,ln)=>'<a href="'+_estGmaps(la,ln)+'" target="_blank" rel="noopener" style="height:36px;padding:0 12px;background:#e8f5e9;border:1.5px solid #43a047;border-radius:var(--rmd);font-size:11px;font-weight:700;color:#2e7d32;display:flex;align-items:center;gap:5px;text-decoration:none;"><svg width="13" height="13" viewBox="0 0 24 24" fill="#2e7d32"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>Maps</a>';
+  const retry='<button onclick="getGPS(\'tp\')" id="tp-gps-btn" style="flex:1;height:36px;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(94,53,177,.07);border:1.5px solid #b39ddb;border-radius:var(--rmd);font-size:11.5px;font-weight:700;color:#5e35b1;cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="#5e35b1"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06z"/></svg>'+(live?'Improve GPS':'Auto-Detect GPS')+'</button>';
+  if(sel&&parseFloat(sel.lat)&&parseFloat(sel.lng)){
+    if(dot){dot.style.animation='none';dot.style.background='rgba(94,53,177,.2)';}
+    st.textContent=sel.trap_code+' · trap point ✓'+(sel.gpsAccuracy?' ±'+Math.round(sel.gpsAccuracy)+' m':'');cr.textContent=fmt(sel.lat,sel.lng)+(sel.deployed_on?' · set '+_estTrapLabel(sel).replace(sel.trap_code+' · ','').replace(sel.trap_code,'today'):'');
+    if(pill){pill.style.background='#ede7f6';pill.style.color='#4527a0';pill.textContent='Trap point '+fmt(sel.lat,sel.lng)+' ✓'+(live?' · you are '+(()=>{const d=_estDistM(live.lat,live.lng,+sel.lat,+sel.lng);return d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km';})()+' away':'');}
+    if(acts)acts.innerHTML='<button onclick="_estTrapRefix()" style="flex:1;height:36px;background:#fff3e0;border:1.5px solid #ffb74d;border-radius:var(--rmd);font-size:11.5px;font-weight:700;color:#e65100;cursor:pointer;">Re-fix at my GPS'+(live?' (±'+Math.round(live.acc||0)+' m)':'')+'</button>'+mapsBtn(sel.lat,sel.lng);
+    return;
+  }
+  if(live){
+    const locked=live.acc<=(g.target||5)||!g.h;
+    if(dot){dot.style.animation=locked?'none':'gpsp 1.5s ease-out infinite';dot.style.background=locked?'rgba(62,207,142,.28)':'rgba(94,53,177,.15)';}
+    st.textContent=(locked?'Location Locked ✓':'Improving… best')+' ±'+Math.round(live.acc)+' m';cr.textContent=fmt(live.lat,live.lng)+' · '+new Date(live.ts||Date.now()).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+    if(pill){pill.style.background=locked?'#e6f7f4':'#fff8e1';pill.style.color=locked?'var(--primary)':'#7a5c00';pill.textContent='Acquired GPS point '+fmt(live.lat,live.lng)+' ±'+Math.round(live.acc)+' m'+(locked?' ✓':' — improving…');}
+    if(acts)acts.innerHTML=retry+mapsBtn(live.lat,live.lng);
+  }else{
+    if(dot){dot.style.animation=g&&g.h?'gpsp 1.5s ease-out infinite':'none';dot.style.background='rgba(94,53,177,.12)';}
+    st.textContent=g&&g.h?'Acquiring GPS… (improves to ±5 m)':'GPS not started';cr.textContent=g&&g.h?'Stand still in the open — please wait…':'Tap Auto-Detect GPS';
+    if(pill){pill.style.background='#fff8e1';pill.style.color='#7a5c00';pill.textContent=g&&g.h?'Waiting for the first fix…':'No GPS point yet';}
+    if(acts)acts.innerHTML=retry;
+  }
+}
 function _estTrapCodeEdit(el){el.dataset.custom='1';}
 function _estTrapCnt(k,d){_tp[k]=Math.max(0,(+_tp[k]||0)+d);const e=document.getElementById('tp-'+k);if(e)e.textContent=_tp[k];const p=document.getElementById('tp-pos');if(p&&k==='eggs')p.textContent=_tp.eggs>0?'Positive':'Negative';const tot=document.getElementById('tp-total');if(tot)tot.textContent=_tp.an+_tp.cx+_tp.ae+_tp.ot;}
 /* register a trap at the phone's GPS (code automatic unless overwritten) */
 function _estTrapRegister(){
-  const here=_estHere();const m=_estTrapMeta();const all=_estJ(EST_OT_KEY);const me=_estMe();
+  const here=_estHere();const m=_estTrapMeta();const all=_estJ(EST_OT_KEY);const me=_estMe();const today=_estLocalDate();
   let code=((document.getElementById('tp-code')||{}).value||'').trim()||_estTrapNextCode(_tp.kind);
-  if(all.some(x=>x.trap_code===code&&String(x.created_by||me).toLowerCase()===me.toLowerCase()))return all.find(x=>x.trap_code===code);
-  const t={trap_code:code,kind:_tp.kind,state:m.state,district:m.district,zone:m.zone,locality:m.locality,lat:here?here.lat:null,lng:here?here.lng:null,gpsAccuracy:here&&here.acc||null,created_by:me,_local:true};all.push(t);_estJset(EST_OT_KEY,all);
-  _estQueuePush('ovitraps',[{trap_code:t.trap_code,kind:t.kind,district:t.district,locality:t.locality,lat:t.lat,lng:t.lng,created_by:me}],'trap_code,created_by');
+  const dup=all.find(x=>x.trap_code===code&&(x.deployed_on||'')===today&&String(x.created_by||me).toLowerCase()===me.toLowerCase());if(dup)return dup;
+  const t={trap_code:code,kind:_tp.kind,deployed_on:today,state:m.state,district:m.district,zone:m.zone,locality:m.locality,lat:here?here.lat:null,lng:here?here.lng:null,gpsAccuracy:here&&here.acc||null,created_by:me,_local:true};all.push(t);_estJset(EST_OT_KEY,all);
+  _estQueuePush('ovitraps',[{trap_code:t.trap_code,kind:t.kind,deployed_on:today,state:t.state,zone:t.zone,district:t.district,locality:t.locality,lat:t.lat,lng:t.lng,created_by:me}],'trap_code,created_by,deployed_on');
   return t;
 }
 /* ovitrap deployment */
 function _estTrapSet(){
   if(_tp.kind!=='ovitrap')return;if(!_estTrapMetaOk()){showToast('Fill the deployment details first','warn');return;}
   const here=_estHere();if(!here&&!_tp.trap){showToast('Waiting for a GPS fix — stand at the trap and try again','warn');return;}
-  const t=_tp.trap?_estJ(EST_OT_KEY).find(x=>x.trap_code===_tp.trap):_estTrapRegister();if(!t)return;
-  const cycles=_estCycles();if(cycles.some(c=>c.trap_code===t.trap_code&&c.status==='set')){showToast(t.trap_code+' is already set — collect it first','warn');return;}
+  const t=_tp.trap?_estTrapFind(_tp.trap):_estTrapRegister();if(!t)return;const key=_estTrapKey(t);
+  const cycles=_estCycles();if(cycles.some(c=>_estTrapKey(c)===key&&c.status==='set')){showToast(t.trap_code+' is already set — collect it first','warn');return;}
   const m=_estTrapMeta();const me=_estMe();const now=new Date();const due=new Date(now.getTime()+_estOviDays()*864e5);
-  if(here&&(!t.lat||!_tp.trap)){const all=_estJ(EST_OT_KEY);const tt=all.find(x=>x.trap_code===t.trap_code);if(tt){tt.lat=here.lat;tt.lng=here.lng;tt.gpsAccuracy=here.acc||null;_estJset(EST_OT_KEY,all);t.lat=tt.lat;t.lng=tt.lng;t.gpsAccuracy=tt.gpsAccuracy;}}
-  const row={local_id:'ov-'+t.trap_code+'-'+now.getTime().toString(36),trap_code:t.trap_code,district:m.district,locality:m.locality,week_start:_estMonday(now),set_at:now.toISOString(),collect_due:due.toISOString(),status:'set',assigned_to:me,read_by:me,eggs:0,positive:false,lat:t.lat||(here&&here.lat)||null,lng:t.lng||(here&&here.lng)||null,gps_accuracy:(here&&here.acc)||t.gpsAccuracy||null,state:m.state,zone:m.zone,workers:m.workers,officers:m.officers,set_date:_estIsoFromDmy(m.date)};
+  if(here&&(!t.lat||!_tp.trap)){const all=_estJ(EST_OT_KEY);const tt=all.find(x=>_estTrapKey(x)===key);if(tt){tt.lat=here.lat;tt.lng=here.lng;tt.gpsAccuracy=here.acc||null;_estJset(EST_OT_KEY,all);t.lat=tt.lat;t.lng=tt.lng;t.gpsAccuracy=tt.gpsAccuracy;}}
+  const row={local_id:'ov-'+t.trap_code+'-'+now.getTime().toString(36),trap_code:t.trap_code,district:m.district,locality:m.locality,week_start:_estMonday(now),set_at:now.toISOString(),collect_due:due.toISOString(),status:'set',assigned_to:me,read_by:me,eggs:0,positive:false,lat:t.lat||(here&&here.lat)||null,lng:t.lng||(here&&here.lng)||null,gps_accuracy:(here&&here.acc)||t.gpsAccuracy||null,state:m.state,zone:m.zone,workers:m.workers,officers:m.officers,set_date:t.deployed_on||_estIsoFromDmy(m.date)};
   cycles.unshift(row);_estJset(EST_CYCLES,cycles.slice(0,400));_estQueuePush('ovitrap_readings',[row],'local_id');_estFlushPushQueue().catch(()=>{});
   _estJset(EST_TRAP_LAST,m);_tp.trap='';const code=document.getElementById('tp-code');if(code)delete code.dataset.custom;
   _estTrapOptions();_estTrapRender();try{_estRenderTasks();}catch(e){}
@@ -2295,7 +2333,7 @@ function _estTrapLog(){
   if(_tp.kind!=='light'){_estTrapSet();return;}
   if(!_estTrapMetaOk()){showToast('Fill the details first','warn');return;}
   const here=_estHere();if(!here&&!_tp.trap){showToast('Waiting for a GPS fix — stand at the trap and try again','warn');return;}
-  const t=_tp.trap?_estJ(EST_OT_KEY).find(x=>x.trap_code===_tp.trap):_estTrapRegister();if(!t)return;
+  const t=_tp.trap?_estTrapFind(_tp.trap):_estTrapRegister();if(!t)return;
   const m=_estTrapMeta();const me=_estMe();const date=_estIsoFromDmy(m.date);
   const reads=_estTrapReads();const local_id='lt-'+t.trap_code+'-'+date;if(reads.some(r=>r.local_id===local_id)){showToast('A reading for '+t.trap_code+' on this date is already logged','warn');return;}
   const hours=parseFloat((document.getElementById('tp-hours')||{}).value)||12;const row={local_id,kind:'light',trap_code:t.trap_code,district:m.district,locality:m.locality,trap_date:date,hours,anopheles:_tp.an,culex:_tp.cx,aedes:_tp.ae,other:_tp.ot,total:_tp.an+_tp.cx+_tp.ae+_tp.ot,remark:((((document.getElementById('tp-remark')||{}).value||'').trim())+(m.workers?' · '+m.workers:''))||null,read_by:me};
@@ -2315,14 +2353,13 @@ function _estTrapRender(){
   const fmt=t=>t?new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—';const dueTxt=c=>{const d=_estDueText({due_at:c.collect_due});return '<b style="color:'+(d.late?'#ef5350':'#e65100')+'">'+_estEsc(d.txt)+'</b>';};
   const q=new Set(_estJ(EST_PUSH_KEY).flatMap(it=>(Array.isArray(it.rows)?it.rows:[it.rows]).map(r=>r&&r.local_id)));const sync=id=>'<span style="color:'+(q.has(id)?'#e65100':'var(--primary)')+'">'+(q.has(id)?'Waiting to sync':'Synced')+'</span>';
   const gpsCell=c=>c.lat&&c.lng?'<span>'+(+c.lat).toFixed(5)+'N, '+(+c.lng).toFixed(5)+'E'+(c.gps_accuracy?' ±'+Math.round(c.gps_accuracy)+' m':'')+'</span>'+(here?'<span>'+(()=>{const d=_estDistM(here.lat,here.lng,+c.lat,+c.lng);return d<1000?Math.round(d)+' m away':(d/1000).toFixed(1)+' km away';})()+'</span>':'')+'<a href="'+_estGmaps(c.lat,c.lng)+'" target="_blank" rel="noopener" style="color:var(--larval);font-weight:700;">Google Maps ↗</a>':'<span style="color:#e65100">no GPS</span>';
-  const card=(c,extra)=>'<div class="hli" data-id="'+_estEsc(c.local_id)+'"><div class="hli-hdr" style="cursor:default"><div class="hli-left"><div class="hli-num" style="background:var(--larval);color:#fff;font-size:10px;">'+_estEsc((c.trap_code.match(/^OT-(\d+)/)||[,'O'])[1])+'</div><div class="hli-info"><div class="hli-name">'+_estEsc(c.trap_code)+(c.locality?' · '+_estEsc(c.locality):'')+'</div><div class="hli-meta"><span>Set '+fmt(c.set_at)+'</span><span>'+_EST_STAGE[c.status]+'</span>'+(c.status==='set'?'<span>'+dueTxt(c)+'</span>':'')+(c.status==='read'?'<span>Eggs '+c.eggs+' · '+(c.positive?'positive':'negative')+'</span>':'')+sync(c.local_id)+'</div><div class="hli-meta" style="margin-top:3px">'+gpsCell(c)+'</div></div></div></div>'+(extra||'')+'</div>';
+  const card=(c,extra)=>'<div class="hli" data-id="'+_estEsc(c.local_id)+'"><div class="hli-hdr" style="cursor:default"><div class="hli-left"><div class="hli-num" style="background:var(--larval);color:#fff;font-size:10px;">'+_estEsc((c.trap_code.match(/^OT-(\d+)/)||[,'O'])[1])+'</div><div class="hli-info"><div class="hli-name">'+_estEsc(_estTrapLabel(c))+(c.locality?' · '+_estEsc(c.locality):'')+'</div><div class="hli-meta"><span>Set '+fmt(c.set_at)+'</span><span>'+_EST_STAGE[c.status]+'</span>'+(c.status==='set'?'<span>'+dueTxt(c)+'</span>':'')+(c.status==='read'?'<span>Eggs '+c.eggs+' · '+(c.positive?'positive':'negative')+'</span>':'')+sync(c.local_id)+'</div><div class="hli-meta" style="margin-top:3px">'+gpsCell(c)+'</div></div></div></div>'+(extra||'')+'</div>';
   const stageBtns=c=>'<div style="display:flex;gap:6px;padding:0 10px 10px;flex-wrap:wrap;">'+[['recovered','Collected','#2e7d32'],['lost','Lost','#6d4c41'],['damaged','Damaged','#c62828'],['dry','Dry','#ef6c00']].map(([s,l,col])=>'<button onclick="_estTrapStage(\''+_estEsc(c.local_id)+'\',\''+s+'\')" style="flex:1;min-width:70px;height:34px;border-radius:var(--rmd);border:1.5px solid '+col+';background:transparent;color:'+col+';font-size:11px;font-weight:700;cursor:pointer;">'+l+'</button>').join('')+'</div>';
   const today=_estLocalDate();
   const setList=document.getElementById('tp-set-list');if(setList){const cs=cycles.filter(c=>c.status==='set'&&mine(c)).sort((a,b)=>new Date(b.set_at)-new Date(a.set_at));const td=cs.filter(c=>(c.set_date||String(c.set_at||'').slice(0,10))===today);setList.innerHTML=cs.length?'<div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--osv);margin:12px 0 6px;">Deployed today: '+td.length+' · all set: '+cs.length+'</div>'+cs.slice(0,30).map(c=>card(c)).join(''):'';}
   const colList=document.getElementById('tp-collect-list');if(colList){const cs=cycles.filter(c=>c.status==='set'&&mine(c)).map(c=>Object.assign({},c,{_d:here&&c.lat&&c.lng?_estDistM(here.lat,here.lng,+c.lat,+c.lng):1e9})).sort((a,b)=>a._d-b._d||new Date(a.collect_due)-new Date(b.collect_due));colList.innerHTML=cs.length?'<div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--osv);margin:4px 0 6px;">'+cs.length+' trap'+(cs.length===1?'':'s')+' to collect · nearest first</div>'+cs.map(c=>card(c,stageBtns(c))).join(''):'<div style="text-align:center;color:var(--osv);font-size:13px;padding:14px;background:var(--sfc);border-radius:var(--rmd);border:1px dashed var(--olv);">No trap is waiting to be collected.</div>';}
   const labList=document.getElementById('tp-lab-list');if(labList){const cs=cycles.filter(c=>c.status==='recovered'&&mine(c));labList.innerHTML=cs.length?cs.map(c=>'<div onclick="_estTrapLabPick(\''+_estEsc(c.local_id)+'\')" style="cursor:pointer">'+card(c)+'</div>').join(''):'<div style="text-align:center;color:var(--osv);font-size:13px;padding:14px;background:var(--sfc);border-radius:var(--rmd);border:1px dashed var(--olv);">No recovered trap is waiting for its egg count.</div>';if(!cs.some(c=>c.local_id===_tp.labFor)){_tp.labFor='';const f=document.getElementById('tp-lab-form');if(f)f.style.display='none';}}
   const done=document.getElementById('tp-done-list');if(done){const cs=cycles.filter(c=>c.status!=='set'&&c.status!=='recovered').slice(0,20);done.innerHTML=cs.length?'<div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--osv);margin:12px 0 6px;">Completed cycles</div>'+cs.map(c=>card(c)).join(''):'';}
-  const sum=document.getElementById('tp-summary');if(sum){const n=new Date();const s=_estOviStats(new Date(n.getTime()-28*864e5),n);sum.innerHTML=_tp.kind==='ovitrap'?'Last 4 weeks: set <b>'+s.set+'</b> · recovered <b>'+s.recovered+'</b> · lost/damaged/dry <b>'+(s.lost+s.damaged+s.dry)+'</b> · positive <b>'+s.positive+'</b> · <b>OI '+(s.oi==null?'—':(s.oi*100).toFixed(0)+'%')+'</b> (positive ÷ recovered) · egg density <b>'+(s.density==null?'—':s.density.toFixed(1))+'</b> eggs per positive trap'+(s.awaiting?' · '+s.awaiting+' awaiting collection':'')+(s.pendingLab?' · '+s.pendingLab+' awaiting egg count':''):(()=>{const wk=_estMonday(new Date());const lt=_estTrapReads().filter(r=>r.kind==='light'&&r.trap_date>=wk);return lt.length?'This week: '+lt.reduce((a,r)=>a+r.total,0)+' mosquitoes in '+lt.length+' trap-night'+(lt.length===1?'':'s'):'No light-trap reading this week';})();}
   const list=document.getElementById('tp-list');if(list){const reads=_estTrapReads().filter(r=>r.kind==='light');list.innerHTML=_tp.kind==='light'?(reads.slice(0,30).map(r=>'<div class="hli"><div class="hli-hdr" style="cursor:default"><div class="hli-left"><div class="hli-num" style="background:#5e35b1;color:#fff;">L</div><div class="hli-info"><div class="hli-name">'+_estEsc(r.trap_code)+' · '+_estEsc(r.trap_date||'')+'</div><div class="hli-meta"><span>An '+r.anopheles+'</span><span>Cx '+r.culex+'</span><span>Ae '+r.aedes+'</span><span>Other '+r.other+'</span><span>'+r.hours+' h</span>'+(r.locality?'<span>'+_estEsc(r.locality)+'</span>':'')+(r.lat?'<a href="'+_estGmaps(r.lat,r.lng)+'" target="_blank" rel="noopener" style="color:var(--larval);font-weight:700;">Google Maps ↗</a>':'')+sync(r.local_id)+'</div></div></div></div></div>').join('')||'<div style="text-align:center;color:var(--osv);font-size:13px;padding:14px;background:var(--sfc);border-radius:var(--rmd);border:1px dashed var(--olv);">No light-trap readings yet.</div>'):'';}
   try{_estTrapMap();}catch(e){}
 }
@@ -2356,39 +2393,62 @@ function _estTrapScreen(){
   if(z&&last.zone){if([...z.options].some(o=>o.value===last.zone))z.value=last.zone;else{z.value='Other';g('tp-zone-other',last.zone);}}
   g('tp-locality',last.locality);g('tp-workers',last.workers);g('tp-officers',last.officers);const dt=document.getElementById('tp-date');if(dt&&!dt.value)dt.value=todayStr();
   const zo=document.getElementById('tp-zone-other');if(zo)zo.style.display=(z&&z.value==='Other')?'block':'none';
-  const days=document.getElementById('tp-days');if(days)days.textContent=_estOviDays();
   _estTrapKind(_tp.kind);_estTrapTab(_tp.tab);setTimeout(_estTrapOptions,1500);setTimeout(_estTrapOptions,5000);
 }
-document.addEventListener('DOMContentLoaded',()=>{const _ss4=window.showScreen;window.showScreen=function(id){const r=_ss4.apply(this,arguments);try{if(id==='traps')_estTrapScreen();}catch(e){}return r;};const _pm2=window._estPullMaster;if(typeof _pm2==='function')window._estPullMaster=async function(){const r=await _pm2.apply(this,arguments);try{await _estPullTraps();}catch(e){}return r;};});
+/* the warm GPS watch reports with prefix 'tp' on this screen: draw it on the trap GPS card, never on the survey state */
+function _estTrapGpsLive(){_estTrapGpsCard();try{_estTrapMap();}catch(e){}}
+document.addEventListener('DOMContentLoaded',()=>{const _ss4=window.showScreen;window.showScreen=function(id){const r=_ss4.apply(this,arguments);try{if(id==='traps')_estTrapScreen();}catch(e){}return r;};const _pm2=window._estPullMaster;if(typeof _pm2==='function')window._estPullMaster=async function(){const r=await _pm2.apply(this,arguments);try{await _estPullTraps();}catch(e){}return r;};
+  const _gok=window.gpsOK,_gfail=window.gpsFail,_gpill=window.setGpsPill;
+  if(typeof _gok==='function')window.gpsOK=function(pfx){if(pfx==='tp'){_estTrapGpsLive();return;}return _gok.apply(this,arguments);};
+  if(typeof _gfail==='function')window.gpsFail=function(pfx,msg){if(pfx==='tp'){const st=document.getElementById('tp-gps-status'),cr=document.getElementById('tp-gps-coords'),dot=document.getElementById('tp-gps-dot');if(dot){dot.style.animation='none';dot.style.background='rgba(186,26,26,.1)';}if(st)st.textContent='No GPS fix';if(cr)cr.textContent=msg||'Move to open sky and tap Auto-Detect GPS again';if(typeof _gpill==='function')_gpill('tp',msg||'GPS failed — move to open sky and retry','err');return;}return _gfail.apply(this,arguments);};
+  if(typeof _gpill==='function')window.setGpsPill=function(pfx,msg,type){const r=_gpill.apply(this,arguments);if(pfx==='tp'&&type!=='err'){try{_estTrapGpsCard();}catch(e){}}return r;};
+});
 
-/* ── where each trap was placed: coordinates, a map with a pin per trap, Google Maps link, re-fix ── */
+/* ── where each trap was placed: a real map (OpenStreetMap tiles when online, plain grid offline),
+   one pin per trap with its code, you-are-here, scale bar; Web Mercator so pins sit on the tiles ── */
 function _estTrapCoord(t){const la=parseFloat(t&&t.lat),ln=parseFloat(t&&t.lng);return la&&ln?la.toFixed(5)+'N, '+ln.toFixed(5)+'E'+(t.gpsAccuracy?' ±'+Math.round(t.gpsAccuracy)+' m':''):'no GPS yet';}
 function _estTrapRefix(){
   if(!_tp.trap){showToast('Pick a trap first','warn');return;}const here=_estHere();if(!here){showToast('Waiting for a GPS fix — stand at the trap and try again','warn');return;}
-  const all=_estJ(EST_OT_KEY);const t=all.find(x=>x.trap_code===_tp.trap);if(!t){showToast('Trap not found','warn');return;}
+  const all=_estJ(EST_OT_KEY);const t=all.find(x=>_estTrapKey(x)===_tp.trap);if(!t){showToast('Trap not found','warn');return;}
   t.lat=here.lat;t.lng=here.lng;t.gpsAccuracy=here.acc||null;_estJset(EST_OT_KEY,all);
-  _estQueuePush('ovitraps',[{trap_code:t.trap_code,kind:t.kind||'ovitrap',district:t.district||'',locality:t.locality||'',lat:t.lat,lng:t.lng,created_by:t.created_by||_estMe()}],'trap_code,created_by');_estFlushPushQueue().catch(()=>{});
-  _estTrapOptions();showToast(t.trap_code+' pinned at your GPS ±'+(here.acc?Math.round(here.acc):'?')+' m ✓','check');
+  const cycles=_estCycles();cycles.forEach(c=>{if(_estTrapKey(c)===_tp.trap&&c.status==='set'){c.lat=t.lat;c.lng=t.lng;c.gps_accuracy=t.gpsAccuracy;_estQueuePush('ovitrap_readings',[c],'local_id');}});_estJset(EST_CYCLES,cycles);
+  _estQueuePush('ovitraps',[{trap_code:t.trap_code,kind:t.kind||'ovitrap',deployed_on:t.deployed_on||null,district:t.district||'',locality:t.locality||'',lat:t.lat,lng:t.lng,created_by:t.created_by||_estMe()}],t.deployed_on?'trap_code,created_by,deployed_on':'trap_code,created_by');_estFlushPushQueue().catch(()=>{});
+  _estTrapOptions();_estTrapRender();showToast(t.trap_code+' pinned at your GPS ±'+(here.acc?Math.round(here.acc):'?')+' m ✓','check');
 }
-function _estTrapMapPick(code){_tp.trap=code;_estTrapOptions();}
+function _estTrapMapPick(key){_tp.trap=key;_estTrapOptions();}
+/* Web Mercator helpers (pixel space at a zoom level, 256-px tiles) */
+const _estMerc={x:(ln,z)=>(ln+180)/360*256*Math.pow(2,z),y:(la,z)=>{const s=Math.sin(la*Math.PI/180);return (0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256*Math.pow(2,z);}};
 function _estTrapMap(){
   const host=document.getElementById(_tp.tab==='collect'&&_tp.kind==='ovitrap'?'tp-map-collect':'tp-map');if(!host)return;const other=document.getElementById(host.id==='tp-map'?'tp-map-collect':'tp-map');if(other)other.innerHTML='';
-  const here=_estHere();const traps=_estJ(EST_OT_KEY).filter(t=>(t.kind||'ovitrap')===_tp.kind&&parseFloat(t.lat)&&parseFloat(t.lng));
-  const sel=_estJ(EST_OT_KEY).find(t=>t.trap_code===_tp.trap);const gpsLine=document.getElementById('tp-sel-gps');
-  if(gpsLine)gpsLine.innerHTML=sel?'<b>'+_estEsc(sel.trap_code)+'</b> placed at <b style="color:'+(sel.lat?'var(--os)':'#e65100')+'">'+_estTrapCoord(sel)+'</b>'+(sel.lat?' · <a href="'+_estGmaps(sel.lat,sel.lng)+'" target="_blank" rel="noopener" style="color:var(--larval);font-weight:700;">Open in Google Maps</a>':'')+' · <a href="#" onclick="_estTrapRefix();return false;" style="color:#e65100;font-weight:700;">Re-fix at my GPS</a>':(traps.length?traps.length+' trap'+(traps.length===1?'':'s')+' with a GPS pin — tap a pin to pick it':'No trap has a GPS pin yet — set one at your GPS');
+  const here=_estHere();const today=_estLocalDate();const cycles=_estCycles();
+  const open=new Set(cycles.filter(c=>c.status==='set'||c.status==='recovered').map(c=>_estTrapKey(c)));const setNow=new Set(cycles.filter(c=>c.status==='set').map(c=>_estTrapKey(c)));
+  const lastRead={};cycles.forEach(c=>{const k=_estTrapKey(c);if(c.status==='read'&&(!lastRead[k]||(c.lab_at||'')>(lastRead[k].lab_at||'')))lastRead[k]=c;});
+  /* deployment tab: today's traps, open cycles and permanent (undated) traps; collection tab: traps waiting to be collected */
+  const traps=_estJ(EST_OT_KEY).filter(t=>(t.kind||'ovitrap')===_tp.kind&&parseFloat(t.lat)&&parseFloat(t.lng)).filter(t=>{const k=_estTrapKey(t);return host.id==='tp-map-collect'?setNow.has(k):(!t.deployed_on||t.deployed_on===today||open.has(k)||k===_tp.trap);});
   const pts=traps.map(t=>({la:+t.lat,ln:+t.lng,t}));if(here)pts.push({la:here.lat,ln:here.lng,me:true});
-  if(!pts.length){host.innerHTML='<div style="height:160px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--sfc);border:1px dashed var(--olv);font-size:11px;color:var(--osv);text-align:center;padding:0 12px">The map shows a pin for every trap once it has a GPS fix</div>';return;}
-  const W=340,H=200;let minLa=Math.min(...pts.map(p=>p.la)),maxLa=Math.max(...pts.map(p=>p.la)),minLn=Math.min(...pts.map(p=>p.ln)),maxLn=Math.max(...pts.map(p=>p.ln));
-  const padLa=Math.max((maxLa-minLa)*0.25,0.0012),padLn=Math.max((maxLn-minLn)*0.25,0.0012/Math.cos(minLa*Math.PI/180));minLa-=padLa;maxLa+=padLa;minLn-=padLn;maxLn+=padLn;
-  const X=ln=>14+(ln-minLn)/(maxLn-minLn)*(W-28),Y=la=>H-16-(la-minLa)/(maxLa-minLa)*(H-32);
-  const span=(maxLa-minLa)*111320;const scaleM=span>2000?500:span>800?200:span>300?100:50;const scalePx=scaleM/111320/(maxLa-minLa)*(H-32);
-  let g='';for(let i=1;i<6;i++)g+='<line x1="0" x2="'+W+'" y1="'+(H/6*i).toFixed(1)+'" y2="'+(H/6*i).toFixed(1)+'" stroke="rgba(0,0,0,.05)"/><line y1="0" y2="'+H+'" x1="'+(W/6*i).toFixed(1)+'" x2="'+(W/6*i).toFixed(1)+'" stroke="rgba(0,0,0,.05)"/>';
-  if(here)g+='<circle cx="'+X(here.lng).toFixed(1)+'" cy="'+Y(here.lat).toFixed(1)+'" r="9" fill="rgba(33,150,243,.18)"/><circle cx="'+X(here.lng).toFixed(1)+'" cy="'+Y(here.lat).toFixed(1)+'" r="4" fill="#1565c0" stroke="#fff" stroke-width="1.5"><title>You are here</title></circle>';
-  const set=new Set(_estCycles().filter(c=>c.status==='set').map(c=>c.trap_code));const lastRead={};_estCycles().forEach(c=>{if(c.status==='read'&&(!lastRead[c.trap_code]||(c.lab_at||'')>(lastRead[c.trap_code].lab_at||'')))lastRead[c.trap_code]=c;});
-  traps.forEach(t=>{const x=X(+t.lng),y=Y(+t.lat);const on=t.trap_code===_tp.trap;const col=set.has(t.trap_code)?'#ff9800':lastRead[t.trap_code]?(lastRead[t.trap_code].positive?'#e53935':'#2e7d32'):(t.kind==='light'?'#5e35b1':'#1565c0');const short=(t.trap_code.match(/^(OT|LT)-(\d+)/)||[]).slice(1).join('-')||t.trap_code;
-    g+='<g onclick="_estTrapMapPick(\''+_estEsc(t.trap_code)+'\')" style="cursor:pointer"><path d="M'+x.toFixed(1)+' '+(y-14).toFixed(1)+' c-6 0 -9 5 -9 9 c0 6 9 15 9 15 s9 -9 9 -15 c0 -4 -3 -9 -9 -9z" transform="translate(0,-2)" fill="'+col+'" stroke="'+(on?'#1c1b1f':'#fff')+'" stroke-width="'+(on?2.2:1.4)+'"/><circle cx="'+x.toFixed(1)+'" cy="'+(y-7).toFixed(1)+'" r="2.6" fill="#fff"/><text x="'+(x+11).toFixed(1)+'" y="'+(y-6).toFixed(1)+'" font-size="10" font-weight="700" fill="#1c1b1f" stroke="#fff" stroke-width="3" paint-order="stroke">'+_estEsc(short)+'</text><title>'+_estEsc(t.trap_code+' · '+_estTrapCoord(t)+(t.locality?' · '+t.locality:''))+'</title></g>';});
-  g+='<line x1="14" x2="'+(14+scalePx).toFixed(1)+'" y1="'+(H-8)+'" y2="'+(H-8)+'" stroke="#1c1b1f" stroke-width="2"/><text x="'+(18+scalePx).toFixed(1)+'" y="'+(H-5)+'" font-size="9" fill="#546e7a">'+scaleM+' m</text>';
-  host.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block;border-radius:8px;background:#e8eef5;border:1px solid var(--olv)">'+g+'</svg><div style="font-size:10px;color:var(--osv);margin-top:4px;display:flex;gap:10px;flex-wrap:wrap"><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff9800"></i> set, awaiting collection</span><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#e53935"></i> last count positive</span><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#2e7d32"></i> negative</span><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#1565c0"></i> registered / you</span></div>';
+  if(!pts.length){host.innerHTML='<div style="height:150px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--sfc);border:1px dashed var(--olv);font-size:11px;color:var(--osv);text-align:center;padding:0 12px">The map shows a pin for every trap once it has a GPS point</div>';return;}
+  const W=340,H=210,PAD=24;
+  let minLa=Math.min(...pts.map(p=>p.la)),maxLa=Math.max(...pts.map(p=>p.la)),minLn=Math.min(...pts.map(p=>p.ln)),maxLn=Math.max(...pts.map(p=>p.ln));
+  const padLa=Math.max((maxLa-minLa)*0.2,0.0003),padLn=Math.max((maxLn-minLn)*0.2,0.0003/Math.cos(minLa*Math.PI/180));minLa-=padLa;maxLa+=padLa;minLn-=padLn;maxLn+=padLn;
+  let z=18;for(;z>2;z--){if(_estMerc.x(maxLn,z)-_estMerc.x(minLn,z)<=W-2*PAD&&_estMerc.y(minLa,z)-_estMerc.y(maxLa,z)<=H-2*PAD)break;}
+  const cx=(_estMerc.x(minLn,z)+_estMerc.x(maxLn,z))/2,cy=(_estMerc.y(minLa,z)+_estMerc.y(maxLa,z))/2;const ox=cx-W/2,oy=cy-H/2;
+  const X=ln=>_estMerc.x(ln,z)-ox,Y=la=>_estMerc.y(la,z)-oy;
+  const mpp=156543.03392*Math.cos(((minLa+maxLa)/2)*Math.PI/180)/Math.pow(2,z);const scaleM=[20,50,100,200,500,1000,2000].find(m=>m/mpp>=50)||5000;const scalePx=scaleM/mpp;
+  let g='';const online=navigator.onLine!==false;
+  if(online){const tx0=Math.floor(ox/256),tx1=Math.floor((ox+W)/256),ty0=Math.floor(oy/256),ty1=Math.floor((oy+H)/256);const n=Math.pow(2,z);
+    for(let tx=tx0;tx<=tx1;tx++)for(let ty=ty0;ty<=ty1;ty++){if(ty<0||ty>=n)continue;const wx=((tx%n)+n)%n;g+='<image href="https://tile.openstreetmap.org/'+z+'/'+wx+'/'+ty+'.png" x="'+(tx*256-ox).toFixed(1)+'" y="'+(ty*256-oy).toFixed(1)+'" width="256" height="256" opacity="0.92"/>';}}
+  else{for(let i=1;i<6;i++)g+='<line x1="0" x2="'+W+'" y1="'+(H/6*i).toFixed(1)+'" y2="'+(H/6*i).toFixed(1)+'" stroke="rgba(0,0,0,.05)"/><line y1="0" y2="'+H+'" x1="'+(W/6*i).toFixed(1)+'" x2="'+(W/6*i).toFixed(1)+'" stroke="rgba(0,0,0,.05)"/>';}
+  if(here){const hx=X(here.lng),hy=Y(here.lat);const r=here.acc?Math.min(60,Math.max(9,here.acc/mpp)):9;g+='<circle cx="'+hx.toFixed(1)+'" cy="'+hy.toFixed(1)+'" r="'+r.toFixed(1)+'" fill="rgba(33,150,243,.16)" stroke="rgba(33,150,243,.5)" stroke-width="1"/><circle cx="'+hx.toFixed(1)+'" cy="'+hy.toFixed(1)+'" r="4.5" fill="#1565c0" stroke="#fff" stroke-width="2"><title>You are here'+(here.acc?' ±'+Math.round(here.acc)+' m':'')+'</title></circle>';}
+  /* labels: right of the pin by default; when that box would leave the map or sit on another label, try below-right, left, below-left */
+  const placed=[];const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+  const pinsSorted=traps.slice().sort((a,b)=>Y(+a.lat)-Y(+b.lat));
+  pinsSorted.forEach(t=>{const k=_estTrapKey(t);const x=X(+t.lng),y=Y(+t.lat);const on=k===_tp.trap;const col=setNow.has(k)?'#ff9800':lastRead[k]?(lastRead[k].positive?'#e53935':'#2e7d32'):(t.kind==='light'?'#5e35b1':'#1565c0');
+    const label=t.trap_code;const w=label.length*6.2+6,h=15;const cands=[{x:x+12,y:y-16},{x:x+8,y:y+3},{x:x-12-w,y:y-16},{x:x-8-w,y:y+3},{x:x-w/2,y:y+3}];
+    let box=cands.find(c=>c.x>=2&&c.x+w<=W-2&&c.y>=2&&c.y+h<=H-22&&!placed.some(p=>hit({x:c.x,y:c.y,w,h},p)))||cands[0];box={x:box.x,y:box.y,w,h};placed.push(box);
+    g+='<g onclick="_estTrapMapPick(\''+_estEsc(k)+'\')" style="cursor:pointer"><path d="M'+x.toFixed(1)+' '+(y-16).toFixed(1)+' c-6 0 -9 5 -9 9 c0 6 9 16 9 16 s9 -10 9 -16 c0 -4 -3 -9 -9 -9z" fill="'+col+'" stroke="'+(on?'#1c1b1f':'#fff')+'" stroke-width="'+(on?2.2:1.5)+'"/><circle cx="'+x.toFixed(1)+'" cy="'+(y-7.5).toFixed(1)+'" r="2.8" fill="#fff"/><rect x="'+box.x.toFixed(1)+'" y="'+box.y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h+'" rx="3" fill="rgba(255,255,255,.92)" stroke="'+col+'" stroke-width="1"/><text x="'+(box.x+3).toFixed(1)+'" y="'+(box.y+11).toFixed(1)+'" font-size="10" font-weight="700" fill="#1c1b1f" font-family="system-ui,sans-serif">'+_estEsc(label)+'</text><title>'+_estEsc(_estTrapLabel(t)+' · '+_estTrapCoord(t)+(t.locality?' · '+t.locality:''))+'</title></g>';});
+  g+='<rect x="8" y="'+(H-20)+'" width="'+(scalePx+46).toFixed(1)+'" height="16" rx="3" fill="rgba(255,255,255,.85)"/><line x1="12" x2="'+(12+scalePx).toFixed(1)+'" y1="'+(H-9)+'" y2="'+(H-9)+'" stroke="#1c1b1f" stroke-width="2"/><text x="'+(16+scalePx).toFixed(1)+'" y="'+(H-7)+'" font-size="9" fill="#37474f" font-family="system-ui,sans-serif">'+(scaleM>=1000?(scaleM/1000)+' km':scaleM+' m')+'</text>';
+  if(online)g+='<text x="'+(W-4)+'" y="'+(H-5)+'" font-size="7.5" fill="#546e7a" text-anchor="end" font-family="system-ui,sans-serif">© OpenStreetMap contributors</text>';
+  host.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block;border-radius:8px;background:#e8eef5;border:1px solid var(--olv)">'+g+'</svg><div style="font-size:9.5px;color:var(--osv);margin-top:4px;display:flex;gap:9px;flex-wrap:wrap"><span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff9800"></i> set, to collect</span><span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#e53935"></i> last count positive</span><span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#2e7d32"></i> negative</span><span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#1565c0"></i> registered / you</span>'+(online?'':'<span>offline · no base map</span>')+'</div>';
 }
 
 /* ── MY WEEK, VECTOR SECTIONS IN SAVED, EARLY-WARNING BADGE (preview) ──────
@@ -3388,7 +3448,7 @@ async function syncValidUsersFromCache(){
   //    so deleted usernames are freed and stale entries can't log in
   if(latestCfg) _purgeDeletedUsers(latestCfg);
 }
-const APP_VER='3.0.103';
+const APP_VER='3.0.104';
 /* Compact human-readable Survey ID: A-260531-1437 (type + YYMMDD + HHMM) */
 function fmtSid(type,id){
   const d=new Date(Number(id));

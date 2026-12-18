@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       if(_EST_SURVEY_SCREENS.test(prev.replace('screen-',''))&&!_EST_SURVEY_SCREENS.test(id)){try{TrackRecorder.stop();}catch(e){}try{_estGeoStop();}catch(e){}}
       // back inside a survey (draft continue, Survey/Collect tabs): a fresh clock if none is running
       if(_EST_SURVEY_SCREENS.test(id)&&!document.body.classList.contains('tracking')&&typeof activeModule!=='undefined'&&activeModule){try{TrackRecorder.start(activeModule);}catch(e){}}
-      if(id==='traps'){try{_estGeoStart('l');}catch(e){}}else if(prev==='screen-traps'){try{_estGeoStop();}catch(e){}}
+      if(id==='traps'){try{getGPS('tp');}catch(e){}}else if(prev==='screen-traps'){try{_estGeoStop();}catch(e){}}
       _estShowUserKey();
     }catch(e){}
     return r;
