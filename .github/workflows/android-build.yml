@@ -43,7 +43,6 @@ jobs:
       EST_VERSION_CODE: ${{ github.run_number }}
       # which web pages go into this APK: live (root app.html) or preview (preview/app.html)
       EST_WWW_SOURCE: ${{ matrix.source }}
-      EST_VERSION_NAME: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('2.9.{0}', github.run_number) }}
     steps:
       - uses: actions/checkout@v5
 
@@ -60,9 +59,11 @@ jobs:
       - name: Android SDK on runner
         run: echo "ANDROID_HOME=$ANDROID_HOME" && ls "$ANDROID_HOME/platforms" | tail -3
 
-      - name: App version from version.txt (same number as the console)
-        if: env.RELEASE != 'true'
-        run: 'test -f version.txt && echo "EST_VERSION_NAME=$(tr -d "[:space:]" < version.txt)" >> "$GITHUB_ENV" || true'
+      # the APK carries the same number as the web app and the console (version.txt, written by preview/build.mjs); a release tag wins
+      - name: App version (same number as the console)
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="$GITHUB_REF_NAME"; elif [ -f version.txt ]; then V="$(tr -d '[:space:]' < version.txt)"; else V="2.9.$GITHUB_RUN_NUMBER"; fi
+          echo "EST_VERSION_NAME=$V" >> "$GITHUB_ENV"; echo "app version $V"
 
       - name: Install native project deps
         working-directory: native
