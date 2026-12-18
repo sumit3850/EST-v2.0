@@ -56,7 +56,23 @@ begin
   return new;
 end $$;
 
+-- ── traps: codes are unique per station (the login that registered them), date-based from the phone ──
+alter table public.ovitraps drop constraint if exists ovitraps_trap_code_key;
+alter table public.ovitraps add column if not exists state text;
+alter table public.ovitraps add column if not exists zone  text;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'ovitraps_code_station_key') then
+    alter table public.ovitraps add constraint ovitraps_code_station_key unique (trap_code, created_by);
+  end if;
+end $$;
+
 -- ── ovitrap cycles ──────────────────────────────────────────────────────
+alter table public.ovitrap_readings add column if not exists state        text;
+alter table public.ovitrap_readings add column if not exists zone         text;
+alter table public.ovitrap_readings add column if not exists workers      text;
+alter table public.ovitrap_readings add column if not exists officers     text;
+alter table public.ovitrap_readings add column if not exists gps_accuracy double precision;
+alter table public.ovitrap_readings add column if not exists set_date     date;
 alter table public.ovitrap_readings add column if not exists set_at       timestamptz;
 alter table public.ovitrap_readings add column if not exists collect_due  timestamptz;
 alter table public.ovitrap_readings add column if not exists collected_at timestamptz;

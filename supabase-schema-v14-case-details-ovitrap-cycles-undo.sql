@@ -2,6 +2,10 @@
 -- ovitrap cycle columns; puts the v12 case guard back. Surveys are not touched.
 drop policy if exists "ovitrap_readings: field update own" on public.ovitrap_readings;
 drop policy if exists "ovitraps: field update own" on public.ovitraps;
+alter table public.ovitraps drop constraint if exists ovitraps_code_station_key;
+alter table public.ovitraps add constraint ovitraps_trap_code_key unique (trap_code);
+alter table public.ovitraps drop column if exists state, drop column if exists zone;
+alter table public.ovitrap_readings drop column if exists state, drop column if exists zone, drop column if exists workers, drop column if exists officers, drop column if exists gps_accuracy, drop column if exists set_date;
 alter table public.ovitrap_readings drop constraint if exists ovitrap_readings_status_check;
 alter table public.ovitrap_readings drop column if exists set_at, drop column if exists collect_due, drop column if exists collected_at,
   drop column if exists status, drop column if exists lab_at, drop column if exists assigned_to, drop column if exists lat, drop column if exists lng;
