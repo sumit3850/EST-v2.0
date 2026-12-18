@@ -4,10 +4,11 @@
    the sync code. New tables: thresholds, resurveys, interventions (supabase-schema-v6-preview.sql). */
 (function(){
   const $ = s => document.querySelector(s), esc = v => (window.EST ? EST.esc(v) : String(v == null ? '' : v)), enc = v => encodeURIComponent(String(v == null ? '' : v)).replace(/'/g, '%27'), dec = v => { try{ return decodeURIComponent(String(v)); }catch(e){ return String(v); } }, num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
-  const GROUPS = { overview:'Overview', alerts:'Overview', maps:'Overview', analytics:'Overview', larval:'Surveillance', adult:'Surveillance', manual:'Surveillance', interventions:'Surveillance', reports:'Reports', risk:'Reports', users:'Admin', activity:'Admin', settings:'Admin', data:'Admin', localities:'Admin', audit:'Admin', backup:'Admin' };
-  const LABELS = { overview:'Dashboard', alerts:'Alerts', maps:'Maps', analytics:'Analytics', larval:'Larval surveys', adult:'Adult surveys', manual:'Manual entries', interventions:'Interventions', reports:'Reports', risk:'Aedes risk report', users:'Users & approvals', activity:'Field activity', settings:'Settings & thresholds', data:'Case & rainfall data', localities:'Localities', audit:'Audit log', backup:'Backup & restore' };
+  const GROUPS = { overview:'Overview', alerts:'Overview', maps:'Overview', analytics:'Overview', explore:'Surveillance', larval:'Surveillance', adult:'Surveillance', manual:'Surveillance', interventions:'Surveillance', cases:'Surveillance', traps:'Surveillance', reports:'Reports', weekly:'Reports', fieldreport:'Reports', risk:'Reports', users:'Admin', activity:'Admin', settings:'Admin', data:'Admin', localities:'Admin', audit:'Admin', backup:'Admin' };
+  const LABELS = { overview:'Dashboard', alerts:'Alerts', maps:'Maps', analytics:'Analytics', explore:'Survey list', larval:'Larval surveys', adult:'Adult surveys', manual:'Manual entries', interventions:'Interventions', cases:'Case response', traps:'Traps', reports:'Reports', weekly:'Weekly summary', fieldreport:'Field report', risk:'Aedes risk report', users:'Users & approvals', activity:'Field activity', settings:'Settings & thresholds', data:'Case & rainfall data', localities:'Localities', audit:'Audit log', backup:'Backup & restore' };
   const DEFAULT_T = { HI:{mod:1,high:10}, CI:{mod:1,high:10}, BI:{mod:1,high:50}, PI:{mod:1,high:5}, PMHD:{mod:1,high:5}, LD:{mod:1,high:5} };
   let thresholds = JSON.parse(JSON.stringify(DEFAULT_T)), rsRule = { high:7, mod:14 }, alertDays = 30, tablesOk = true;
+  Object.defineProperty(window, '_estRsRule', { get: () => rsRule, configurable:true }); // the home page shows the re-survey rule in its next-step buttons
 
   /* ── navigation: wrap the live switchSection so breadcrumbs carry the group ── */
   const _switch = window.switchSection;
@@ -33,7 +34,7 @@
     if (window.EST) EST.side.close();
     window.scrollTo({ top:0 });
   };
-  window._goRisk = function(){ switchSection('analytics', document.getElementById('nav-analytics')); try{ switchAnalyticsTab('risk'); }catch(e){} };
+  window._goRisk = function(){ estGo('risk', document.getElementById('nav-risk')); };
 
   /* ── Supabase REST for the preview tables (same headers/session as the live page) ── */
   async function sb(path, opts){
@@ -109,9 +110,9 @@
     const cnt = $('#al-count'); if (cnt) cnt.textContent = above.length + ' of ' + stats.length;
     tb.innerHTML = above.length ? above.map(o => { const key = enc(o.locality + '|' + o.district); const f = v => v == null ? '—' : v.toFixed(1);
       const step = o.level === 'high' ? `<button class="ebtn ebtn-sm ebtn-primary" onclick="estScheduleResurvey(EST.dec('${key}'),'high')">Source reduction + re-survey in ${rsRule.high} d</button>` : `<button class="ebtn ebtn-sm" onclick="estScheduleResurvey(EST.dec('${key}'),'moderate')">Re-survey in ${rsRule.mod} d</button>`;
-      return `<tr><td><div class="strong">${esc(o.locality)}</div><div class="esub" style="font-size:11.5px">${esc(o.district)}${o.zone && o.zone !== o.district ? ' · ' + esc(o.zone) : ''}</div></td><td>${fmtD(o.last)}<div class="esub" style="font-size:11.5px">${num(o.n)} survey${o.n===1?'':'s'}</div></td><td class="num" style="color:${o.levels.HI==='high'?'var(--e-err)':''}">${f(o.HI)}</td><td class="num" style="color:${o.levels.CI==='high'?'var(--e-err)':''}">${f(o.CI)}</td><td class="num strong">${o.hEx >= 100 ? f(o.BI) : (o.BI == null ? '—' : f(o.BI) + '*')}</td><td class="num">${f(o.PMHD)}</td><td>${pill(o.level)}</td><td>${step}</td></tr>`; }).join('')
+      return `<tr><td><div class="strong">${esc(o.locality)}</div><div class="esub" style="font-size:11.5px">${esc(o.district)}${o.zone && o.zone !== o.district ? ' · ' + esc(o.zone) : ''}</div></td><td>${fmtD(o.last)}<div class="esub" style="font-size:11.5px">${num(o.n)} survey${o.n===1?'':'s'}</div></td><td class="num" style="color:${o.levels.HI==='high'?'var(--e-err)':''}">${f(o.HI)}</td><td class="num" style="color:${o.levels.CI==='high'?'var(--e-err)':''}">${f(o.CI)}</td><td class="num strong">${f(o.BI)}</td><td class="num">${f(o.PMHD)}</td><td>${pill(o.level)}</td><td>${step}</td></tr>`; }).join('')
       : `<tr><td colspan="8" class="esub" style="padding:18px 12px">Nothing above the action level in this window.${stats.length ? '' : ' No surveys loaded for the period.'}</td></tr>`;
-    const sub = $('#al-sub'); if (sub) sub.innerHTML = `HI / CI high ≥ ${thresholds.HI.high}, moderate ≥ ${thresholds.HI.mod} · BI high ≥ ${thresholds.BI.high} · PMHD high ≥ ${thresholds.PMHD.high}. * BI provisional under 100 houses.`;
+    const sub = $('#al-sub'); if (sub) sub.innerHTML = `HI / CI high ≥ ${thresholds.HI.high}, moderate ≥ ${thresholds.HI.mod} · BI high ≥ ${thresholds.BI.high} · PMHD high ≥ ${thresholds.PMHD.high}. BI blank under 100 houses.`;
     estLoadResurveys();
   };
   window.estScheduleResurvey = async function(key, level){
@@ -220,5 +221,13 @@
     (async () => { try{ let u = ''; if (_sbSession && _sbSession.user){ const p = await _sbProfileFor(_sbSession.user.id); u = (p && p.username) || (_sbSession.user.user_metadata || {}).username || (_sbSession.user.email || '').split('@')[0]; } u = u || 'Administrator'; window._estUser = { username:u }; const n = $('#est-user-name'); if (n) n.textContent = u; const a = $('#est-avatar'); if (a) a.textContent = u.slice(0, 2).toUpperCase(); }catch(e){} })();
     return r; };
 
+  /* phone: every filter row (.efilters) folds behind a Filters button; the button is added after each render */
+  window._estFoldFilters = function(){
+    if (window.innerWidth > 720) return;
+    document.querySelectorAll('.efilters').forEach(f => { if (f.previousElementSibling && f.previousElementSibling.classList && f.previousElementSibling.classList.contains('efilt-toggle')) return;
+      const b = document.createElement('button'); b.className = 'ebtn ebtn-sm efilt-toggle'; b.type = 'button'; b.textContent = 'Filters'; b.onclick = () => { f.classList.toggle('open'); b.textContent = f.classList.contains('open') ? 'Hide filters' : 'Filters'; }; f.parentNode.insertBefore(b, f); });
+  };
+  const _goFold = window.estGo; if (typeof _goFold === 'function') window.estGo = function(){ const r = _goFold.apply(this, arguments); setTimeout(window._estFoldFilters, 50); return r; };
+  new MutationObserver(() => { clearTimeout(window._estFoldT); window._estFoldT = setTimeout(window._estFoldFilters, 80); }).observe(document.body, { childList:true, subtree:true });
   document.addEventListener('DOMContentLoaded', () => { registerSearch(); estLoadThresholds().then(() => { try{ estRenderAlerts(); }catch(e){} }); });
 })();
