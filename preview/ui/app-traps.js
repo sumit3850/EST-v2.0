@@ -120,3 +120,33 @@ function _estTrapScreen(){
   _estTrapKind(_tp.kind);_estTrapTab(_tp.tab);setTimeout(_estTrapOptions,1500);setTimeout(_estTrapOptions,5000);
 }
 document.addEventListener('DOMContentLoaded',()=>{const _ss4=window.showScreen;window.showScreen=function(id){const r=_ss4.apply(this,arguments);try{if(id==='traps')_estTrapScreen();}catch(e){}return r;};const _pm2=window._estPullMaster;if(typeof _pm2==='function')window._estPullMaster=async function(){const r=await _pm2.apply(this,arguments);try{await _estPullTraps();}catch(e){}return r;};});
+/* ── where each trap was placed: coordinates, a map with a pin per trap, Google Maps link, re-fix ── */
+function _estTrapCoord(t){const la=parseFloat(t&&t.lat),ln=parseFloat(t&&t.lng);return la&&ln?la.toFixed(5)+'N, '+ln.toFixed(5)+'E'+(t.gpsAccuracy?' ±'+Math.round(t.gpsAccuracy)+' m':''):'no GPS yet';}
+function _estTrapRefix(){
+  if(!_tp.trap){showToast('Pick a trap first','warn');return;}const here=_estHere();if(!here){showToast('Waiting for a GPS fix — stand at the trap and try again','warn');return;}
+  const all=_estJ(EST_OT_KEY);const t=all.find(x=>x.trap_code===_tp.trap);if(!t){showToast('Trap not found','warn');return;}
+  t.lat=here.lat;t.lng=here.lng;t.gpsAccuracy=here.acc||null;_estJset(EST_OT_KEY,all);
+  _estQueuePush('ovitraps',[{trap_code:t.trap_code,kind:t.kind||'ovitrap',district:t.district||'',locality:t.locality||'',lat:t.lat,lng:t.lng,created_by:(window._estUser&&window._estUser.username)||''}],'trap_code');_estFlushPushQueue().catch(()=>{});
+  _estTrapOptions();_estTrapMap();showToast(t.trap_code+' pinned at your GPS ±'+(here.acc?Math.round(here.acc):'?')+' m ✓','check');
+}
+function _estTrapMapPick(code){_tp.trap=code;_estTrapOptions();_estTrapMap();}
+function _estTrapMap(){
+  const host=document.getElementById('tp-map');if(!host)return;const here=_estHere();
+  const traps=_estJ(EST_OT_KEY).filter(t=>(t.kind||'ovitrap')===_tp.kind&&parseFloat(t.lat)&&parseFloat(t.lng));
+  const sel=_estJ(EST_OT_KEY).find(t=>t.trap_code===_tp.trap);const gpsLine=document.getElementById('tp-sel-gps');
+  if(gpsLine)gpsLine.innerHTML=sel?'<b>'+_estEsc(sel.trap_code)+'</b> placed at <b style="color:'+(sel.lat?'var(--os)':'#e65100')+'">'+_estTrapCoord(sel)+'</b>'+(sel.lat?' · <a href="https://maps.google.com/?q='+(+sel.lat).toFixed(6)+','+(+sel.lng).toFixed(6)+'" target="_blank" rel="noopener" style="color:var(--larval);font-weight:700;">Open in Google Maps</a>':'')+' · <a href="#" onclick="_estTrapRefix();return false;" style="color:#e65100;font-weight:700;">Re-fix at my GPS</a>':(traps.length?traps.length+' trap'+(traps.length===1?'':'s')+' with a GPS pin — tap a pin to pick it':'No trap has a GPS pin yet — register one at your GPS or re-fix an existing trap');
+  const pts=traps.map(t=>({la:+t.lat,ln:+t.lng,t}));if(here)pts.push({la:here.lat,ln:here.lng,me:true});
+  if(!pts.length){host.innerHTML='<div style="height:160px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--sfc);border:1px dashed var(--olv);font-size:11px;color:var(--osv);text-align:center;padding:0 12px">The map shows a pin for every trap once it has a GPS fix</div>';return;}
+  const W=340,H=200;let minLa=Math.min(...pts.map(p=>p.la)),maxLa=Math.max(...pts.map(p=>p.la)),minLn=Math.min(...pts.map(p=>p.ln)),maxLn=Math.max(...pts.map(p=>p.ln));
+  const padLa=Math.max((maxLa-minLa)*0.25,0.0012),padLn=Math.max((maxLn-minLn)*0.25,0.0012/Math.cos(minLa*Math.PI/180));minLa-=padLa;maxLa+=padLa;minLn-=padLn;maxLn+=padLn;
+  const X=ln=>14+(ln-minLn)/(maxLn-minLn)*(W-28),Y=la=>H-16-(la-minLa)/(maxLa-minLa)*(H-32);
+  const span=(maxLa-minLa)*111320;const scaleM=span>2000?500:span>800?200:span>300?100:50;const scalePx=scaleM/111320/(maxLa-minLa)*(H-32);
+  let g='';for(let i=1;i<6;i++)g+='<line x1="0" x2="'+W+'" y1="'+(H/6*i).toFixed(1)+'" y2="'+(H/6*i).toFixed(1)+'" stroke="rgba(0,0,0,.05)"/><line y1="0" y2="'+H+'" x1="'+(W/6*i).toFixed(1)+'" x2="'+(W/6*i).toFixed(1)+'" stroke="rgba(0,0,0,.05)"/>';
+  if(here)g+='<circle cx="'+X(here.lng).toFixed(1)+'" cy="'+Y(here.lat).toFixed(1)+'" r="9" fill="rgba(33,150,243,.18)"/><circle cx="'+X(here.lng).toFixed(1)+'" cy="'+Y(here.lat).toFixed(1)+'" r="4" fill="#1565c0" stroke="#fff" stroke-width="1.5"><title>You are here</title></circle>';
+  const set=new Set(_estCycles().filter(c=>c.status==='set').map(c=>c.trap_code));const lastRead={};_estCycles().forEach(c=>{if(c.status==='read'&&(!lastRead[c.trap_code]||(c.lab_at||'')>(lastRead[c.trap_code].lab_at||'')))lastRead[c.trap_code]=c;});
+  traps.forEach(t=>{const x=X(+t.lng),y=Y(+t.lat);const on=t.trap_code===_tp.trap;const col=set.has(t.trap_code)?'#ff9800':lastRead[t.trap_code]?(lastRead[t.trap_code].positive?'#e53935':'#2e7d32'):(t.kind==='light'?'#5e35b1':'#1565c0');
+    g+='<g onclick="_estTrapMapPick(\''+_estEsc(t.trap_code)+'\')" style="cursor:pointer"><path d="M'+x.toFixed(1)+' '+(y-14).toFixed(1)+' c-6 0 -9 5 -9 9 c0 6 9 15 9 15 s9 -9 9 -15 c0 -4 -3 -9 -9 -9z" transform="translate(0,-2)" fill="'+col+'" stroke="'+(on?'#1c1b1f':'#fff')+'" stroke-width="'+(on?2.2:1.4)+'"/><circle cx="'+x.toFixed(1)+'" cy="'+(y-7).toFixed(1)+'" r="2.6" fill="#fff"/><text x="'+(x+11).toFixed(1)+'" y="'+(y-6).toFixed(1)+'" font-size="10" font-weight="700" fill="#1c1b1f" stroke="#fff" stroke-width="3" paint-order="stroke">'+_estEsc(t.trap_code)+'</text><title>'+_estEsc(t.trap_code+' · '+_estTrapCoord(t)+(t.locality?' · '+t.locality:''))+'</title></g>';});
+  g+='<line x1="14" x2="'+(14+scalePx).toFixed(1)+'" y1="'+(H-8)+'" y2="'+(H-8)+'" stroke="#1c1b1f" stroke-width="2"/><text x="'+(18+scalePx).toFixed(1)+'" y="'+(H-5)+'" font-size="9" fill="#546e7a">'+scaleM+' m</text>';
+  host.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block;border-radius:8px;background:#e8eef5;border:1px solid var(--olv)">'+g+'</svg><div style="font-size:10px;color:var(--osv);margin-top:4px;display:flex;gap:10px;flex-wrap:wrap"><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff9800"></i> set, awaiting collection</span><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#e53935"></i> last count positive</span><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#2e7d32"></i> negative</span><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#1565c0"></i> registered / you</span></div>';
+}
+document.addEventListener('DOMContentLoaded',()=>{const _o=window._estTrapOptions;window._estTrapOptions=function(){const r=_o.apply(this,arguments);try{_estTrapMap();}catch(e){}return r;};});

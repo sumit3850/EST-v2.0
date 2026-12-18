@@ -76,4 +76,10 @@ create policy "ovitrap_readings: field update own" on public.ovitrap_readings fo
   using (public.is_approved() and (upper(coalesce(read_by, '')) = upper(coalesce(public.my_username(), '')) or upper(coalesce(assigned_to, '')) = upper(coalesce(public.my_username(), ''))))
   with check (public.is_approved());
 
+-- a field login may update the traps it registered (re-fixing the GPS pin, correcting the site)
+drop policy if exists "ovitraps: field update own" on public.ovitraps;
+create policy "ovitraps: field update own" on public.ovitraps for update to authenticated
+  using (public.is_approved() and upper(coalesce(created_by, '')) = upper(coalesce(public.my_username(), '')))
+  with check (public.is_approved());
+
 select 'v14 case details and ovitrap cycles applied' as result;

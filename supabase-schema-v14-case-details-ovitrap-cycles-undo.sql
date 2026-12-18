@@ -1,6 +1,7 @@
 -- EST v2.0 · schema v14 UNDO · removes the patient details and action columns from cases and the
 -- ovitrap cycle columns; puts the v12 case guard back. Surveys are not touched.
 drop policy if exists "ovitrap_readings: field update own" on public.ovitrap_readings;
+drop policy if exists "ovitraps: field update own" on public.ovitraps;
 alter table public.ovitrap_readings drop constraint if exists ovitrap_readings_status_check;
 alter table public.ovitrap_readings drop column if exists set_at, drop column if exists collect_due, drop column if exists collected_at,
   drop column if exists status, drop column if exists lab_at, drop column if exists assigned_to, drop column if exists lat, drop column if exists lng;
