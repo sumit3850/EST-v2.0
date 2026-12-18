@@ -10,7 +10,7 @@ function _estJ(k){try{return JSON.parse(localStorage.getItem(k)||'[]');}catch(e)
 function _estJset(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 const _estEsc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 function _estDistM(la1,ln1,la2,ln2){const R=6371000,p=Math.PI/180,a=Math.sin((la2-la1)*p/2)**2+Math.cos(la1*p)*Math.cos(la2*p)*Math.sin((ln2-ln1)*p/2)**2;return 2*R*Math.asin(Math.sqrt(a));}
-function _estHere(){const c=(typeof TrackRecorder!=='undefined'&&TrackRecorder.getLastPos&&TrackRecorder.getLastPos())||null;if(c&&c.lat)return c;const g=(typeof _estGeo!=='undefined')?_estGeo:null;if(g&&g.best&&g.best.lat)return {lat:g.best.lat,lng:g.best.lng};const la=parseFloat(lS&&lS.lat),ln=parseFloat(lS&&lS.lng);return la&&ln?{lat:la,lng:ln}:null;}
+function _estHere(){const g=(typeof _estGeo!=='undefined')?_estGeo:null;if(g&&g.best&&g.best.lat)return {lat:g.best.lat,lng:g.best.lng,acc:g.best.acc};const c=(typeof TrackRecorder!=='undefined'&&TrackRecorder.getLastPos&&TrackRecorder.getLastPos())||null;if(c&&c.lat)return c;const la=parseFloat(lS&&lS.lat),ln=parseFloat(lS&&lS.lng);return la&&ln?{lat:la,lng:ln}:null;}
 const _estMonday=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};
 const _estIsoFromDmy=s=>{const p=String(s||'').split('-');return p.length===3&&p[2].length===4?p[2]+'-'+p[1]+'-'+p[0]:_estLocalDate();};
 
@@ -21,7 +21,7 @@ async function _estFlushPushQueue(){
   for(const it of q){
     try{
       const url=SB_URL+'/rest/v1/'+it.table+(it.conflict?'?on_conflict='+it.conflict:'');
-      const r=await fetch(url,{method:it.method||'POST',headers:Object.assign({},_sbH(),{'Prefer':it.method==='PATCH'?'return=minimal':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(it.rows)});
+      const clean=x=>Array.isArray(x)?x.map(clean):(x&&typeof x==='object'&&!Array.isArray(x))?Object.fromEntries(Object.entries(x).filter(([k])=>k[0]!=='_')):x;const r=await fetch(url,{method:it.method||'POST',headers:Object.assign({},_sbH(),{'Prefer':it.method==='PATCH'?'return=minimal':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(clean(it.rows))});
       if(!r.ok&&r.status!==409)keep.push(it);
     }catch(e){keep.push(it);}
   }
@@ -100,7 +100,8 @@ function _estStartRevisit(key){
 function _estAllTasks(){
   const cases=_estTasks().map(t=>Object.assign({_kind:'case'},t));
   const fus=_estFollowups().map(f=>Object.assign({_kind:'followup'},f));
-  return cases.concat(fus).sort((a,b)=>new Date(a.due_at)-new Date(b.due_at));
+  const ov=typeof _estTrapTasks==='function'?_estTrapTasks():[];
+  return cases.concat(fus,ov).sort((a,b)=>new Date(a.due_at)-new Date(b.due_at));
 }
 function _estFuCard(f){
   const d=_estDueText(f);const dueCol=d.late?'#ef5350':'#e65100';const vec={aedes:'Aedes',anopheles:'Anopheles',culex:'Culex',other:'Other'}[f.vector]||'';
@@ -110,14 +111,14 @@ function _estFuCard(f){
     +'<button onclick="_estStartRevisit(\''+_estEsc(f.id||f.local_id)+'\')" style="width:100%;height:36px;margin-top:8px;background:rgba(21,101,192,.08);border:1.5px solid #64b5f6;border-radius:var(--rmd);font-size:12px;font-weight:700;color:#1565c0;cursor:pointer;">Start revisit</button></div></div>';
 }
 function _estRenderTasks(){
-  const all=_estAllTasks();const nC=all.filter(t=>t._kind==='case').length,nF=all.length-nC,late=all.filter(t=>_estDueText(t).late).length;
+  const all=_estAllTasks();const nC=all.filter(t=>t._kind==='case').length,nO=all.filter(t=>t._kind==='ovitrap').length,nF=all.length-nC-nO,late=all.filter(t=>_estDueText(t).late).length;
   const home=document.getElementById('est-tasks-home');
   if(home)home.innerHTML='<div class="mod-card" style="background:rgba(255,152,0,.06);border-color:rgba(255,152,0,.35);">'
     +'<div class="mod-hdr"><div class="mod-icon" style="background:rgba(255,152,0,.13);"><svg width="26" height="26" viewBox="0 0 24 24" fill="#ff9800"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg></div>'
-    +'<div><div class="mod-name">Case based</div><div style="font-size:10px;color:'+(late?'#ef5350':'rgba(255,255,255,.5)')+';text-transform:uppercase;letter-spacing:.06em;">'+(all.length?nC+' case response'+(nC===1?'':'s')+' · '+nF+' revisit'+(nF===1?'':'s')+(late?' · '+late+' overdue':''):'No open tasks')+'</div></div></div>'
-    +'<div class="mod-desc">Surveys around reported cases (dengue, malaria, chikungunya, filaria, JE) within 48 h, and 7-day revisits of positive houses and breeding sites. Tasks are assigned to this login.<div id="est-myweek-line" style="font-size:11px;color:rgba(255,255,255,.6);margin-top:6px;"></div><div id="est-ews-badge" style="display:none;font-size:11px;margin-top:4px;"></div></div>'
+    +'<div><div class="mod-name">Case based</div><div style="font-size:10px;color:'+(late?'#ef5350':'rgba(255,255,255,.5)')+';text-transform:uppercase;letter-spacing:.06em;">'+(all.length?nC+' case response'+(nC===1?'':'s')+' · '+nF+' revisit'+(nF===1?'':'s')+(nO?' · '+nO+' ovitrap'+(nO===1?'':'s'):'')+(late?' · '+late+' overdue':''):'No open tasks')+'</div></div></div>'
+    +'<div class="mod-desc">Surveys around reported cases (dengue, malaria, chikungunya, filaria, JE) within 48 h, 7-day revisits of positive houses and breeding sites, and ovitrap collections and egg counts. Tasks are assigned to this login.<div id="est-myweek-line" style="font-size:11px;color:rgba(255,255,255,.6);margin-top:6px;"></div><div id="est-ews-badge" style="display:none;font-size:11px;margin-top:4px;"></div></div>'
     +'<div class="mod-btns"><button class="mod-new" onclick="showScreen(\'casebased\')" style="background:rgba(255,152,0,.15);border:1.5px solid rgba(255,152,0,.5);color:#ff9800;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>Open tasks'+(all.length?' ('+all.length+')':'')+'</button></div></div>';
-  const cards=all.map(t=>t._kind==='case'?_estTaskCard(t,false):_estFuCard(t)).join('');
+  const cards=all.map(t=>t._kind==='case'?_estTaskCard(t,false):t._kind==='ovitrap'?_estOviTaskCard(t):_estFuCard(t)).join('');
   const scr=document.getElementById('cb-list');if(scr)scr.innerHTML=all.length?cards:'<div style="text-align:center;color:var(--osv);font-size:13px;padding:22px;">No open tasks. Case responses arrive from the dashboard; revisits are created when a house or site is found positive.</div>';
   const cnt=document.getElementById('cb-count');if(cnt)cnt.textContent=all.length+' task'+(all.length===1?'':'s');
   const saved=document.getElementById('est-tasks-saved');if(saved)saved.innerHTML=all.length?'<div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#e65100;margin-bottom:8px;">Case based tasks</div>'+cards+'<div style="height:14px"></div>':'';

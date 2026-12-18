@@ -276,7 +276,7 @@
       if (o && o.lines) o.lines.forEach(ln => L.polyline(ln.pts, { color:ln.color || '#ffd600', weight:3, opacity:.9, dashArray:ln.dash || null }).addTo(mapLayer));
       if (o && o.cells) o.cells.forEach(c => { const rc = L.rectangle([[c.bounds.s, c.bounds.w], [c.bounds.n, c.bounds.e]], { color:c.color, weight:1, fillColor:c.color, fillOpacity:c.opacity || .3 }).addTo(mapLayer); if (c.html) rc.bindPopup(c.html); if (c.title) rc.bindTooltip(c.title); });
       if (o && o.circles) o.circles.forEach(c => { L.circle([c.lat, c.lng], { radius:c.r, color:c.color, weight:2, fillColor:c.color, fillOpacity:.14 }).addTo(mapLayer); const m = L.circleMarker([c.lat, c.lng], { radius:5, color:'#fff', weight:1.5, fillColor:c.color, fillOpacity:1 }).addTo(mapLayer); if (c.html) m.bindPopup(c.html); if (c.title) m.bindTooltip(c.title); });
-      pts.forEach(p => { const m = L.circleMarker([p.lat, p.lng], { radius:p.r || 7, color:p.stroke || '#fff', weight:1.5, fillColor:p.color, fillOpacity:.95 }); if (p.html) m.bindPopup(p.html); if (p.title) m.bindTooltip(p.title); m.addTo(mapLayer); if (p.label) m.bindTooltip(p.label, { permanent:true, direction:'right', className:'est-lbl' }); });
+      pts.forEach(p => { const m = L.circleMarker([p.lat, p.lng], { radius:p.r || 7, color:p.stroke || '#fff', weight:1.5, fillColor:p.color, fillOpacity:.95 }); if (p.html) m.bindPopup(p.html); if (p.title) m.bindTooltip(p.title); if (p.onClick) m.on('click', () => p.onClick(p)); m.addTo(mapLayer); if (p.label) m.bindTooltip(p.label, { permanent:true, direction:'right', className:'est-lbl' }); });
       const bp = pts.map(p => [p.lat, p.lng]).concat(((o && o.circles) || []).map(c => [c.lat, c.lng]), ((o && o.cells) || []).map(c => [c.lat, c.lng]));
       if (bp.length){ const b = L.latLngBounds(bp); mapObj.fitBounds(b.pad(0.3), { maxZoom:(o && o.maxZoom) || 14 }); } else mapObj.setView([11.7, 92.7], 8);
       setTimeout(() => mapObj.invalidateSize(), 50);
@@ -295,8 +295,9 @@
     if (o && o.lines) o.lines.forEach(ln => { g += `<polyline points="${ln.pts.map(p => X(p[1]) + ',' + Y(p[0])).join(' ')}" fill="none" stroke="${ln.color || '#ffd600'}" stroke-width="2.5" stroke-dasharray="${ln.dash || ''}"/>`; });
     cells.forEach(c => { g += `<rect x="${X(c.bounds.w)}" y="${Y(c.bounds.n)}" width="${Math.max(1, X(c.bounds.e) - X(c.bounds.w))}" height="${Math.max(1, Y(c.bounds.s) - Y(c.bounds.n))}" fill="${c.color}" fill-opacity="${c.opacity || .3}" stroke="${c.color}" stroke-width="1"><title>${esc(c.title || '')}</title></rect>`; });
     circles.forEach(c => { const rpx = c.r / 111320 / (maxLa - minLa) * (H - 40); g += `<circle cx="${X(c.lng)}" cy="${Y(c.lat)}" r="${rpx}" fill="${c.color}" fill-opacity=".14" stroke="${c.color}" stroke-width="2"/><circle cx="${X(c.lng)}" cy="${Y(c.lat)}" r="5" fill="${c.color}" stroke="#fff" stroke-width="1.5"><title>${esc(c.title || '')}</title></circle>`; });
-    pts.forEach(p => { g += `<circle cx="${X(p.lng)}" cy="${Y(p.lat)}" r="${p.r || 7}" fill="${p.color}" stroke="${p.stroke || '#fff'}" stroke-width="1.5"><title>${esc(p.title || '')}</title></circle>`; });
+    pts.forEach((p, i) => { g += `<circle cx="${X(p.lng)}" cy="${Y(p.lat)}" r="${p.r || 7}" fill="${p.color}" stroke="${p.stroke || '#fff'}" stroke-width="1.5"${p.onClick ? ` data-pi="${i}" style="cursor:pointer"` : ''}><title>${esc(p.title || '')}</title></circle>`; if (p.label) g += `<text x="${X(p.lng) + (p.r || 7) + 3}" y="${Y(p.lat) + 4}" font-size="10" font-weight="700" fill="#1c1b1f" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(p.label)}</text>`; });
     el.innerHTML = `<svg width="${W}" height="${H}" style="display:block;background:var(--e-map);border-radius:6px">${g}</svg><div class="esub" style="position:absolute;left:10px;bottom:8px;font-size:11px">Offline plot (satellite tiles unavailable here) · ${pts.length} points</div>`;
+    el.querySelectorAll('circle[data-pi]').forEach(c => { c.onclick = () => { const p = pts[+c.dataset.pi]; if (p && p.onClick) p.onClick(p); }; });
   }
   const TRK = { pos:'#e53935', neg:'#1565c0', path:'#ffd600', ends:'#43a047' };
   let trackQ = '', trackFrom = '', trackTo = '';
@@ -318,11 +319,12 @@
   window.estMapVector = function(v, btn){ mapVector = v; document.querySelectorAll('#map-vec button').forEach(b => b.classList.toggle('on', b === btn)); estRenderMaps(); };
   window.estRenderMaps = function(){
     const el = $('#est-map'), side = $('#map-side'), head = $('#map-head'); if (!el) return;
-    const vecBar = $('#map-vec'); if (vecBar) vecBar.style.display = (mapTab === 'risk' || mapTab === 'sites') ? '' : 'none';
+    const vecBar = $('#map-vec'); if (vecBar) vecBar.style.display = (mapTab === 'risk' || mapTab === 'sites' || mapTab === 'spatial') ? '' : 'none';
     const heatBar = $('#map-heat'); if (heatBar) heatBar.style.display = mapTab === 'risk' ? '' : 'none';
     const trackBar = $('#map-track-bar'); if (trackBar) trackBar.style.display = mapTab === 'tracks' ? '' : 'none';
     const lg0 = $('#map-legend'); if (lg0 && mapTab !== 'tracks') lg0.innerHTML = '';
     if (mapTab !== 'tracks'){ const tbl = $('#map-track-list'); const bar = $('#map-track-bar'); if (tbl && bar && tbl.parentElement !== bar) bar.appendChild(tbl); }
+    if (mapTab === 'spatial'){ if (window._estSpatialMap) _estSpatialMap(el, side, head); else { drawMap(el, []); if (head) head.innerHTML = '<span class="esub">Spatial module not loaded.</span>'; } return; }
     if (mapTab === 'sites'){ if (window._estSitesMap) _estSitesMap(el, side, head, window._estVec ? _estVec() : null); else { drawMap(el, []); if (head) head.innerHTML = '<span class="esub">Breeding-site register not loaded.</span>'; } return; }
     const vecNow = window._estVec ? _estVec() : (mapVector === 'dengue' ? 'aedes' : 'anopheles'); mapVector = vecNow === 'aedes' ? 'dengue' : vecNow === 'culex' ? 'culex' : 'malaria';
     const locs = localities().filter(o => o.lat && o.lng);
