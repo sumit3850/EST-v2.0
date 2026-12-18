@@ -24,7 +24,7 @@
     followups = await get('followups', 'followups?select=*&order=due_at.asc&limit=3000');
     traps = await get('traps', 'ovitraps?select=*&limit=5000'); readings = await get('readings', 'ovitrap_readings?select=*&order=week_start.desc&limit=5000'); lights = await get('lights', 'lighttrap_readings?select=*&order=trap_date.desc&limit=5000');
     sites = await get('sites', 'breeding_sites?select=*&limit=5000'); obs = await get('obs', 'site_observations?select=*&order=obs_date.desc&limit=10000');
-    loadedOnce = true; window._estMaster = master; window._estFollowups = followups; window._estSites = sites; window._estSiteObs = obs; window._estOviReadings = readings;
+    loadedOnce = true; window._estMaster = master; window._estFollowups = followups; window._estSites = sites; window._estSiteObs = obs; window._estOviReadings = readings; window._estTraps = traps; window._estLights = lights;
     try{ if (window._estEwsClear) _estEwsClear(); }catch(e){}
     try{ if ($('#panel-overview.active') && window.estRenderHome) estRenderHome(); }catch(e){}
     try{ if ($('#panel-analytics.active') && window.estRenderAnalytics) estRenderAnalytics(); }catch(e){}

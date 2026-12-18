@@ -21,7 +21,7 @@ async function _estFlushPushQueue(){
   for(const it of q){
     try{
       const url=SB_URL+'/rest/v1/'+it.table+(it.conflict?'?on_conflict='+it.conflict:'');
-      const r=await fetch(url,{method:it.method||'POST',headers:Object.assign({},_sbH(),{'Prefer':it.method==='PATCH'?'return=minimal':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(it.rows)});
+      const clean=x=>Array.isArray(x)?x.map(clean):(x&&typeof x==='object'&&!Array.isArray(x))?Object.fromEntries(Object.entries(x).filter(([k])=>k[0]!=='_')):x;const r=await fetch(url,{method:it.method||'POST',headers:Object.assign({},_sbH(),{'Prefer':it.method==='PATCH'?'return=minimal':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(clean(it.rows))});
       if(!r.ok&&r.status!==409)keep.push(it);
     }catch(e){keep.push(it);}
   }

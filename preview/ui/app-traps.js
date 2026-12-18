@@ -62,7 +62,7 @@ function _estTrapGpsCard(){
   if(sel&&parseFloat(sel.lat)&&parseFloat(sel.lng)){
     if(dot){dot.style.animation='none';dot.style.background='rgba(94,53,177,.2)';}
     st.textContent=sel.trap_code+' · trap point ✓'+(sel.gpsAccuracy?' ±'+Math.round(sel.gpsAccuracy)+' m':'');cr.textContent=fmt(sel.lat,sel.lng)+(sel.deployed_on?' · set '+_estTrapLabel(sel).replace(sel.trap_code+' · ','').replace(sel.trap_code,'today'):'');
-    if(pill){pill.style.background='#ede7f6';pill.style.color='#4527a0';pill.textContent='Trap point '+fmt(sel.lat,sel.lng)+' ✓'+(live?' · you are '+(()=>{const d=_estDistM(live.lat,live.lng,+sel.lat,+sel.lng);return d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km';})()+' away':'');}
+    if(pill){pill.style.background='#ede7f6';pill.style.color='#4527a0';pill.textContent='Trap point '+fmt(sel.lat,sel.lng)+' ✓ · grid '+_estGridCell(sel.lat,sel.lng)+(live?' · you are '+(()=>{const d=_estDistM(live.lat,live.lng,+sel.lat,+sel.lng);return d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km';})()+' away':'');}
     if(acts)acts.innerHTML='<button onclick="_estTrapRefix()" style="flex:1;height:36px;background:#fff3e0;border:1.5px solid #ffb74d;border-radius:var(--rmd);font-size:11.5px;font-weight:700;color:#e65100;cursor:pointer;">Re-fix at my GPS'+(live?' (±'+Math.round(live.acc||0)+' m)':'')+'</button>'+mapsBtn(sel.lat,sel.lng);
     return;
   }
@@ -70,7 +70,7 @@ function _estTrapGpsCard(){
     const locked=live.acc<=(g.target||5)||!g.h;
     if(dot){dot.style.animation=locked?'none':'gpsp 1.5s ease-out infinite';dot.style.background=locked?'rgba(62,207,142,.28)':'rgba(94,53,177,.15)';}
     st.textContent=(locked?'Location Locked ✓':'Improving… best')+' ±'+Math.round(live.acc)+' m';cr.textContent=fmt(live.lat,live.lng)+' · '+new Date(live.ts||Date.now()).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
-    if(pill){pill.style.background=locked?'#e6f7f4':'#fff8e1';pill.style.color=locked?'var(--primary)':'#7a5c00';pill.textContent='Acquired GPS point '+fmt(live.lat,live.lng)+' ±'+Math.round(live.acc)+' m'+(locked?' ✓':' — improving…');}
+    if(pill){pill.style.background=locked?'#e6f7f4':'#fff8e1';pill.style.color=locked?'var(--primary)':'#7a5c00';pill.textContent='Acquired GPS point '+fmt(live.lat,live.lng)+' ±'+Math.round(live.acc)+' m'+(locked?' ✓':' — improving…')+(live.acc>EST_GPS_MAX_M?' · needs ±'+EST_GPS_MAX_M+' m to set a trap':'')+' · grid '+_estGridCell(live.lat,live.lng);}
     if(acts)acts.innerHTML=retry+mapsBtn(live.lat,live.lng);
   }else{
     if(dot){dot.style.animation=g&&g.h?'gpsp 1.5s ease-out infinite':'none';dot.style.background='rgba(94,53,177,.12)';}
@@ -86,7 +86,7 @@ function _estTrapRegister(){
   const here=_estHere();const m=_estTrapMeta();const all=_estJ(EST_OT_KEY);const me=_estMe();const today=_estLocalDate();
   let code=((document.getElementById('tp-code')||{}).value||'').trim()||_estTrapNextCode(_tp.kind);
   const dup=all.find(x=>x.trap_code===code&&(x.deployed_on||'')===today&&String(x.created_by||me).toLowerCase()===me.toLowerCase());if(dup)return dup;
-  const t={trap_code:code,kind:_tp.kind,deployed_on:today,state:m.state,district:m.district,zone:m.zone,locality:m.locality,lat:here?here.lat:null,lng:here?here.lng:null,gpsAccuracy:here&&here.acc||null,created_by:me,_local:true};all.push(t);_estJset(EST_OT_KEY,all);
+  const t={trap_code:code,kind:_tp.kind,deployed_on:today,state:m.state,district:m.district,zone:m.zone,locality:m.locality,lat:here?here.lat:null,lng:here?here.lng:null,gpsAccuracy:here&&here.acc||null,_grid:here?_estGridCell(here.lat,here.lng):null,created_by:me,_local:true};all.push(t);_estJset(EST_OT_KEY,all);
   _estQueuePush('ovitraps',[{trap_code:t.trap_code,kind:t.kind,deployed_on:today,state:t.state,zone:t.zone,district:t.district,locality:t.locality,lat:t.lat,lng:t.lng,created_by:me}],'trap_code,created_by,deployed_on');
   return t;
 }
@@ -94,11 +94,12 @@ function _estTrapRegister(){
 function _estTrapSet(){
   if(_tp.kind!=='ovitrap')return;if(!_estTrapMetaOk()){showToast('Fill the deployment details first','warn');return;}
   const here=_estHere();if(!here&&!_tp.trap){showToast('Waiting for a GPS fix — stand at the trap and try again','warn');return;}
+  if(here&&here.acc>EST_GPS_MAX_M&&(!_tp.trap||!parseFloat((_estTrapFind(_tp.trap)||{}).lat))){showToast('GPS is ±'+Math.round(here.acc)+' m — a trap point needs ±'+EST_GPS_MAX_M+' m or better. Stand still in the open and tap Improve GPS','warn');_estTrapGpsCard();return;}
   const t=_tp.trap?_estTrapFind(_tp.trap):_estTrapRegister();if(!t)return;const key=_estTrapKey(t);
   const cycles=_estCycles();if(cycles.some(c=>_estTrapKey(c)===key&&c.status==='set')){showToast(t.trap_code+' is already set — collect it first','warn');return;}
   const m=_estTrapMeta();const me=_estMe();const now=new Date();const due=new Date(now.getTime()+_estOviDays()*864e5);
   if(here&&(!t.lat||!_tp.trap)){const all=_estJ(EST_OT_KEY);const tt=all.find(x=>_estTrapKey(x)===key);if(tt){tt.lat=here.lat;tt.lng=here.lng;tt.gpsAccuracy=here.acc||null;_estJset(EST_OT_KEY,all);t.lat=tt.lat;t.lng=tt.lng;t.gpsAccuracy=tt.gpsAccuracy;}}
-  const row={local_id:'ov-'+t.trap_code+'-'+now.getTime().toString(36),trap_code:t.trap_code,district:m.district,locality:m.locality,week_start:_estMonday(now),set_at:now.toISOString(),collect_due:due.toISOString(),status:'set',assigned_to:me,read_by:me,eggs:0,positive:false,lat:t.lat||(here&&here.lat)||null,lng:t.lng||(here&&here.lng)||null,gps_accuracy:(here&&here.acc)||t.gpsAccuracy||null,state:m.state,zone:m.zone,workers:m.workers,officers:m.officers,set_date:t.deployed_on||_estIsoFromDmy(m.date)};
+  const row={local_id:'ov-'+t.trap_code+'-'+now.getTime().toString(36),trap_code:t.trap_code,district:m.district,locality:m.locality,week_start:_estMonday(now),set_at:now.toISOString(),collect_due:due.toISOString(),status:'set',assigned_to:me,read_by:me,eggs:0,positive:false,lat:t.lat||(here&&here.lat)||null,lng:t.lng||(here&&here.lng)||null,gps_accuracy:(here&&here.acc)||t.gpsAccuracy||null,state:m.state,zone:m.zone,workers:m.workers,officers:m.officers,set_date:t.deployed_on||_estIsoFromDmy(m.date)};row._grid=_estGridCell(row.lat,row.lng);
   cycles.unshift(row);_estJset(EST_CYCLES,cycles.slice(0,400));_estQueuePush('ovitrap_readings',[row],'local_id');_estFlushPushQueue().catch(()=>{});
   _estJset(EST_TRAP_LAST,m);_tp.trap='';const code=document.getElementById('tp-code');if(code)delete code.dataset.custom;
   _estTrapOptions();_estTrapRender();try{_estRenderTasks();}catch(e){}
@@ -199,9 +200,10 @@ document.addEventListener('DOMContentLoaded',()=>{const _ss4=window.showScreen;w
 function _estTrapCoord(t){const la=parseFloat(t&&t.lat),ln=parseFloat(t&&t.lng);return la&&ln?la.toFixed(5)+'N, '+ln.toFixed(5)+'E'+(t.gpsAccuracy?' ±'+Math.round(t.gpsAccuracy)+' m':''):'no GPS yet';}
 function _estTrapRefix(){
   if(!_tp.trap){showToast('Pick a trap first','warn');return;}const here=_estHere();if(!here){showToast('Waiting for a GPS fix — stand at the trap and try again','warn');return;}
+  if(here.acc>EST_GPS_MAX_M){showToast('GPS is ±'+Math.round(here.acc)+' m — wait for ±'+EST_GPS_MAX_M+' m or better before re-fixing','warn');return;}
   const all=_estJ(EST_OT_KEY);const t=all.find(x=>_estTrapKey(x)===_tp.trap);if(!t){showToast('Trap not found','warn');return;}
-  t.lat=here.lat;t.lng=here.lng;t.gpsAccuracy=here.acc||null;_estJset(EST_OT_KEY,all);
-  const cycles=_estCycles();cycles.forEach(c=>{if(_estTrapKey(c)===_tp.trap&&c.status==='set'){c.lat=t.lat;c.lng=t.lng;c.gps_accuracy=t.gpsAccuracy;_estQueuePush('ovitrap_readings',[c],'local_id');}});_estJset(EST_CYCLES,cycles);
+  t.lat=here.lat;t.lng=here.lng;t.gpsAccuracy=here.acc||null;t._grid=_estGridCell(t.lat,t.lng);_estJset(EST_OT_KEY,all);
+  const cycles=_estCycles();cycles.forEach(c=>{if(_estTrapKey(c)===_tp.trap&&c.status==='set'){c.lat=t.lat;c.lng=t.lng;c.gps_accuracy=t.gpsAccuracy;c._grid=t._grid;_estQueuePush('ovitrap_readings',[c],'local_id');}});_estJset(EST_CYCLES,cycles);
   _estQueuePush('ovitraps',[{trap_code:t.trap_code,kind:t.kind||'ovitrap',deployed_on:t.deployed_on||null,district:t.district||'',locality:t.locality||'',lat:t.lat,lng:t.lng,created_by:t.created_by||_estMe()}],t.deployed_on?'trap_code,created_by,deployed_on':'trap_code,created_by');_estFlushPushQueue().catch(()=>{});
   _estTrapOptions();_estTrapRender();showToast(t.trap_code+' pinned at your GPS ±'+(here.acc?Math.round(here.acc):'?')+' m ✓','check');
 }

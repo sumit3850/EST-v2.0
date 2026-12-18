@@ -6,10 +6,20 @@
 -- and the app can call:
 --   est_near(table, lat, lng, metres)  → rows of ovitraps / readings / cases / sites within a radius
 --   est_grid_cell(lat, lng, metres)    → the id of the grid square a point falls in (default 200 m)
+-- and tags every row with its 200 m grid square (grid_cell, generated, indexed) — the phones
+-- compute the same id locally, so app and database agree.
 -- Nothing existing changes: lat / lng stay as they are, the geom columns are
 -- generated from them automatically and are read-only.
 
 create extension if not exists postgis;
+
+-- the grid square a point falls in (same 200 m squares as the early-warning grid on the console)
+create or replace function public.est_grid_cell(p_lat double precision, p_lng double precision, p_metres double precision default 200)
+returns text language sql immutable as $$
+  select case when p_lat is null or p_lng is null then null
+         else floor(p_lat * 111320 / p_metres)::text || ':' || floor(p_lng * 111320 * cos(radians(p_lat)) / p_metres)::text end
+$$;
+
 
 -- generated points (null when lat / lng are missing) + spatial indexes
 do $$
@@ -20,6 +30,8 @@ begin
     if exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = t) then
       execute format('alter table public.%I add column if not exists geom geography(Point,4326) generated always as (case when lat is not null and lng is not null then ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography end) stored', t);
       execute format('create index if not exists %I on public.%I using gist (geom)', t || '_geom_idx', t);
+      execute format('alter table public.%I add column if not exists grid_cell text generated always as (public.est_grid_cell(lat, lng)) stored', t);
+      execute format('create index if not exists %I on public.%I (grid_cell)', t || '_grid_idx', t);
     end if;
   end loop;
 end $$;
@@ -41,13 +53,6 @@ begin
       order by t.geom <-> ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography', p_table)
   using p_lat, p_lng, p_metres;
 end $$;
-
--- the grid square a point falls in (same 200 m squares as the early-warning grid on the console)
-create or replace function public.est_grid_cell(p_lat double precision, p_lng double precision, p_metres double precision default 200)
-returns text language sql immutable as $$
-  select case when p_lat is null or p_lng is null then null
-         else floor(p_lat * 111320 / p_metres)::text || ':' || floor(p_lng * 111320 * cos(radians(p_lat)) / p_metres)::text end
-$$;
 
 grant execute on function public.est_near(text, double precision, double precision, double precision) to authenticated;
 grant execute on function public.est_grid_cell(double precision, double precision, double precision) to authenticated;

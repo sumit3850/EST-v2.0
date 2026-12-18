@@ -5,6 +5,15 @@
    5. The worker's system user key (first 8 characters of the account id) is shown on
       Home and in About, and saved with every survey. */
 const _EST_SURVEY_SCREENS=/^(adult|larval)-(survey|collect|review)$/;
+/* ── spatial: the 200 m grid square a point falls in (same squares as the early-warning grid and the
+   database helper est_grid_cell), and a GPS fix good enough to tag a house, dip site or trap (≤ 15 m) ── */
+const EST_GPS_MAX_M=15;
+function _estGridCell(lat,lng,m){m=m||200;lat=+lat;lng=+lng;if(!lat||!lng)return null;return Math.floor(lat*111320/m)+':'+Math.floor(lng*111320*Math.cos(lat*Math.PI/180)/m);}
+function _estGeoGood(label,cb){
+  const ok=p=>p&&p.lat&&(p.acc==null||p.acc<=EST_GPS_MAX_M);
+  _estGeoBest(p=>{if(ok(p)){cb(p);return;}
+    setTimeout(()=>_estGeoBest(p2=>{if(ok(p2)){cb(p2);return;}const acc=Math.round(((p2&&p2.acc)||(p&&p.acc)||999));showToast(label+' kept without a GPS point: the fix was ±'+acc+' m, the app needs ±'+EST_GPS_MAX_M+' m or better. Stand in the open and tap Auto-Detect GPS','warn');}),window._EST_GEO_RETRY_MS||12000);});
+}
 const _estHist=[];
 window.__estBack=function(){
   try{const open=document.querySelector('.modal-ov.open');if(open){open.classList.remove('open');return true;}}catch(e){}

@@ -9,6 +9,8 @@ begin
   loop
     if exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = t) then
       execute format('drop index if exists public.%I', t || '_geom_idx');
+      execute format('drop index if exists public.%I', t || '_grid_idx');
+      execute format('alter table public.%I drop column if exists grid_cell', t);
       execute format('alter table public.%I drop column if exists geom', t);
     end if;
   end loop;
