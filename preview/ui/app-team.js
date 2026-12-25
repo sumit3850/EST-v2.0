@@ -1,0 +1,85 @@
+/* ── TEAM (preview): who I am in the team, today's duty, houses not checked, my score ──
+   staff rows (from the console) give each Malaria Inspector and Surveillance Worker an ID
+   and link workers under an inspector; the phone shows the worker's own ID and inspector,
+   lets the worker mark the day (field / office / leave / holiday), records houses that could
+   not be checked (locked / refused / vacant) inside the larval survey, and shows the week's
+   score with the same weights the console scoreboard uses. Names and IDs are data from the
+   database, never part of the app. */
+const EST_STAFF_KEY='est_staff', EST_DUTY_KEY='est_duty', EST_SCORING_KEY='est_team_scoring';
+const _EST_SCORE_DEFAULT={house:1,posHouse:2,container:0.1,site:1,trapSet:2,trapCollect:2,trapLab:1,caseOnTime:5,caseLate:2,caseOverdue:-3,followup:3,fieldDay:5,noEntryDay:-5,dailyTarget:20,sundayOff:true,inspectorTeamShare:1};
+const _EST_DUTY={field:'Field',office:'Office',leave:'Leave',holiday:'Holiday',absent:'Absent'};
+function _estScoring(){try{const s=JSON.parse(localStorage.getItem(EST_SCORING_KEY)||'null');return Object.assign({},_EST_SCORE_DEFAULT,s||{});}catch(e){return Object.assign({},_EST_SCORE_DEFAULT);}}
+function _estStaff(){return _estJ(EST_STAFF_KEY);}
+function _estMyStaff(){const me=_estMe().toLowerCase();if(!me)return null;return _estStaff().find(s=>String(s.username||'').toLowerCase()===me)||null;}
+function _estMyWorkers(){const s=_estMyStaff();if(!s||s.role!=='inspector')return [];return _estStaff().filter(x=>x.inspector_id===s.id&&x.active!==false);}
+/* duty: one status per day, pushed through the offline queue (upsert on username + date) */
+function _estDutyToday(){const d=_estLocalDate();return _estJ(EST_DUTY_KEY).find(x=>x.duty_date===d&&String(x.username||'').toLowerCase()===_estMe().toLowerCase())||null;}
+function _estDutySet(status,source){
+  const me=_estMe();if(!me)return;const d=_estLocalDate();const all=_estJ(EST_DUTY_KEY).filter(x=>!(x.duty_date===d&&String(x.username||'').toLowerCase()===me.toLowerCase()));
+  const here=_estHere();const row={username:me,duty_date:d,status,source:source||'phone',lat:here?here.lat:null,lng:here?here.lng:null,created_by:me};
+  all.unshift(row);_estJset(EST_DUTY_KEY,all.slice(0,120));_estQueuePush('duty_log',[row],'username,duty_date');_estFlushPushQueue().catch(()=>{});
+  _estRenderTeam();if(source!=='survey')showToast('Today marked: '+_EST_DUTY[status]+' ✓','check');
+}
+/* houses not checked inside the larval survey: locked / refused / vacant, with the house number and GPS */
+function _estSkipHouse(reason){
+  if(typeof lS==='undefined')return;const code=hCode(lS.curHN);const here=_estHere();
+  lS.notChecked=lS.notChecked||[];lS.notChecked.push({houseNo:code,reason,at:new Date().toISOString(),lat:here?here.lat:null,lng:here?here.lng:null,gpsAccuracy:here&&here.acc||null});
+  lS.curHN++;const nc=hCode(lS.curHN);['l-hnum-disp','l-log-btn-code'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=nc;});const nn=document.getElementById('l-next-num');if(nn)nn.textContent=lS.curHN;
+  try{resetLarvalCurForm();}catch(e){}try{saveDraft('larval');}catch(e){}_estSkipLine();
+  showToast(code+' not checked — '+reason+' · next '+nc,'warn');
+}
+function _estSkipUndo(){if(typeof lS==='undefined'||!(lS.notChecked||[]).length)return;const x=lS.notChecked.pop();if(lS.curHN>1)lS.curHN--;const nc=hCode(lS.curHN);['l-hnum-disp','l-log-btn-code'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=nc;});try{saveDraft('larval');}catch(e){}_estSkipLine();showToast(x.houseNo+' removed from not-checked','del');}
+function _estSkipLine(){const el=document.getElementById('l-skip-line');if(!el)return;const n=(typeof lS!=='undefined'&&lS.notChecked||[]).length;el.innerHTML=n?'<b>'+n+'</b> not checked: '+lS.notChecked.map(x=>_estEsc(x.houseNo)+' ('+x.reason+')').join(', ')+' · <a href="#" onclick="_estSkipUndo();return false;" style="color:#e65100;font-weight:700;">undo last</a>':'';}
+/* the week's score for this login, from the saved surveys, done log, duty log and trap cycles */
+function _estMyScore(off){
+  const W=_estScoring();const d=_estMyWeekData(off||0);const {from,to}=d;const me=_estMe().toLowerCase();
+  let pts=0;const why=[];const add=(n,w,l)=>{if(!n)return;const p=n*w;pts+=p;why.push(n+' '+l+' '+(p>=0?'+':'')+(Math.round(p*10)/10));};
+  add(d.tot.houses,W.house,'houses');add(d.tot.posH,W.posHouse,'positive');add(d.tot.cont,W.container,'containers');add(d.tot.sites,W.site,'sites');
+  add(d.caseOn,W.caseOnTime,'cases on time');add(d.caseLate,W.caseLate,'cases late');add(d.fuDone,W.followup,'revisits');
+  const cyc=typeof _estCycles==='function'?_estCycles().filter(c=>!me||String(c.assigned_to||c.read_by||'').toLowerCase()===me):[];
+  const inW=t=>{const x=new Date(t||0);return x>=from&&x<=to;};
+  add(cyc.filter(c=>inW(c.set_at)).length,W.trapSet,'traps set');add(cyc.filter(c=>c.collected_at&&inW(c.collected_at)).length,W.trapCollect,'collected');add(cyc.filter(c=>c.lab_at&&inW(c.lab_at)).length,W.trapLab,'egg counts');
+  /* days: field = survey saved or duty "field"; no entry on a working day = penalty */
+  const days={};const dkey=x=>_estLocalDate(x);const all=[].concat(_estJ(L_SAVED),_estJ(A_SAVED)).filter(s=>!me||String(s.savedBy||'').toLowerCase()===me);
+  all.forEach(s=>{const p=String(s.date||'').split('-');const x=p.length===3&&p[2].length===4?new Date(+p[2],+p[1]-1,+p[0]):new Date(s.date);if(x>=from&&x<=to)days[dkey(x)]='field';});
+  _estJ(EST_DUTY_KEY).filter(r=>String(r.username||'').toLowerCase()===me).forEach(r=>{const x=new Date(r.duty_date+'T00:00:00');if(x>=from&&x<=to&&!days[r.duty_date])days[r.duty_date]=r.status;});
+  let fieldDays=0,noEntry=0;const today=new Date();today.setHours(23,59,59,999);
+  for(let x=new Date(from);x<=to&&x<=today;x.setDate(x.getDate()+1)){const k=dkey(x);const dow=x.getDay();if(dow===0&&W.sundayOff!==false)continue;const st=days[k];if(st==='field')fieldDays++;else if(!st)noEntry++;}
+  add(fieldDays,W.fieldDay,'field days');add(noEntry,W.noEntryDay,'days without entry');
+  const target=(_estMyStaff()||{}).daily_target||W.dailyTarget||0;const gap=fieldDays&&target?Math.max(0,fieldDays*target-d.tot.houses):0;
+  return {pts:Math.round(pts),why,fieldDays,noEntry,target,gap};
+}
+/* the Team card on Home */
+function _estRenderTeam(){
+  const host=document.getElementById('est-team-home');if(!host)return;const me=_estMe();if(!me){host.innerHTML='';return;}
+  const s=_estMyStaff();const duty=_estDutyToday();const sc=_estMyScore(0);const workers=_estMyWorkers();const insp=s&&s.inspector_id?_estStaff().find(x=>x.id===s.inspector_id):null;
+  const who=s?'<b>'+_estEsc(s.staff_code)+'</b> · '+_estEsc(s.name)+(s.role==='inspector'?' · Malaria Inspector'+(workers.length?' · '+workers.length+' worker'+(workers.length===1?'':'s'):''):insp?' · under <b>'+_estEsc(insp.staff_code)+'</b> '+_estEsc(insp.name):' · Surveillance Worker'):'Not yet in the team register (the console adds you under Team → People)';
+  const chip=(k,l)=>'<button class="sdf-chip'+(duty&&duty.status===k?' active':'')+'" onclick="_estDutySet(\''+k+'\')" style="height:28px;font-size:11px;">'+l+'</button>';
+  const dutyTxt=duty?'Today: <b>'+_EST_DUTY[duty.status]+'</b>'+(duty.source==='survey'?' (from your survey)':''):'<span style="color:#e65100">Mark today</span>';
+  const team=workers.length?'<div style="margin-top:8px;font-size:11px;color:rgba(255,255,255,.75);line-height:1.6;">'+workers.map(w=>{const dd=_estJ(EST_DUTY_KEY).find(x=>x.duty_date===_estLocalDate()&&String(x.username||'').toLowerCase()===String(w.username||'').toLowerCase());return '<div>'+_estEsc(w.staff_code)+' '+_estEsc(w.name)+' · '+(dd?_EST_DUTY[dd.status]:'<span style="color:#ffb74d">no entry today</span>')+'</div>';}).join('')+'</div>':'';
+  host.innerHTML='<div class="mod-card" style="background:rgba(94,53,177,.08);border-color:rgba(94,53,177,.35);">'
+    +'<div class="mod-hdr"><div class="mod-icon" style="background:rgba(94,53,177,.15);"><svg width="26" height="26" viewBox="0 0 24 24" fill="#9575cd"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg></div>'
+    +'<div><div class="mod-name">Team</div><div style="font-size:10px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.06em;">'+dutyTxt+' · this week <b style="color:#fff">'+sc.pts+' pts</b></div></div></div>'
+    +'<div class="mod-desc">'+who+'<div style="margin-top:6px;font-size:11px;color:rgba(255,255,255,.6);">'+(sc.why.length?sc.why.join(' · '):'No entries this week yet')+(sc.gap?' · '+sc.gap+' houses short of '+sc.target+' a day':'')+'</div>'+team+'</div>'
+    +'<div class="sdf-chips" style="padding:0 0 4px;">'+chip('field','Field')+chip('office','Office')+chip('leave','Leave')+chip('holiday','Holiday')+'</div></div>';
+}
+/* pull the register and the scoring weights with the master data */
+async function _estPullTeam(){
+  if(!navigator.onLine||!window._estUser)return;
+  const get=async p=>{try{const r=await fetch(SB_URL+'/rest/v1/'+p,{headers:_sbH()});if(!r.ok)return null;const j=await r.json();return Array.isArray(j)?j:null;}catch(e){return null;}};
+  const st=await get('staff?select=id,staff_code,role,name,username,inspector_id,district,daily_target,active&active=eq.true&limit=2000');if(st)_estJset(EST_STAFF_KEY,st);
+  const cfg=await get('app_settings?select=key,value&key=eq.team_scoring');if(cfg&&cfg[0]&&cfg[0].value&&typeof cfg[0].value==='object')try{localStorage.setItem(EST_SCORING_KEY,JSON.stringify(cfg[0].value));}catch(e){}
+  const me=_estMe();const mine=_estMyWorkers().map(w=>w.username).filter(Boolean).concat(me);
+  const since=new Date(Date.now()-35*864e5).toISOString().slice(0,10);
+  const duty=await get('duty_log?select=username,duty_date,status,source&duty_date=gte.'+since+'&username=in.('+mine.map(u=>'"'+encodeURIComponent(u)+'"').join(',')+')&limit=2000');
+  if(duty){const q=new Set(_estJ(EST_PUSH_KEY).filter(it=>it.table==='duty_log').flatMap(it=>it.rows.map(r=>r.username+'|'+r.duty_date)));const local=_estJ(EST_DUTY_KEY).filter(r=>q.has(r.username+'|'+r.duty_date));_estJset(EST_DUTY_KEY,local.concat(duty.filter(r=>!q.has(r.username+'|'+r.duty_date))).slice(0,400));}
+  _estRenderTeam();
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const _ss6=window.showScreen;window.showScreen=function(id){const r=_ss6.apply(this,arguments);try{if(id==='dash')_estRenderTeam();if(id==='larval-collect')_estSkipLine();}catch(e){}return r;};
+  const _pm3=window._estPullMaster;if(typeof _pm3==='function')window._estPullMaster=async function(){const r=await _pm3.apply(this,arguments);try{await _estPullTeam();}catch(e){}return r;};
+  /* a saved survey marks the day as a field day when nothing was marked yet */
+  const _sas2=window._estSectionsAfterSave;if(typeof _sas2==='function')window._estSectionsAfterSave=function(s){const r=_sas2.apply(this,arguments);try{if(s&&!_estDutyToday())_estDutySet('field','survey');}catch(e){}return r;};
+  const _rt2=window._estRenderTasks;if(typeof _rt2==='function')window._estRenderTasks=function(){const r=_rt2.apply(this,arguments);try{_estRenderTeam();}catch(e){}return r;};
+  try{_estRenderTeam();}catch(e){}
+});

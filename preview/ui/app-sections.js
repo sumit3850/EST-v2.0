@@ -33,7 +33,7 @@ async function _estPullMaster(force){
   if(!force&&window._estMasterAt&&Date.now()-window._estMasterAt<600000)return;window._estMasterAt=Date.now();
   const get=async(path)=>{try{const r=await fetch(SB_URL+'/rest/v1/'+path,{headers:_sbH()});if(!r.ok)return null;const j=await r.json();return Array.isArray(j)?j:null;}catch(e){return null;}};
   const loc=await get('localities_master?select=id,district,name,zone,households,lat,lng&active=eq.true&order=name.asc&limit=5000');if(loc)_estJset(EST_LOC_KEY,loc);
-  const ot=await get('ovitraps?select=*&active=eq.true&limit=5000');if(ot){const mine=_estJ(EST_OT_KEY).filter(t=>t._local&&!ot.some(x=>x.trap_code===t.trap_code));_estJset(EST_OT_KEY,ot.concat(mine));}
+  const ot=await get('ovitraps?select=*&active=eq.true&limit=5000');if(ot){const mine=_estJ(EST_OT_KEY).filter(t=>t._local&&!ot.some(x=>x.trap_code===t.trap_code&&(x.deployed_on||'')===(t.deployed_on||'')));_estJset(EST_OT_KEY,ot.concat(mine));}
   const bs=await get('breeding_sites?select=*&active=eq.true&limit=5000');if(bs){const mine=_estJ(EST_BS_KEY).filter(t=>t._local&&!bs.some(x=>x.local_id&&x.local_id===t.local_id));_estJset(EST_BS_KEY,bs.concat(mine));}
   const u=window._estUser.username;
   const fu=await get('followups?select=*&assigned_to=ilike.'+encodeURIComponent(u)+'&status=eq.pending&order=due_at.asc&limit=300');
