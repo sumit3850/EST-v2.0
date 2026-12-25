@@ -1,7 +1,8 @@
 -- EST v2.0 · schema v16 · team performance (inspectors, workers, duty log, scoring settings)
 -- Run in Supabase → SQL editor. Undo: supabase-schema-v16-team-undo.sql
 --
--- staff        one row per Malaria Inspector (MI-01, MI-02 …) and Surveillance Worker (SW-01 …);
+-- staff        one row per person: Malaria Inspector (MI-01 …), Surveillance Worker (SW-01 …), Insect
+--              Collector (IC-01 …) or any role added later from the console (app_settings.team_roles);
 --              a worker row points at its inspector; `username` is the EST login the person uses,
 --              which is how surveys, trap cycles, case tasks and follow-ups are matched to them.
 -- duty_log     one row per person per day from the phone: field / office / leave / holiday / absent.
@@ -18,11 +19,11 @@ end $$;
 -- ── staff ───────────────────────────────────────────────────────────────
 create table if not exists public.staff (
   id            uuid primary key default gen_random_uuid(),
-  staff_code    text not null unique,                     -- MI-01, SW-07 … given by the console
-  role          text not null check (role in ('inspector','worker')),
+  staff_code    text not null unique,                     -- MI-01, SW-07, IC-02 … given by the console: role prefix + running number
+  role          text not null,                             -- role prefix from app_settings.team_roles: MI, SW, IC … (the console can add roles)
   name          text not null,
   username      text,                                      -- EST login (matches surveys.savedBy, tasks.assigned_to …)
-  inspector_id  uuid references public.staff(id) on delete set null,   -- workers: their inspector
+  inspector_id  uuid references public.staff(id) on delete set null,   -- field staff: their supervisor (a Malaria Inspector)
   district      text,
   phone         text,
   daily_target  integer,                                   -- houses per field day; null = the value in team_scoring
@@ -92,4 +93,6 @@ insert into public.app_settings (key, value) values ('team_scoring', jsonb_build
   'priorDays', 3, 'priorEvents', 5, 'clipZ', 2.5, 'gpsGoodM', 15,
   'dailyTarget', 20, 'sundayOff', true, 'inspectorTeamShare', 0.6
 )) on conflict (key) do nothing;
+insert into public.app_settings (key, value) values ('team_roles', '[{"code":"MI","name":"Malaria Inspector","kind":"supervisor"},{"code":"SW","name":"Surveillance Worker","kind":"larval"},{"code":"IC","name":"Insect Collector","kind":"entomology"}]'::jsonb)
+on conflict (key) do nothing;
 -- the console also writes 'team_scores' here: the current week's standardised scores per login, read by the phones
