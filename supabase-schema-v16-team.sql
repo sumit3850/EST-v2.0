@@ -86,11 +86,10 @@ create policy "app_settings: approved read" on public.app_settings for select to
 create policy "app_settings: admin write"   on public.app_settings for all    to authenticated using (public.is_admin()) with check (public.is_admin());
 grant select, insert, update, delete on public.app_settings to authenticated;
 
--- default scoring weights (the console's Team → Scoring form edits these; the phones read them)
+-- default scoring method: domain weights (sum 100), prior strengths for shrinkage, z clip, GPS limit (the console's Team → Scoring form edits these)
 insert into public.app_settings (key, value) values ('team_scoring', jsonb_build_object(
-  'house', 1, 'posHouse', 2, 'container', 0.1, 'site', 1,
-  'trapSet', 2, 'trapCollect', 2, 'trapLab', 1,
-  'caseOnTime', 5, 'caseLate', 2, 'caseOverdue', -3, 'followup', 3,
-  'fieldDay', 5, 'noEntryDay', -5,
-  'dailyTarget', 20, 'sundayOff', true, 'inspectorTeamShare', 1
+  'wOutput', 30, 'wAttendance', 25, 'wTimeliness', 20, 'wDetection', 15, 'wQuality', 10,
+  'priorDays', 3, 'priorEvents', 5, 'clipZ', 2.5, 'gpsGoodM', 15,
+  'dailyTarget', 20, 'sundayOff', true, 'inspectorTeamShare', 0.6
 )) on conflict (key) do nothing;
+-- the console also writes 'team_scores' here: the current week's standardised scores per login, read by the phones
