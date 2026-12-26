@@ -774,7 +774,7 @@ tr:hover td{background:var(--teal-lt);}
   .breadcrumb{font-size:13px;}
 }
 </style>
-<link rel="stylesheet" href="ui/est.css?v=my45d4dk">
+<link rel="stylesheet" href="ui/est.css?v=my45mdms">
 <style>
   /* preview-only adjustments to the live page's shell classes */
   .topbar.etop{height:auto!important;box-shadow:none!important;padding:0 30px!important;}
@@ -827,7 +827,7 @@ tr:hover td{background:var(--teal-lt);}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin=""></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js" crossorigin=""></script>
-<script src="ui/est.js?v=my45d4dk" defer></script>
+<script src="ui/est.js?v=my45mdms" defer></script>
 </head>
 <body>
 
@@ -869,7 +869,7 @@ tr:hover td{background:var(--teal-lt);}
     </div>
     <div class="li-chips"><span>WHO-standard indices</span><span>offline-first field sync</span><span>admin-only access</span></div>
     <div class="li-ver" id="login-ver-intro" style="margin-top:22px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#5d7368;letter-spacing:.05em;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-      <span>EST Dashboard v3.0.114</span>
+      <span>EST Dashboard v3.0.115</span>
       <span style="opacity:.4;">│</span>
       <span style="display:inline-flex;align-items:center;gap:6px;"><span id="login-sb-dot" style="width:6px;height:6px;border-radius:50%;background:#5d7368;"></span><span id="login-sb-txt">supabase: checking…</span></span>
     </div>
@@ -890,7 +890,7 @@ tr:hover td{background:var(--teal-lt);}
         </svg>
       </div>
       <h1>EST Database</h1>
-      <p>Admin Dashboard · v3.0.114</p>
+      <p>Admin Dashboard · v3.0.115</p>
     </div>
     <div class="lc">
       <label class="lf-label">Username</label>
@@ -917,7 +917,7 @@ tr:hover td{background:var(--teal-lt);}
 <!-- ═══════════════ APP ═══════════════ -->
 <div id="app">
 <div class="sidebar eside" id="sidebar">
-  <div class="eside-brand"><div class="eside-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="13" rx="2.2" ry="5"/><path d="M12 8V5M10 5l-2-2M14 5l2-2M10 11L4 8M14 11l6-3M10 15l-6 3M14 15l6 3"/></svg></div><div style="min-width:0"><div class="eside-name">EST Console</div><span class="eside-ver">v3.0.114 preview</span></div></div>
+  <div class="eside-brand"><div class="eside-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="13" rx="2.2" ry="5"/><path d="M12 8V5M10 5l-2-2M14 5l2-2M10 11L4 8M14 11l6-3M10 15l-6 3M14 15l6 3"/></svg></div><div style="min-width:0"><div class="eside-name">EST Console</div><span class="eside-ver">v3.0.115 preview</span></div></div>
   <nav class="sb-nav enav">
     <div class="eng">Overview</div>
     <button class="nav-item eni active" id="nav-overview" onclick="switchSection('overview',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h8V3H3zM13 21h8V3h-8zM3 21h8v-6H3z"/></svg><span style="flex:1">Dashboard</span></button>
@@ -1132,11 +1132,14 @@ tr:hover td{background:var(--teal-lt);}
       <!-- ═══ Localities (preview) ═══ -->
       <div class="panel" id="panel-localities">
         <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0">Localities</h1><div class="esub">Merge spellings of the same place.</div></div><input class="ein" id="loc-q" placeholder="search…" oninput="estRenderLocalities()" style="width:220px"></div>
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0">Localities</h1><div class="esub">District hospitals, CHCs, PHCs, UHCs and their subcentres.</div></div><div style="display:flex;gap:8px;align-items:center"><input class="ein" id="loc-q" placeholder="search…" oninput="estRenderLocalities()" style="width:220px"><button class="ebtn" id="loc-full-btn" onclick="estLocFull()">Full locality list</button></div></div>
+          <div id="loc-health" style="display:flex;flex-direction:column;gap:14px"></div>
+          <div id="loc-full" style="display:none;flex-direction:column;gap:14px">
           <div id="loc-master"></div>
           <div id="loc-summary" class="esub"></div>
           <section class="ecard"><div class="etbl-wrap"><table class="etbl" id="loc-table"><thead><tr><th>District</th><th>Locality (as grouped)</th><th class="num">Surveys</th><th>Merge into</th></tr></thead><tbody></tbody></table></div></section>
           <datalist id="loc-canon-list"></datalist>
+          </div>
         </div>
       </div>
 
@@ -1816,7 +1819,7 @@ tr:hover td{background:var(--teal-lt);}
 
   </div><!-- .main-content -->
   <footer class="dash-footer">
-    <span>EST Dashboard v3.0.114</span><span class="dfsep">│</span>
+    <span>EST Dashboard v3.0.115</span><span class="dfsep">│</span>
     <a href="https://estweb-git-main-explorer3850.vercel.app/" target="_blank" rel="noopener">website ↗</a><span class="dfsep">│</span>
     <span class="df-pill"><span id="df-sb-dot" class="df-dot"></span><span id="df-sb">supabase: checking…</span></span><span class="dfsep">│</span>
     <span id="df-net">network: —</span><span class="dfsep">│</span>
@@ -6221,14 +6224,15 @@ function showDashUpdateBanner(ver){
 })();
 
 </script>
-<script src="ui/dash-fixes.js?v=my45d4dk"></script>
-<script src="ui/dash-preview.js?v=my45d4dk"></script>
-<script src="ui/dash-v3.js?v=my45d4dk"></script>
+<script src="ui/dash-fixes.js?v=my45mdms"></script>
+<script src="ui/dash-preview.js?v=my45mdms"></script>
+<script src="ui/dash-v3.js?v=my45mdms"></script>
 <script src="ui/dash-cases.js"></script>
 <script src="ui/dash-ews.js"></script>
 <script src="ui/dash-sections.js"></script>
 <script src="ui/dash-fieldreport.js"></script>
 <script src="ui/dash-spatial.js"></script>
 <script src="ui/dash-team.js"></script>
+<script src="ui/dash-health.js"></script>
 </body>
 </html>

@@ -157,11 +157,14 @@
       <!-- ═══ Localities (preview) ═══ -->
       <div class="panel" id="panel-localities">
         <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0">Localities</h1><div class="esub">Merge spellings of the same place.</div></div><input class="ein" id="loc-q" placeholder="search…" oninput="estRenderLocalities()" style="width:220px"></div>
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0">Localities</h1><div class="esub">District hospitals, CHCs, PHCs, UHCs and their subcentres.</div></div><div style="display:flex;gap:8px;align-items:center"><input class="ein" id="loc-q" placeholder="search…" oninput="estRenderLocalities()" style="width:220px"><button class="ebtn" id="loc-full-btn" onclick="estLocFull()">Full locality list</button></div></div>
+          <div id="loc-health" style="display:flex;flex-direction:column;gap:14px"></div>
+          <div id="loc-full" style="display:none;flex-direction:column;gap:14px">
           <div id="loc-master"></div>
           <div id="loc-summary" class="esub"></div>
           <section class="ecard"><div class="etbl-wrap"><table class="etbl" id="loc-table"><thead><tr><th>District</th><th>Locality (as grouped)</th><th class="num">Surveys</th><th>Merge into</th></tr></thead><tbody></tbody></table></div></section>
           <datalist id="loc-canon-list"></datalist>
+          </div>
         </div>
       </div>
 
