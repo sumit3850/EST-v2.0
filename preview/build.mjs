@@ -160,7 +160,8 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
   .efilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 12px;align-items:end;} .efilters .ein{width:100%;box-sizing:border-box;}
   .etrk-list{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 6px;margin-top:4px;scroll-snap-type:x proximity;} .etrk{flex:0 0 220px;scroll-snap-align:start;text-align:left;background:var(--e-sf);border:1px solid var(--e-bdr);border-radius:6px;padding:8px 10px;cursor:pointer;font-family:var(--e-font);display:flex;flex-direction:column;gap:2px;} .etrk b{font-size:12.5px;color:var(--e-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .etrk span{font-size:11px;color:var(--e-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .etrk.on{border-color:var(--e-acc);background:var(--e-acc-soft);}
   .est-lbl{background:rgba(255,255,255,.85);border:0;box-shadow:none;font-size:10px;font-weight:700;padding:1px 4px;}
-  .map-grid{grid-template-columns:minmax(0,1fr) 520px!important;} .trk-tbl th,.trk-tbl td{padding:5px 7px!important;font-size:11.5px!important;white-space:nowrap;} .trk-tbl tr.on td{background:var(--e-acc-soft);}
+  .map-grid{grid-template-columns:minmax(0,1fr) 340px!important;} #map-track-full{margin-top:14px;} #map-track-full .etbl-wrap{overflow-x:visible;}
+  .ehome-vec{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;} .evec{text-align:left;cursor:pointer;padding:14px 16px;border:1px solid var(--e-bdr);border-top:4px solid var(--vc);font-family:var(--e-font);background:var(--e-sf);} .evec.on{box-shadow:0 0 0 2px var(--vc) inset;} .evec-h{display:flex;align-items:center;gap:8px;margin-bottom:10px;} .evec-h b{font-size:17px;color:var(--e-head);} .evec-dot{width:10px;height:10px;border-radius:50%;background:var(--vc);} .evec-n{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;} .evec-n div{display:flex;flex-direction:column;} .evec-n .esub{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;} .evec-n b{font-size:20px;color:var(--e-head);line-height:1.15;} @media(max-width:1100px){.ehome-vec{grid-template-columns:1fr 1fr;}} @media(max-width:600px){.ehome-vec{grid-template-columns:1fr;}} .trk-tbl th,.trk-tbl td{padding:5px 7px!important;font-size:11.5px!important;white-space:nowrap;} .trk-tbl tr.on td{background:var(--e-acc-soft);}
   @media(max-width:1100px){.map-grid{grid-template-columns:1fr!important;}}
   @media(max-width:900px){.sidebar.eside{position:fixed!important;}}
   @media print{.sidebar,.topbar,.escrim,.ehamb,#est-sync-pill,.ebtn,#setup-banner{display:none!important;} .main-content{overflow:visible!important;height:auto!important;} .main-wrapper,body,html{overflow:visible!important;height:auto!important;} body{background:#fff!important;} .panel{display:none!important;} .panel.active{display:block!important;} .wk-sec{break-inside:avoid;} .ecard{box-shadow:none!important;}}
@@ -181,6 +182,7 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
           <div class="ehome-bar-f"><label class="elab" for="ex-dist">District</label><select class="ein" id="ex-dist" onchange="estExRender()"></select></div>
           <div class="esub ehome-bar-sub" id="ex-sub"></div>
         </section>
+        <div class="ehome-vec" id="ov-vectors"></div>
         <div class="ehome-kpis" id="ov-kpis"></div>
         <div id="ov-score"></div>
         <div class="ehome-2col" id="ov-action"></div>

@@ -48,10 +48,10 @@
 
     <div class="panel" id="panel-reports">
       <div class="econtent" style="padding:0;gap:20px;">
-        <div><h1 class="eh1">Reports</h1><div class="esub">Official monthly formats and data exports, built from the period and data source chosen on the Analytics → Risk card.</div></div>
+        <div><h1 class="eh1">Reports</h1><div class="esub">Official monthly formats and data exports, built from the period and data source chosen on the.</div></div>
         <section class="ecard ecard-p" id="rp-monthly">
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
-            <div><h2 class="eh2" style="margin:0 0 4px;">Monthly formats</h2><div class="esub">Pick the period and district. The tables follow the official Annexure 2 (Aedes larval density) and Annexure 1 (adult vector density) layouts, ready to print or export.</div></div>
+            <div><h2 class="eh2" style="margin:0 0 4px;">Monthly formats</h2><div class="esub">Pick the period and district.</div></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ebtn" onclick="estRpPrint()">Print / PDF</button><button class="ebtn" onclick="estRpCsv()">Download CSV</button></div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px">
@@ -70,7 +70,7 @@
 
     <div class="panel" id="panel-settings">
       <div class="econtent" style="padding:0;gap:20px;">
-        <div><h1 class="eh1">Settings &amp; thresholds</h1><div class="esub">Action levels used for alert colours across the console and the field app. WHO / NVBDCP defaults are pre-filled.</div></div>
+        <div><h1 class="eh1">Settings &amp; thresholds</h1><div class="esub">Action levels used for alert colours across the console and the field app.</div></div>
         <div id="st-notice"></div>
         <section class="ecard ecard-p">
           <h2 class="eh2" style="margin-bottom:14px;">Alert thresholds</h2>
@@ -86,6 +86,7 @@
             <div><label class="elab" for="st-ovi-days">Ovitrap → collect after (days)</label><input class="ein" id="st-ovi-days" type="number" min="1" max="30" value="7" style="width:160px;"></div>
           </div>
         </section>
+        <section class="ecard ecard-p" id="st-team"></section>
         <section class="ecard ecard-p">
           <h2 class="eh2" style="margin-bottom:6px;">Maintenance</h2>
           <div class="esub" style="margin-bottom:12px;">Account contacts, backups and the legacy tools live here.</div>
@@ -120,13 +121,14 @@
             <div style="min-width:0"><div class="ecard" style="padding:6px"><div id="est-map" style="height:520px;position:relative;border-radius:6px;overflow:hidden;background:var(--e-map)"></div></div><div id="map-legend"></div></div>
             <div id="map-side" style="min-width:0"></div>
           </div>
+          <div id="map-track-full"></div>
         </div>
       </div>
 
       <!-- ═══ Case & rainfall data (preview) ═══ -->
       <div class="panel" id="panel-data">
         <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
-          <div><h1 class="eh1" style="margin:0">Case &amp; rainfall data</h1><div class="esub">Monthly dengue and malaria cases and rainfall by district. They are shown beside the vector indices in Analytics. Enter one month at a time or paste a CSV.</div></div>
+          <div><h1 class="eh1" style="margin:0">Case &amp; rainfall data</h1><div class="esub">Monthly dengue and malaria cases and rainfall by district.</div></div>
           <div id="md-notice"></div>
           <section class="ecard ecard-p">
             <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end">
@@ -154,7 +156,7 @@
       <!-- ═══ Localities (preview) ═══ -->
       <div class="panel" id="panel-localities">
         <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0">Localities</h1><div class="esub">Each row is a place name exactly as a field worker typed it, grouped by district. The same place often appears under several spellings, for example "Japan Road", "japan road" and "Japan Rd", and the dashboard then treats them as different places. Pick one spelling as the main name and use <b>Merge into</b> on the others: from then on every map, table and report counts all those surveys under the one name. The survey records themselves are not changed, and a merge can be removed here at any time.</div></div><input class="ein" id="loc-q" placeholder="search…" oninput="estRenderLocalities()" style="width:220px"></div>
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0">Localities</h1><div class="esub">Place names as typed by the workers, grouped by district. Merge spellings of the same place.</div></div><input class="ein" id="loc-q" placeholder="search…" oninput="estRenderLocalities()" style="width:220px"></div>
           <div id="loc-master"></div>
           <div id="loc-summary" class="esub"></div>
           <section class="ecard"><div class="etbl-wrap"><table class="etbl" id="loc-table"><thead><tr><th>District</th><th>Locality (as grouped)</th><th class="num">Surveys</th><th>Merge into</th></tr></thead><tbody></tbody></table></div></section>
@@ -165,7 +167,7 @@
       <!-- ═══ Audit log (preview) ═══ -->
       <div class="panel" id="panel-audit">
         <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
-          <div><h1 class="eh1" style="margin:0">Audit log</h1><div class="esub">Every edit and deletion made from this dashboard, with who did it, when, and the values before and after. A deleted survey's full record is kept here.</div></div>
+          <div><h1 class="eh1" style="margin:0">Audit log</h1><div class="esub">Every edit and deletion made from this dashboard, with who did it, when, and the values before and after.</div></div>
           <div id="audit-notice"></div>
           <section class="ecard"><div class="etbl-wrap"><table class="etbl" id="audit-table"><thead><tr><th>When</th><th>By</th><th>Action</th><th>Record</th><th>Changes</th></tr></thead><tbody></tbody></table></div></section>
         </div>
@@ -174,34 +176,34 @@
       <!-- ═══ Aedes risk report (preview) — the live risk-card and the on-screen report are moved in here ═══ -->
     <div class="panel" id="panel-traps">
       <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0">Traps</h1><div class="esub">Ovitraps (eggs per trap per week, ovitrap index) and UV light traps (mosquitoes per trap-night by genus). A separate module with its own indices, not part of the larval survey densities.</div></div><div><label class="elab">District</label><select class="ein" id="tp-dist" onchange="estRenderTraps()"><option value="all">All districts</option></select></div></div>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0">Traps</h1><div class="esub">Ovitraps and UV light traps.</div></div><div><label class="elab">District</label><select class="ein" id="tp-dist" onchange="estRenderTraps()"><option value="all">All districts</option></select></div></div>
         <div id="tp-body"></div>
       </div>
     </div>
     <div class="panel" id="panel-team">
       <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0" id="team-title">Team</h1><div class="esub">Who went out, what they did, one score per person.</div></div><div class="eseg" id="team-tabs"><button class="on" data-t="board" onclick="estTeamTab('board')">Scoreboard</button><button data-t="people" onclick="estTeamTab('people')">People &amp; roles</button><button data-t="scoring" onclick="estTeamTab('scoring')">How scores work</button></div></div>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0" id="team-title">Team</h1><div class="esub">Who went out, what they did, one score per person.</div></div><div class="eseg" id="team-tabs"><button class="on" data-t="board" onclick="estTeamTab('board')">Scoreboard</button><button data-t="people" onclick="estTeamTab('people')">People &amp; roles</button></div></div>
         <div class="efilters" style="align-items:end"><div><label class="elab">Period</label><div class="eseg" id="team-period"><button class="on" data-p="week" onclick="estTeamPeriod('week')">Week</button><button data-p="month" onclick="estTeamPeriod('month')">Month</button><button data-p="4w" onclick="estTeamPeriod('4w')">Last 4 weeks</button></div></div><div><label class="elab">Week / month of</label><input class="ein" type="date" id="team-date" onchange="estTeamPick(this.value)"></div><div style="display:flex;gap:6px"><button class="ebtn" onclick="estTeamShift(-1)">‹ Earlier</button><button class="ebtn" onclick="estTeamToday()">Current</button><button class="ebtn" onclick="estTeamShift(1)">Later ›</button></div></div>
         <div id="team-body"></div>
       </div>
     </div>
     <div class="panel" id="panel-fieldreport">
       <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0" id="fr-title">Field report</h1><div class="esub">Per worker and week, by vector section: surveys and houses, positives, containers, breeding sites, case responses on time or late, follow-ups done against due, GPS accuracy and irregular entries saved past.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ebtn" onclick="estFrExcel()">Excel</button><button class="ebtn ebtn-primary" onclick="estFrPrint()">Print / PDF</button></div></div>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0" id="fr-title">Field report</h1><div class="esub">Per worker and week, by vector section.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ebtn" onclick="estFrExcel()">Excel</button><button class="ebtn ebtn-primary" onclick="estFrPrint()">Print / PDF</button></div></div>
         <div class="efilters" style="align-items:end"><div><label class="elab">Section</label><div class="eseg" data-vecseg></div></div><div><label class="elab">Week of</label><input class="ein" type="date" id="fr-date" onchange="estFrPick(this.value)"></div><div style="display:flex;gap:6px"><button class="ebtn" onclick="estFrWeek(-1)">‹ Earlier</button><button class="ebtn" onclick="estFrThisWeek()">This week</button><button class="ebtn" onclick="estFrWeek(1)">Later ›</button></div><div><label class="elab">Station / worker</label><select class="ein" id="fr-station" onchange="estFrStation(this.value)"></select></div></div>
         <div id="fr-body"></div>
       </div>
     </div>
     <div class="panel" id="panel-weekly">
       <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0" id="wk-title">Weekly summary</h1><div class="esub">Built every Monday for the week just ended: risk changes per vector, pending cases, overdue revisits and team output. Print it or save it as a PDF.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ebtn" onclick="estGo('fieldreport',document.getElementById('nav-fieldreport'))">Per-worker field report</button><button class="ebtn" onclick="estWeekShift(-1)">‹ Earlier week</button><button class="ebtn" onclick="estWeekShift(1)">Later week ›</button><button class="ebtn ebtn-primary" onclick="window.print()">Print / PDF</button></div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0" id="wk-title">Weekly summary</h1><div class="esub">The week just ended, every Monday.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ebtn" onclick="estGo('fieldreport',document.getElementById('nav-fieldreport'))">Per-worker field report</button><button class="ebtn" onclick="estWeekShift(-1)">‹ Earlier week</button><button class="ebtn" onclick="estWeekShift(1)">Later week ›</button><button class="ebtn ebtn-primary" onclick="window.print()">Print / PDF</button></div></div>
         <div id="wk-body" style="display:flex;flex-direction:column;gap:14px"></div>
       </div>
     </div>
     <div class="panel" id="panel-cases">
       <div class="econtent" style="padding:0;gap:20px;">
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;">
-          <div style="flex:1;min-width:260px;"><h1 class="eh1">Case response</h1><div class="esub">A dengue, malaria or chikungunya case creates a task for the station of that locality: survey around the case within 48 hours. Status shows on the risk maps; overdue cases go into Needs action. The worker confirms the patient name, phone and exact location on the phone, then records the action taken after the survey.</div></div>
+          <div style="flex:1;min-width:260px;"><h1 class="eh1">Case response</h1><div class="esub">A dengue, malaria or chikungunya case creates a task for the station of that locality: survey.</div></div>
           <button class="ebtn ebtn-primary" onclick="estCaseForm(true)">+ Case entry</button>
         </div>
         <div id="cs-notice"></div>
@@ -238,6 +240,6 @@
     </div>
       <div class="panel" id="panel-risk">
         <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column" id="risk-host">
-          <div><h1 class="eh1" style="margin:0">Aedes breeding risk assessment</h1><div class="esub">The same figures and tables as the PDF report, drawn live for the selected period and data source. Export PDF / Excel use exactly this selection.</div></div>
+          <div><h1 class="eh1" style="margin:0">Aedes breeding risk assessment</h1><div class="esub">The same figures and tables as the PDF report, drawn live for the selected period and data source.</div></div>
         </div>
       </div>
