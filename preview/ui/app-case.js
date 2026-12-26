@@ -20,7 +20,8 @@ async function _estPullTasks(force){
     if(!r.ok)return;
     const rows=await r.json();if(!Array.isArray(rows))return;
     const ids=[...new Set(rows.map(t=>t.case_id).filter(Boolean))];let cs=[];
-    if(ids.length){const r2=await fetch(SB_URL+'/rest/v1/cases?select=*&id=in.('+ids.map(encodeURIComponent).join(',')+')',{headers:_sbH()});if(r2.ok){const j=await r2.json();if(Array.isArray(j))cs=j;}}
+    if(ids.length){const r2=await fetch(SB_URL+'/rest/v1/cases?select=*&id=in.('+ids.map(encodeURIComponent).join(',')+')',{headers:_sbH()});if(r2.ok){const j=await r2.json();if(Array.isArray(j))cs=j;}
+      try{const r3=await fetch(SB_URL+'/rest/v1/case_patient?select=case_id,patient_name,phone&case_id=in.('+ids.map(encodeURIComponent).join(',')+')',{headers:_sbH()});if(r3.ok){const pj=await r3.json();if(Array.isArray(pj))pj.forEach(p=>{const c=cs.find(x=>x.id===p.case_id);if(c){c.patient_name=c.patient_name||p.patient_name;c.phone=c.phone||p.phone;}});}}catch(e){}}
     const queued=new Set(_estCaseQueue().map(q=>String(q.taskId)));
     const list=rows.filter(t=>!queued.has(String(t.id))).map(t=>Object.assign({},t,{case:cs.find(c=>c.id===t.case_id)||null}));
     localStorage.setItem(EST_TASKS_KEY,JSON.stringify(list));

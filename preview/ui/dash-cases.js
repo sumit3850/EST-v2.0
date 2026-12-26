@@ -34,6 +34,7 @@
     try{
       cases = await rest('cases?select=*&order=case_date.desc,created_at.desc&limit=1000') || [];
       tasks = await rest('response_tasks?select=*&order=created_at.desc&limit=2000') || [];
+      try{ const pts = await rest('case_patient?select=case_id,patient_name,phone&limit=2000') || []; const pm = {}; pts.forEach(p => pm[p.case_id] = p); cases.forEach(c => { const p = pm[c.id]; if (p){ c.patient_name = c.patient_name || p.patient_name; c.phone = c.phone || p.phone; c._locked = true; } }); }catch(e){}
       // cases entered while the tables were missing are pushed once they exist
       const lc = localGet('est3_cases'), lt = localGet('est3_tasks');
       if (lc.length){ for (const c of lc){ try{ const row = Object.assign({}, c); delete row.id; const ins = await rest('cases', { method:'POST', body:JSON.stringify([row]) }); const id = ins && ins[0] && ins[0].id; const t = lt.find(x => x.case_id === c.id); if (id && t){ const tr = Object.assign({}, t, { case_id:id }); delete tr.id; await rest('response_tasks', { method:'POST', body:JSON.stringify([tr]), prefer:'return=minimal' }); } }catch(e){ throw e; } } localSet('est3_cases', []); localSet('est3_tasks', []); cases = await rest('cases?select=*&order=case_date.desc&limit=1000') || []; tasks = await rest('response_tasks?select=*&limit=2000') || []; }
