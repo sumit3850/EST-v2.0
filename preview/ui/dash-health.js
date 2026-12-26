@@ -33,7 +33,14 @@
       U('PHC', 'Kalighat', ['Ramnagar', 'Nabagram', 'Ramnagar-II', 'Jagannath Dera', 'Nischintapur']),
       U('PHC', 'Kishorinagar', ['Kishorinagar', 'Paschim Sagar'])
     ],
-    'Nicobar': []   // names to follow
+    'Nicobar': [
+      U('DH', 'BJR Hospital, Car Nicobar', ['Mus', 'Teetop', 'Kimious', 'Sawai', 'Arong', 'Kakana', 'Malaca', 'Kinyuka', 'Tapoiming', 'Big Lapathy', 'Kinmai (Small Lapathy)']),
+      U('CHC', 'Nancowry', ['Balu Basti', 'Bada Inaka', 'Changua', 'Pilpillow', 'Daring', 'Munak', 'Hitui', 'Champin', 'Tampong', 'Vikas Nagar', 'Kakana']),
+      U('PHC', 'Katchal', ['E-Wall', 'Meenkashi Ram Nagar', 'Upper Katchal']),
+      U('PHC', 'Teressa', ['Chowra', 'Alurong', 'Chanugamong', 'Enam', 'Minyuk', 'Luxi']),
+      U('PHC', 'Campbell Bay', ['Rajiv Nagar', 'Chingam Basti', 'Govind Nagar', 'Kamal Basti', 'Joginder Nagar', 'Afra Bay', 'Pilopanja', 'Makachua', 'Philollow']),
+      U('PHC', 'Gandhi Nagar', ['Laxmi Nagar (Rajiv Nagar-II)', 'Shastri Nagar'])
+    ]
   };
   const TYPE = { DH:'District hospital', CHC:'Community health centre', PHC:'Primary health centre', UHC:'Urban health centre' };
   const TCLS = { DH:'pl-err', CHC:'pl-acc', PHC:'pl-grey', UHC:'pl-warn' };
