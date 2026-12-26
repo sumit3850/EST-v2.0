@@ -22,7 +22,7 @@
     <div class="panel" id="panel-interventions">
       <div class="econtent" style="padding:0;gap:20px;">
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;">
-          <div style="flex:1;min-width:260px;"><h1 class="eh1">Interventions</h1><div class="esub">Source reduction, larvicide, fogging and Gambusia releases, with the indices before and after each one.</div></div>
+          <div style="flex:1;min-width:260px;"><h1 class="eh1">Interventions</h1><div class="esub">Control measures and the indices before and after.</div></div>
           <button class="ebtn ebtn-primary" onclick="estToggleIvForm(true)">+ Log intervention</button>
         </div>
         <div id="iv-notice"></div>
@@ -40,7 +40,7 @@
           <div style="display:flex;gap:10px;margin-top:14px;"><button class="ebtn ebtn-primary" onclick="estSaveIntervention()">Save</button><button class="ebtn" onclick="estToggleIvForm(false)">Cancel</button></div>
         </section>
         <section class="ecard ecard-p">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;"><h2 class="eh2" style="flex:1">Log</h2><span class="esub">Before = 30 days up to the date · After = 30 days following</span></div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;"><h2 class="eh2" style="flex:1">Log</h2></div>
           <div class="etbl-wrap"><table class="etbl" id="iv-table"><thead><tr><th>Date</th><th>Locality</th><th>Type</th><th>By</th><th class="num">HI before → after</th><th class="num">CI before → after</th><th class="num">BI before → after</th><th>Effect</th></tr></thead><tbody></tbody></table></div>
         </section>
       </div>
@@ -48,7 +48,7 @@
 
     <div class="panel" id="panel-reports">
       <div class="econtent" style="padding:0;gap:20px;">
-        <div><h1 class="eh1">Reports</h1><div class="esub">Official monthly formats and data exports, built from the period and data source chosen on the.</div></div>
+        <div><h1 class="eh1">Reports</h1><div class="esub">Monthly formats and exports.</div></div>
         <section class="ecard ecard-p" id="rp-monthly">
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
             <div><h2 class="eh2" style="margin:0 0 4px;">Monthly formats</h2><div class="esub">Pick the period and district.</div></div>
@@ -70,7 +70,7 @@
 
     <div class="panel" id="panel-settings">
       <div class="econtent" style="padding:0;gap:20px;">
-        <div><h1 class="eh1">Settings &amp; thresholds</h1><div class="esub">Action levels used for alert colours across the console and the field app.</div></div>
+        <div><h1 class="eh1">Settings &amp; thresholds</h1><div class="esub">Action levels for the alert colours.</div></div>
         <div id="st-notice"></div>
         <section class="ecard ecard-p">
           <h2 class="eh2" style="margin-bottom:14px;">Alert thresholds</h2>
@@ -79,7 +79,7 @@
         </section>
         <section class="ecard ecard-p">
           <h2 class="eh2" style="margin-bottom:6px;">Re-survey rule</h2>
-          <div class="esub" style="margin-bottom:12px;">When a locality crosses a level, an alert can schedule a re-survey after this many days.</div>
+          <div class="esub" style="margin-bottom:12px;">Days until the re-survey.</div>
           <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:end;">
             <div><label class="elab" for="st-rs-high">High → re-survey after (days)</label><input class="ein" id="st-rs-high" type="number" min="1" value="7" style="width:160px;"></div>
             <div><label class="elab" for="st-rs-mod">Moderate → re-survey after (days)</label><input class="ein" id="st-rs-mod" type="number" min="1" value="14" style="width:160px;"></div>
@@ -157,7 +157,7 @@
       <!-- ═══ Localities (preview) ═══ -->
       <div class="panel" id="panel-localities">
         <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0">Localities</h1><div class="esub">Place names as typed by the workers, grouped by district. Merge spellings of the same place.</div></div><input class="ein" id="loc-q" placeholder="search…" oninput="estRenderLocalities()" style="width:220px"></div>
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 class="eh1" style="margin:0">Localities</h1><div class="esub">Merge spellings of the same place.</div></div><input class="ein" id="loc-q" placeholder="search…" oninput="estRenderLocalities()" style="width:220px"></div>
           <div id="loc-master"></div>
           <div id="loc-summary" class="esub"></div>
           <section class="ecard"><div class="etbl-wrap"><table class="etbl" id="loc-table"><thead><tr><th>District</th><th>Locality (as grouped)</th><th class="num">Surveys</th><th>Merge into</th></tr></thead><tbody></tbody></table></div></section>
@@ -168,7 +168,7 @@
       <!-- ═══ Audit log (preview) ═══ -->
       <div class="panel" id="panel-audit">
         <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column">
-          <div><h1 class="eh1" style="margin:0">Audit log</h1><div class="esub">Every edit and deletion made from this dashboard, with who did it, when, and the values before and after.</div></div>
+          <div><h1 class="eh1" style="margin:0">Audit log</h1><div class="esub">Edits and deletions made here.</div></div>
           <div id="audit-notice"></div>
           <section class="ecard"><div class="etbl-wrap"><table class="etbl" id="audit-table"><thead><tr><th>When</th><th>By</th><th>Action</th><th>Record</th><th>Changes</th></tr></thead><tbody></tbody></table></div></section>
         </div>
@@ -204,7 +204,7 @@
     <div class="panel" id="panel-cases">
       <div class="econtent" style="padding:0;gap:20px;">
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;">
-          <div style="flex:1;min-width:260px;"><h1 class="eh1">Case response</h1><div class="esub">A dengue, malaria or chikungunya case creates a task for the station of that locality: survey.</div></div>
+          <div style="flex:1;min-width:260px;"><h1 class="eh1">Case response</h1><div class="esub">Cases and the survey tasks they create.</div></div>
           <button class="ebtn ebtn-primary" onclick="estCaseForm(true)">+ Case entry</button>
         </div>
         <div id="cs-notice"></div>
@@ -234,13 +234,12 @@
         </div>
         <section class="ecard">
           <div class="ecard-head" style="padding:12px 16px 6px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 class="eh2" style="margin:0">Cases</h2><span class="esub" id="cs-count"></span></div>
-          <div class="esub" style="padding:0 16px 8px">Before = Aedes indices from houses inside the circle in the 30 days up to the case date · After = the 30 days from the response survey.</div>
           <div class="etbl-wrap"><table class="etbl" id="cs-table"><thead><tr><th>Date</th><th>Disease</th><th>Locality</th><th>Response</th><th>Due</th><th>Assigned</th><th>Done</th><th>Action taken</th><th>Patient</th><th class="num">HI before → after</th><th class="num">CI</th><th class="num">BI</th><th></th></tr></thead><tbody></tbody></table></div>
         </section>
       </div>
     </div>
       <div class="panel" id="panel-risk">
         <div class="econtent" style="padding:0;gap:14px;display:flex;flex-direction:column" id="risk-host">
-          <div><h1 class="eh1" style="margin:0">Aedes breeding risk assessment</h1><div class="esub">The same figures and tables as the PDF report, drawn live for the selected period and data source.</div></div>
+          <div><h1 class="eh1" style="margin:0">Aedes breeding risk assessment</h1><div class="esub">Live figures for the selected period.</div></div>
         </div>
       </div>

@@ -219,9 +219,10 @@ input,select,textarea,button{font-family:var(--e-font);}
 
 /* ═══ dashboard home: filter bar, headline numbers, needs-action lists, map, trends, team, quick buttons ═══ */
 .ehome{display:flex;flex-direction:column;gap:16px;}
-.ehome-bar{display:flex;align-items:flex-end;gap:12px 16px;flex-wrap:wrap;padding:14px 18px;}
+.ehome-bar{display:flex;align-items:flex-end;gap:10px 14px;flex-wrap:wrap;padding:10px 16px;}
 .ehome-bar .eseg{align-self:flex-end;}
-.ehome-bar-f{display:flex;flex-direction:column;min-width:150px;} .ehome-bar-f .ein{height:38px;} .ehome-bar-f .elab{margin-bottom:4px;}
+.ehome-bar-f{display:flex;flex-direction:column;min-width:140px;} .ehome-bar-f .ein{height:34px;} .ehome-bar-f .elab{margin-bottom:3px;}
+.ehome-team td{vertical-align:middle;} .ehome-team .esub{white-space:normal;} .ehome-team .pl{margin-right:6px;}
 .ehome-bar-sub{flex:1 1 240px;text-align:right;align-self:center;}
 .ehome-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;}
 .ehome-2col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}

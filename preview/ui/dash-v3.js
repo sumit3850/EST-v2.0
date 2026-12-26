@@ -513,7 +513,7 @@
     el.innerHTML = '<option value="all">All districts</option>' + ds.map(v => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
   }
   const homeDistF = r => anDist === 'all' || r.district === anDist;
-  function homeSubText(){ return fmtR(anFrom, anTo) + (anDist === 'all' ? ' · all districts' : ' · ' + anDist) + ' · one filter for the numbers, map and graphs'; }
+  function homeSubText(){ return fmtR(anFrom, anTo) + (anDist === 'all' ? ' · all districts' : ' · ' + anDist); }
   window.estExRender = function(){
     const f = $('#ex-from'), t = $('#ex-to'); if (!f || !t) return; exOpts();
     if (!f.value || !t.value) estExPreset('month', null, true);

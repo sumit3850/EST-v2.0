@@ -174,15 +174,14 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
 <body`],
     ['home: filter bar, headline numbers, needs action, map, trends, team, quick buttons', '      <div id="alert-section">', `      <!-- preview: dashboard home -->
       <div class="ehome" id="ehome">
+        <div class="ehome-vec" id="ov-vectors"></div>
         <section class="ecard ehome-bar">
-          <div class="eseg" data-vecseg id="ex-vec"></div>
           <div class="eseg" id="ex-presets"><button onclick="estExPreset('week',this)">Last 7 days</button><button onclick="estExPreset('30',this)">Last 30 days</button><button class="on" onclick="estExPreset('month',this)">This month</button><button onclick="estExPreset('year',this)">Year to date</button><button onclick="estExPreset('custom',this)">Custom</button></div>
           <div class="ehome-bar-f"><label class="elab" for="ex-from">From</label><input class="ein" type="date" id="ex-from" onchange="estExRender()"></div>
           <div class="ehome-bar-f"><label class="elab" for="ex-to">To</label><input class="ein" type="date" id="ex-to" onchange="estExRender()"></div>
           <div class="ehome-bar-f"><label class="elab" for="ex-dist">District</label><select class="ein" id="ex-dist" onchange="estExRender()"></select></div>
           <div class="esub ehome-bar-sub" id="ex-sub"></div>
         </section>
-        <div class="ehome-vec" id="ov-vectors"></div>
         <div class="ehome-kpis" id="ov-kpis"></div>
         <div id="ov-score"></div>
         <div class="ehome-2col" id="ov-action"></div>
