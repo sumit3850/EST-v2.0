@@ -266,7 +266,7 @@
   const BASES = { google:{ url:'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', opt:{ subdomains:['0','1','2','3'], maxZoom:21, attribution:'Imagery © Google' } }, esri:{ url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', opt:{ maxZoom:19, attribution:'Imagery © Esri' } }, topo:{ url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', opt:{ maxZoom:19, attribution:'© Esri' } } };
   window.estMapBase = function(k, btn){ baseKind = k; document.querySelectorAll('#map-base button').forEach(b => b.classList.toggle('on', b === btn)); if (mapObj && baseLayer){ baseLayer.remove(); baseLayer = L.tileLayer(BASES[k].url, BASES[k].opt).addTo(mapObj); baseLayer.bringToBack(); } else estRenderMaps(); };
   window.estMapHeat = function(on, btn){ heatMode = on; document.querySelectorAll('#map-heat button').forEach(b => b.classList.toggle('on', b === btn)); estRenderMaps(); };
-  function drawMap(el, pts, o){ // pts: [{lat,lng,r,color,title,html,stroke}]
+  function drawMap(el, pts, o){ // pts: [{lat,lng,r,color,title,html,stroke,label}] — title, label and html are put into the map as HTML: pass typed text through esc()
     if (!el) return;
     if (typeof L !== 'undefined' && L.map){
       if (mapObj && mapObj._container !== el){ try{ mapObj.remove(); }catch(e){} mapObj = null; mapLayer = null; heatLayer = null; baseLayer = null; }

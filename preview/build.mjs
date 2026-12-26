@@ -367,6 +367,23 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
   ];
   for (const [a, b] of PLAIN){ const c = out.split(a).length - 1; if (c < 1) throw new Error('dashboard: escaper anchor missing: ' + a.slice(0, 50)); out = out.split(a).join(b); }
   const target = live ? join(ROOT, 'dashboard.html') : join(here, 'dashboard.html');
+  // last of all, after the generic escaper above has run: the places it does not reach (click-handler arguments, names built in code)
+  out = transform('dashboard security', out, [
+    // ── security: every value from the database is cleaned before it is shown; ids and names inside click handlers are URL-encoded ──
+    ['sec: signup name', "${(s.username||'').replace(/</g,'&lt;')} ${stBadge(s)}", "${_estH(s.username||'')} ${stBadge(s)}"],
+    ['sec: signup full name', "${((s.full_name||((s.first_name||'')+' '+(s.last_name||'')).trim())||'—').replace(/</g,'&lt;')}", "${_estH((s.full_name||((s.first_name||'')+' '+(s.last_name||'')).trim())||'—')}"],
+    ['sec: signup contact', "${(s.email||'no email').replace(/</g,'&lt;')} · ${(s.phone||'no phone').replace(/</g,'&lt;')}", "${_estH(s.email||'no email')} · ${_estH(s.phone||'no phone')}"],
+    ['sec: licence buttons', "'${(s.username||'').replace(/'/g,'')}'", "decodeURIComponent('${_estA(s.username||'')}')", 3],
+    ['sec: approve / hold buttons', "'${_estH(s.id)}'", "decodeURIComponent('${_estA(s.id)}')", 2],
+    ['sec: reset rows', "const esc=x=>String(x||'').replace(/</g,'&lt;');", "const esc=x=>_estH(x||'');"],
+    ['sec: reset buttons', "'${_estH(r.id)}'", "decodeURIComponent('${_estA(r.id)}')", 2],
+    ['sec: zone tag', "(${topZone.toUpperCase()})", "(${_estH(topZone.toUpperCase())})"],
+    ['sec: survey delete / edit buttons', "'${String(s.id)}'", "decodeURIComponent('${_estA(s.id)}')", 6],
+    ['sec: pupae per house summed as numbers', "s.houses.reduce((t,h)=>t+(h.pupal||0),0)", "s.houses.reduce((t,h)=>t+(+h.pupal||0),0)"],
+    ['sec: pupal containers summed as numbers', "(s.houses||[]).reduce((t,h)=>t+(h.pupal||0),0)", "(s.houses||[]).reduce((t,h)=>t+(+h.pupal||0),0)"],
+    ['sec: pupae total as a number', "const pupAnCx=s.totalPupae||0", "const pupAnCx=+s.totalPupae||0"],
+    ['sec: hotspot popup title', "${p.location||p.district||'Survey Site'}", "${_estH(p.location||p.district||'Survey Site')}"],
+  ]);
   writeFileSync(target, pinSb(stamp(out, live)));
   console.log((live ? 'dashboard.html (live)' : 'preview/dashboard.html') + ' built:', (out.length/1024).toFixed(0), 'KB');
 }
@@ -725,6 +742,28 @@ function _estLiveIrregular(mod){
   if (ipStart < 0 || ipEnd < 0 || ipEnd < ipStart) throw new Error('app: network location block not found');
   out = out.slice(0, ipStart) + "        gpsFail(pfx,'GPS unavailable — move to open sky and retry, or type the coordinates');\n      },\n      {enableHighAccuracy:false,timeout:10000,maximumAge:60000}" + out.slice(ipEnd + ipEndMarker.length);
   if (/freeipapi|ipapi\.co|ip-api\.com/.test(out)) throw new Error('app: a network location service is still referenced');
+  // last of all: typed values inside the app's own screen and print templates go through the escaper
+  out = transform('app security', out, [
+    // ── security: every typed value is cleaned before it goes into a screen, a list or a print ──
+    ['sec: house numbers', '${h.houseNo}', '${_estEsc(h.houseNo)}', 14],
+    ['sec: first house number', "${first?h.houseNo:''}", "${first?_estEsc(h.houseNo):''}", 5],
+    ['sec: dip site numbers', '${d.siteNo}', '${_estEsc(d.siteNo)}', 6],
+    ['sec: container types', '${ct.name}', '${_estEsc(ct.name)}', 5],
+    ['sec: container type row', '${c.name}', '${_estEsc(c.name)}', 1],
+    ['sec: species names', '${sp.n}', '${_estEsc(sp.n)}', 15],
+    ['sec: other species', '${e.name}', '${_estEsc(e.name)}', 2],
+    ['sec: other species remarks', '${e.remarks}', '${_estEsc(e.remarks)}', 1],
+    ['sec: house remarks', '${h.remarks}', '${_estEsc(h.remarks)}', 1],
+    ['sec: location in lists', "${s.location||'-'}", "${_estEsc(s.location||'-')}", 2],
+    ['sec: location in prints', "${s.location||'—'}", "${_estEsc(s.location||'—')}", 12],
+    ['sec: district in prints', "${s.district||'—'}", "${_estEsc(s.district||'—')}", 16],
+    ['sec: state in prints', "${s.state||'—'}", "${_estEsc(s.state||'—')}", 12],
+    ['sec: district in sync note', "${s.district||''}", "${_estEsc(s.district||'')}", 2],
+    ['sec: location in share', '${s.location}', '${_estEsc(s.location)}', 3],
+    ['sec: district in share', '${s.district}', '${_estEsc(s.district)}', 6],
+    ['sec: workers in share', '${s.workers}', '${_estEsc(s.workers)}', 2],
+    ['sec: officers in share', '${s.officers}', '${_estEsc(s.officers)}', 2],
+  ]);
   writeFileSync(live ? join(ROOT, 'app.html') : join(here, 'app.html'), pinSb(out));
   console.log((live ? 'app.html (live)' : 'preview/app.html') + ' built:', (out.length/1024).toFixed(0), 'KB');
 }

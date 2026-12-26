@@ -774,7 +774,7 @@ tr:hover td{background:var(--teal-lt);}
   .breadcrumb{font-size:13px;}
 }
 </style>
-<link rel="stylesheet" href="ui/est.css?v=my45sfsi">
+<link rel="stylesheet" href="ui/est.css?v=my4781bd">
 <style>
   /* preview-only adjustments to the live page's shell classes */
   .topbar.etop{height:auto!important;box-shadow:none!important;padding:0 30px!important;}
@@ -827,7 +827,7 @@ tr:hover td{background:var(--teal-lt);}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin=""></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js" crossorigin=""></script>
-<script src="ui/est.js?v=my45sfsi" defer></script>
+<script src="ui/est.js?v=my4781bd" defer></script>
 </head>
 <body>
 
@@ -869,7 +869,7 @@ tr:hover td{background:var(--teal-lt);}
     </div>
     <div class="li-chips"><span>WHO-standard indices</span><span>offline-first field sync</span><span>admin-only access</span></div>
     <div class="li-ver" id="login-ver-intro" style="margin-top:22px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#5d7368;letter-spacing:.05em;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-      <span>EST Dashboard v3.0.116</span>
+      <span>EST Dashboard v3.0.117</span>
       <span style="opacity:.4;">│</span>
       <span style="display:inline-flex;align-items:center;gap:6px;"><span id="login-sb-dot" style="width:6px;height:6px;border-radius:50%;background:#5d7368;"></span><span id="login-sb-txt">supabase: checking…</span></span>
     </div>
@@ -890,7 +890,7 @@ tr:hover td{background:var(--teal-lt);}
         </svg>
       </div>
       <h1>EST Database</h1>
-      <p>Admin Dashboard · v3.0.116</p>
+      <p>Admin Dashboard · v3.0.117</p>
     </div>
     <div class="lc">
       <label class="lf-label">Username</label>
@@ -917,7 +917,7 @@ tr:hover td{background:var(--teal-lt);}
 <!-- ═══════════════ APP ═══════════════ -->
 <div id="app">
 <div class="sidebar eside" id="sidebar">
-  <div class="eside-brand"><div class="eside-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="13" rx="2.2" ry="5"/><path d="M12 8V5M10 5l-2-2M14 5l2-2M10 11L4 8M14 11l6-3M10 15l-6 3M14 15l6 3"/></svg></div><div style="min-width:0"><div class="eside-name">EST Console</div><span class="eside-ver">v3.0.116 preview</span></div></div>
+  <div class="eside-brand"><div class="eside-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="13" rx="2.2" ry="5"/><path d="M12 8V5M10 5l-2-2M14 5l2-2M10 11L4 8M14 11l6-3M10 15l-6 3M14 15l6 3"/></svg></div><div style="min-width:0"><div class="eside-name">EST Console</div><span class="eside-ver">v3.0.117 preview</span></div></div>
   <nav class="sb-nav enav">
     <div class="eng">Overview</div>
     <button class="nav-item eni active" id="nav-overview" onclick="switchSection('overview',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h8V3H3zM13 21h8V3h-8zM3 21h8v-6H3z"/></svg><span style="flex:1">Dashboard</span></button>
@@ -1819,7 +1819,7 @@ tr:hover td{background:var(--teal-lt);}
 
   </div><!-- .main-content -->
   <footer class="dash-footer">
-    <span>EST Dashboard v3.0.116</span><span class="dfsep">│</span>
+    <span>EST Dashboard v3.0.117</span><span class="dfsep">│</span>
     <a href="https://estweb-git-main-explorer3850.vercel.app/" target="_blank" rel="noopener">website ↗</a><span class="dfsep">│</span>
     <span class="df-pill"><span id="df-sb-dot" class="df-dot"></span><span id="df-sb">supabase: checking…</span></span><span class="dfsep">│</span>
     <span id="df-net">network: —</span><span class="dfsep">│</span>
@@ -2440,15 +2440,15 @@ function renderSignups(){
   el.innerHTML=_signups.map(s=>`
     <div class="user-row" style="grid-template-columns:1fr auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
       <div style="flex:1;min-width:160px;">
-        <div style="font-weight:700;font-size:13px;">${(s.username||'').replace(/</g,'&lt;')} ${stBadge(s)}</div>
-        <div style="font-size:11px;color:var(--txt2);">${((s.full_name||((s.first_name||'')+' '+(s.last_name||'')).trim())||'—').replace(/</g,'&lt;')} <span style="font-family:var(--mono);font-size:10.5px;color:var(--muted);" title="System user key (first 8 characters of the account id); the app shows it on Home and saves it with every survey">· key ${String(s.id||'').replace(/-/g,'').slice(0,8).toUpperCase()}</span></div>
-        <div style="font-size:11px;color:var(--muted);">${(s.email||'no email').replace(/</g,'&lt;')} · ${(s.phone||'no phone').replace(/</g,'&lt;')} · requested ${s.created_at?new Date(s.created_at).toLocaleDateString('en-IN'):'—'}</div>
+        <div style="font-weight:700;font-size:13px;">${_estH(s.username||'')} ${stBadge(s)}</div>
+        <div style="font-size:11px;color:var(--txt2);">${_estH((s.full_name||((s.first_name||'')+' '+(s.last_name||'')).trim())||'—')} <span style="font-family:var(--mono);font-size:10.5px;color:var(--muted);" title="System user key (first 8 characters of the account id); the app shows it on Home and saves it with every survey">· key ${String(s.id||'').replace(/-/g,'').slice(0,8).toUpperCase()}</span></div>
+        <div style="font-size:11px;color:var(--muted);">${_estH(s.email||'no email')} · ${_estH(s.phone||'no phone')} · requested ${s.created_at?new Date(s.created_at).toLocaleDateString('en-IN'):'—'}</div>
         <div style="font-size:11px;margin-top:3px;">${_licLine(s.username)}</div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        ${s.status==='approved'&&s.role!=='admin'?`<button class="pt-btn secondary" style="height:30px;padding:0 10px;font-size:11px;" title="Grant or extend Pro by 30 days (invoice / bank transfer)" onclick="grantLicense('${(s.username||'').replace(/'/g,'')}',30)">★ Pro +30d</button><button class="pt-btn secondary" style="height:30px;padding:0 10px;font-size:11px;" title="Grant or extend Pro by one year" onclick="grantLicense('${(s.username||'').replace(/'/g,'')}',365)">★ Pro +1y</button>${_licActive(s.username)?`<button class="pt-btn secondary" style="height:30px;padding:0 10px;font-size:11px;color:#f87171;" title="End the active Pro licence now" onclick="revokeLicense('${(s.username||'').replace(/'/g,'')}')">Revoke Pro</button>`:''}`:''}
-        ${s.status!=='approved'?`<button class="pt-btn primary" style="height:30px;padding:0 12px;font-size:11px;" onclick="setSignupStatus('${_estH(s.id)}','approved')">✓ Approve</button>`:''}
-        ${s.status!=='pending'?`<button class="pt-btn secondary" style="height:30px;padding:0 12px;font-size:11px;" onclick="setSignupStatus('${_estH(s.id)}','pending')">⏸ Hold</button>`:''}
+        ${s.status==='approved'&&s.role!=='admin'?`<button class="pt-btn secondary" style="height:30px;padding:0 10px;font-size:11px;" title="Grant or extend Pro by 30 days (invoice / bank transfer)" onclick="grantLicense(decodeURIComponent('${_estA(s.username||'')}'),30)">★ Pro +30d</button><button class="pt-btn secondary" style="height:30px;padding:0 10px;font-size:11px;" title="Grant or extend Pro by one year" onclick="grantLicense(decodeURIComponent('${_estA(s.username||'')}'),365)">★ Pro +1y</button>${_licActive(s.username)?`<button class="pt-btn secondary" style="height:30px;padding:0 10px;font-size:11px;color:#f87171;" title="End the active Pro licence now" onclick="revokeLicense(decodeURIComponent('${_estA(s.username||'')}'))">Revoke Pro</button>`:''}`:''}
+        ${s.status!=='approved'?`<button class="pt-btn primary" style="height:30px;padding:0 12px;font-size:11px;" onclick="setSignupStatus(decodeURIComponent('${_estA(s.id)}'),'approved')">✓ Approve</button>`:''}
+        ${s.status!=='pending'?`<button class="pt-btn secondary" style="height:30px;padding:0 12px;font-size:11px;" onclick="setSignupStatus(decodeURIComponent('${_estA(s.id)}'),'pending')">⏸ Hold</button>`:''}
         <button class="del-btn" style="height:30px;padding:0 12px;" onclick="deleteSignup(decodeURIComponent('${_estA(s.id)}'),decodeURIComponent('${_estA(s.username||'')}'))">Delete</button>
       </div>
     </div>`).join('');
@@ -2497,7 +2497,7 @@ function renderResets(){
   const el=document.getElementById('users-reset-list');
   if(!el)return;
   if(!_resets.length){el.innerHTML='<p style="color:var(--muted);font-size:12px;">No reset requests. "Forgot password / username" clicks on the console appear here.</p>';return;}
-  const esc=x=>String(x||'').replace(/</g,'&lt;');
+  const esc=x=>_estH(x||'');
   el.innerHTML=_resets.map(r=>`
     <div class="user-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
       <div style="flex:1;min-width:170px;">
@@ -2508,8 +2508,8 @@ function renderResets(){
         <div style="font-size:11px;color:var(--muted);">${esc(r.username)||'(no username)'} · ${esc(r.email)||'(no email)'} · ${esc(r.phone)||'(no phone)'} · ${r.created_at?new Date(r.created_at).toLocaleString('en-IN'):''}</div>
       </div>
       <div style="display:flex;gap:6px;">
-        ${r.status==='open'?`<button class="pt-btn primary" style="height:30px;padding:0 12px;font-size:11px;" onclick="resolveReset('${_estH(r.id)}')">✓ Mark resolved</button>`:''}
-        <button class="del-btn" style="height:30px;padding:0 12px;" onclick="deleteReset('${_estH(r.id)}')">Delete</button>
+        ${r.status==='open'?`<button class="pt-btn primary" style="height:30px;padding:0 12px;font-size:11px;" onclick="resolveReset(decodeURIComponent('${_estA(r.id)}'))">✓ Mark resolved</button>`:''}
+        <button class="del-btn" style="height:30px;padding:0 12px;" onclick="deleteReset(decodeURIComponent('${_estA(r.id)}'))">Delete</button>
       </div>
     </div>`).join('');
 }
@@ -2966,7 +2966,7 @@ function updateRiskCard(period){
           const lr=riskLvl(lhi,_estT.HI.mod,_estT.HI.high),lcr=riskLvl(lci,_estT.CI.mod,_estT.CI.high),lbr=lbi!=null?riskLvl(lbi,_estT.BI.mod,_estT.BI.high):'nodata';
           const biDisp=lbi!=null?lbi.toFixed(1):'N/A';
           const topZone=Object.entries(lv.zones||{}).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
-          const zoneTag=topZone?`<span style="font-size:9px;font-weight:700;color:var(--teal);letter-spacing:.04em;opacity:.85;">(${topZone.toUpperCase()})</span>`:'';
+          const zoneTag=topZone?`<span style="font-size:9px;font-weight:700;color:var(--teal);letter-spacing:.04em;opacity:.85;">(${_estH(topZone.toUpperCase())})</span>`:'';
           return`<tr><td>${_estH(lname)} ${zoneTag}</td><td><span class="rv ${lr}">${lhi>0?lhi.toFixed(1)+'%':'—'}</span></td><td><span class="rv ${lcr}">${lci>0?lci.toFixed(1)+'%':'—'}</span></td><td><span class="rv ${lbr}">${biDisp}</span></td></tr>`;
         }).join('');
         return`<div class="risk-loc-dist-hdr"><div class="risk-loc-dist-name">${_estH(de.name)}</div><div class="risk-loc-dist-badge ${dr}">${lblMap[dr]||'—'} · HI ${de.hi>0?de.hi.toFixed(1)+'%':'—'}</div></div><div class="risk-loc-tbl-wrap"><table class="risk-loc-table"><thead><tr><th>Location / Area</th><th>HI %</th><th>CI %</th><th style="min-width:52px;">BI *</th></tr></thead><tbody>${locRows}</tbody></table></div>`;
@@ -3437,7 +3437,7 @@ function renderAdult(){
   tb.innerHTML=adultF.map((s,i)=>{
     const gps=s.lat?parseFloat(s.lat).toFixed(4)+'N,'+parseFloat(s.lng).toFixed(4)+'E':'-';
     const saved=s.savedAt?new Date(s.savedAt).toLocaleDateString('en-IN'):'-';
-    const delBtn=`<button class="del-btn" onclick="delOneSurvey('adult',false,'${String(s.id)}')" title="Delete record" style="padding:0 8px;height:28px;">🗑</button>`;
+    const delBtn=`<button class="del-btn" onclick="delOneSurvey('adult',false,decodeURIComponent('${_estA(s.id)}'))" title="Delete record" style="padding:0 8px;height:28px;">🗑</button>`;
     const editBtn=`<button class="pt-btn blue" onclick="openEditSurvey(${i},'adult')" style="padding:0 8px;height:26px;font-size:11px;">✏</button>`;
     const mapBtn=(s.track&&s.track.waypoints&&s.track.waypoints.length>=2)?`<button class="pt-btn ghost" style="padding:0 7px;height:26px;font-size:11px;" onclick="showTrackMap(${i},'adult')" title="View survey map">🗺</button>`:`<span style="color:var(--muted);">—</span>`;
     const typeLabel=s.collType==='resting'?'Resting':s.collType==='hlc'?'HLC':s.collType==='hbr'?'HBR':'ALR';
@@ -3468,9 +3468,9 @@ function renderLarval(){
     // Compiled/manual entries have no houses[] array — read the summary fields
     // (via the fallback helpers) so HOUSES / +ve / pupae aren't shown as 0.
     const posH=_hPos(s);
-    const pupAedes=(s.houses&&s.houses.length)?s.houses.reduce((t,h)=>t+(h.pupal||0),0):(parseFloat(s.totalPupalContainers)||0);
-    const pupAnCx=s.totalPupae||0;
-    const delBtn=`<button class="del-btn" onclick="delOneSurvey('larval',false,'${String(s.id)}')" title="Delete record" style="padding:0 8px;height:28px;">🗑</button>`;
+    const pupAedes=(s.houses&&s.houses.length)?s.houses.reduce((t,h)=>t+(+h.pupal||0),0):(parseFloat(s.totalPupalContainers)||0);
+    const pupAnCx=+s.totalPupae||0;
+    const delBtn=`<button class="del-btn" onclick="delOneSurvey('larval',false,decodeURIComponent('${_estA(s.id)}'))" title="Delete record" style="padding:0 8px;height:28px;">🗑</button>`;
     const editBtn=`<button class="pt-btn blue" onclick="openEditSurvey(${i},'larval')" style="padding:0 8px;height:26px;font-size:11px;">✏</button>`;
     const mapBtn=(s.track&&s.track.waypoints&&s.track.waypoints.length>=2)?`<button class="pt-btn ghost" style="padding:0 7px;height:26px;font-size:11px;" onclick="showTrackMap(${i},'larval')" title="View survey map">🗺</button>`:`<span style="color:var(--muted);">—</span>`;
     return `<tr>
@@ -3544,8 +3544,8 @@ function renderManualAdult(){
     entries.forEach(({s,i})=>{
       const saved=s.savedAt?new Date(s.savedAt).toLocaleDateString('en-IN'):'-';
       const typeLabel=s.collType==='resting'?'Resting':s.collType==='hlc'?'HLC':s.collType==='hbr'?'HBR':'ALR';
-      const delBtn=`<button class="del-btn" onclick="delOneSurvey('adult',true,'${String(s.id)}')" title="Delete" style="padding:0 8px;height:28px;">🗑</button>`;
-      const editBtn=`<button class="pt-btn blue" onclick="openEditManualDash('${String(s.id)}','adult')" style="padding:0 8px;height:26px;font-size:11px;">✏ Edit</button>`;
+      const delBtn=`<button class="del-btn" onclick="delOneSurvey('adult',true,decodeURIComponent('${_estA(s.id)}'))" title="Delete" style="padding:0 8px;height:28px;">🗑</button>`;
+      const editBtn=`<button class="pt-btn blue" onclick="openEditManualDash(decodeURIComponent('${_estA(s.id)}'),'adult')" style="padding:0 8px;height:26px;font-size:11px;">✏ Edit</button>`;
       html+=`<tr>
         <td><input type="checkbox" class="row-cb man-adult-cb" data-idx="${i}"></td>
         <td>${editBtn}</td>
@@ -3586,8 +3586,8 @@ function renderManualLarval(){
     html+=`<tr><td colspan="25" style="background:linear-gradient(90deg,rgba(13,71,161,.22),transparent);padding:6px 14px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--blue);border-top:2px solid rgba(13,71,161,.4);">▶ ${region} <span style="font-weight:400;opacity:.65;">(${entries.length} entries)</span></td></tr>`;
     entries.forEach(({s,i})=>{
       const saved=s.savedAt?new Date(s.savedAt).toLocaleDateString('en-IN'):'-';
-      const delBtn=`<button class="del-btn" onclick="delOneSurvey('larval',true,'${String(s.id)}')" title="Delete" style="padding:0 8px;height:28px;">🗑</button>`;
-      const editBtn=`<button class="pt-btn blue" onclick="openEditManualDash('${String(s.id)}','larval')" style="padding:0 8px;height:26px;font-size:11px;">✏ Edit</button>`;
+      const delBtn=`<button class="del-btn" onclick="delOneSurvey('larval',true,decodeURIComponent('${_estA(s.id)}'))" title="Delete" style="padding:0 8px;height:28px;">🗑</button>`;
+      const editBtn=`<button class="pt-btn blue" onclick="openEditManualDash(decodeURIComponent('${_estA(s.id)}'),'larval')" style="padding:0 8px;height:26px;font-size:11px;">✏ Edit</button>`;
       html+=`<tr>
         <td><input type="checkbox" class="row-cb man-larval-cb" data-idx="${i}"></td>
         <td>${editBtn}</td>
@@ -4224,7 +4224,7 @@ function buildLarvalXLSX(surveys,isCompiled){
   surveys.forEach((s,si)=>{
     const r=si+2; // Excel row number (header is row 1, first data row is 2)
     const _posH=(s.houses||[]).filter(h=>h.housePositive).length;
-    const _pupCont=(s.houses||[]).reduce((t,h)=>t+(h.pupal||0),0);
+    const _pupCont=(s.houses||[]).reduce((t,h)=>t+(+h.pupal||0),0);
     const posH=s.housePositive??_posH;
     const pupCont=s.totalPupalContainers??_pupCont;
     const housesEx=s.housesExamined??s.houses?.length??0;
@@ -5333,7 +5333,7 @@ function buildHotspotMap(){
           new maplibregl.Popup({maxWidth:'250px'})
             .setLngLat(e.lngLat)
             .setHTML(`<div style="font-family:Plus Jakarta Sans,sans-serif;font-size:12px;">
-              <div style="font-weight:800;color:${col};font-size:13px;margin-bottom:8px;padding-bottom:5px;border-bottom:2px solid ${col}44;">${p.location||p.district||'Survey Site'}</div>
+              <div style="font-weight:800;color:${col};font-size:13px;margin-bottom:8px;padding-bottom:5px;border-bottom:2px solid ${col}44;">${_estH(p.location||p.district||'Survey Site')}</div>
               <div style="display:grid;grid-template-columns:auto 1fr;gap:3px 10px;">
                 <span style="color:#888;">District</span><span style="font-weight:600;">${_estH(p.district||'—')}</span>
                 <span style="color:#888;">Zone</span><span style="font-weight:600;">${_estH(p.zone||'—')}</span>
@@ -6224,9 +6224,9 @@ function showDashUpdateBanner(ver){
 })();
 
 </script>
-<script src="ui/dash-fixes.js?v=my45sfsi"></script>
-<script src="ui/dash-preview.js?v=my45sfsi"></script>
-<script src="ui/dash-v3.js?v=my45sfsi"></script>
+<script src="ui/dash-fixes.js?v=my4781bd"></script>
+<script src="ui/dash-preview.js?v=my4781bd"></script>
+<script src="ui/dash-v3.js?v=my4781bd"></script>
 <script src="ui/dash-cases.js"></script>
 <script src="ui/dash-ews.js"></script>
 <script src="ui/dash-sections.js"></script>
