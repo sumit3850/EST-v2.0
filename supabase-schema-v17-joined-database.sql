@@ -21,6 +21,15 @@
 --     Entering them still works everywhere and lands in the locked table. The preview (3.0.112 and later)
 --     reads the locked table. Nothing else on live changes: uploads, cases, tasks, traps all behave as before.
 --
+-- ACCESS
+--   Supabase grants anon and every signed-in login full rights on anything new by default. This file takes
+--   that back: anon can read nothing and call nothing new; a signed-in approved login can read the visit
+--   tables and the unplaced list, write nothing in them, and call only est_check_totals() and
+--   est_refile_all(), both of which refuse anyone who is not an admin. The filing and locking triggers run
+--   as the database owner, so uploads from today's live app still file themselves. A direct database session
+--   such as the SQL editor counts as admin (the API always connects as the "authenticator" role), so this
+--   file runs there as it is and the two checks can be called from there by hand.
+--
 -- Needs: is_admin(), is_approved(), my_username() (v10 / v12). Safe to run again: everything is "if not exists"
 -- or "create or replace", and est_file_all() re-files cleanly.
 
@@ -46,6 +55,11 @@ create or replace function public.est_num(j jsonb, k text) returns numeric langu
 
 create or replace function public.est_arr(j jsonb, k text) returns jsonb language sql immutable as $$
   select case when j is not null and jsonb_typeof(j->k) = 'array' then j->k else '[]'::jsonb end $$;
+
+-- an admin login through the API, or a direct database session such as the SQL editor
+-- (every API request runs as the "authenticator" role switched to anon / authenticated; a direct session never does)
+create or replace function public.est_api_admin() returns boolean language sql stable as $$
+  select public.is_admin() or session_user <> 'authenticator' $$;
 
 create or replace function public.est_date(t text) returns date language plpgsql immutable as $$
 begin
@@ -129,7 +143,15 @@ create table if not exists public.visits (
   source_id        bigint not null,
   source_local_id  text,
   kind             text not null,                      -- larval | adult | manual_larval | manual_adult
-  vector           text,                               -- aedes | anopheles | culex | other
+  vector           text,                               -- the main vector of the visit: aedes | anopheles | culex | other
+  vectors          text[] not null default '{}',       -- every vector found on the visit, e.g. {anopheles,aedes} for a mixed catch
+  aedes_adults     integer not null default 0,         -- adult catch by genus, from the species breakdown
+  anopheles_adults integer not null default 0,
+  culex_adults     integer not null default 0,
+  other_adults     integer not null default 0,
+  anopheles_larvae integer not null default 0,         -- larvae + pupae from Anopheles dip sites (or the manual entry's Anopheles count)
+  culex_larvae     integer not null default 0,         -- … from Culex dip sites
+  mixed_larvae     integer not null default 0,         -- … from dip sites marked mixed
   method           text,                               -- larval: aedes / ancx · adult: resting / hlc / …
   username         text,                               -- login that saved the survey (lead person)
   visit_date       date,
@@ -168,6 +190,16 @@ create table if not exists public.visits (
   filed_at         timestamptz not null default now(),
   unique (source_table, source_id)
 );
+do $$ begin  -- columns added after the first draft of this file
+  alter table public.visits add column if not exists vectors text[] not null default '{}';
+  alter table public.visits add column if not exists aedes_adults integer not null default 0;
+  alter table public.visits add column if not exists anopheles_adults integer not null default 0;
+  alter table public.visits add column if not exists culex_adults integer not null default 0;
+  alter table public.visits add column if not exists other_adults integer not null default 0;
+  alter table public.visits add column if not exists anopheles_larvae integer not null default 0;
+  alter table public.visits add column if not exists culex_larvae integer not null default 0;
+  alter table public.visits add column if not exists mixed_larvae integer not null default 0;
+end $$;
 create index if not exists visits_date_idx on public.visits (visit_date desc);
 create index if not exists visits_user_idx on public.visits (upper(username), visit_date desc);
 create index if not exists visits_place_idx on public.visits (place_id);
@@ -229,11 +261,13 @@ create table if not exists public.adult_catches (
   visit_id   uuid not null references public.visits(id) on delete cascade,
   house_id   bigint references public.houses_checked(id) on delete cascade,
   species    text,
-  genus      text,
+  genus      text,                                     -- as recorded, upper case (ANOPHELES, AEDES, CULEX, ARMIGERES …)
+  vector     text,                                     -- aedes | anopheles | culex | other
   indoor     integer not null default 0,
   outdoor    integer not null default 0,
   total      integer not null default 0
 );
+alter table public.adult_catches add column if not exists vector text;
 create index if not exists adult_catches_visit_idx on public.adult_catches (visit_id);
 
 -- links from the existing tables to a visit, where one exists
@@ -254,6 +288,8 @@ declare
   h jsonb; c jsonb; sp jsonb; hid bigint; i integer := 0; hs integer := 0; hp integer := 0; hskip integer := 0; ct integer := 0; cp integer := 0; pc integer := 0;
   ds integer := 0; dd integer := 0; la integer := 0; pu integer := 0; mosq integer := 0; dis integer := 0; mh numeric; owner text; who text; hpos boolean;
   t0 text; t1 text; hlat double precision; hlng double precision; genus text; tot integer; txt text; mins_from_times numeric;
+  v_vectors text[] := '{}'; a_ae integer := 0; a_an integer := 0; a_cx integer := 0; a_ot integer := 0; l_an integer := 0; l_cx integer := 0; l_mx integer := 0;
+  s_an boolean := false; s_cx boolean := false; g text; vname text; vec text; n integer;
 begin
   if d is null or jsonb_typeof(d) <> 'object' then return null; end if;
   delete from public.visits where source_table = p_table and source_id = p_id;
@@ -264,11 +300,10 @@ begin
   if v_lat = 0 then v_lat := null; end if; if v_lng = 0 then v_lng := null; end if;
   if v_kind in ('larval', 'manual_larval') then
     v_method := coalesce(nullif(d->>'larvalType', ''), case when jsonb_array_length(public.est_arr(d, 'dipSites')) > 0 then 'ancx' else 'aedes' end);
-    v_vector := case when v_method = 'ancx' or jsonb_array_length(public.est_arr(d, 'dipSites')) > 0 then 'anopheles' else 'aedes' end;
   else
     v_method := coalesce(nullif(d->>'collType', ''), 'resting');
-    v_vector := case when coalesce(public.est_num(d, 'totNonCulex'), 0) > 0 then 'anopheles' when coalesce(public.est_num(d, 'totCulex'), 0) > 0 then 'culex' else 'anopheles' end;
   end if;
+  v_vector := null;  -- settled below from what was actually found
   if coalesce(d->>'caseId', '') <> '' or coalesce(d->>'taskId', '') <> '' then v_reason := 'case';
   elsif coalesce(d->>'revisitOf', '') <> '' then v_reason := 'revisit'; end if;
   -- time and distance: the recorded track first, then the first start / last end of the houses
@@ -335,24 +370,55 @@ begin
             coalesce(public.est_num(h, 'larvae'), 0)::int, coalesce(public.est_num(h, 'pupae'), 0)::int, h->>'genus', coalesce(public.est_num(h, 'larvae'), 0) + coalesce(public.est_num(h, 'pupae'), 0) > 0,
             hlat, hlng, public.est_num(h, 'gpsAccuracy'), public.est_grid_cell(hlat, hlng), nullif(h->>'remark', ''));
     ds := ds + 1; dd := dd + coalesce(public.est_num(h, 'dips'), 0)::int; la := la + coalesce(public.est_num(h, 'larvae'), 0)::int; pu := pu + coalesce(public.est_num(h, 'pupae'), 0)::int;
+    n := (coalesce(public.est_num(h, 'larvae'), 0) + coalesce(public.est_num(h, 'pupae'), 0))::int; g := lower(coalesce(nullif(h->>'genus', ''), 'mixed'));
+    if g = 'culex' then s_cx := true; l_cx := l_cx + n; elsif g = 'anopheles' then s_an := true; l_an := l_an + n; else s_an := true; s_cx := true; l_mx := l_mx + n; end if;
   end loop;
   -- adult species breakdown and dissections
   if v_kind in ('adult', 'manual_adult') then
     for sp in select * from jsonb_array_elements(public.est_arr(d, 'speciesBreakdown')) loop
-      if coalesce(public.est_num(sp, 'indoor'), 0) + coalesce(public.est_num(sp, 'outdoor'), 0) > 0 then
-        insert into public.adult_catches (visit_id, species, genus, indoor, outdoor, total)
-        values (v_id, sp->>'name', upper(coalesce(sp->>'genus', '')), coalesce(public.est_num(sp, 'indoor'), 0)::int, coalesce(public.est_num(sp, 'outdoor'), 0)::int, (coalesce(public.est_num(sp, 'indoor'), 0) + coalesce(public.est_num(sp, 'outdoor'), 0))::int);
+      n := (coalesce(public.est_num(sp, 'indoor'), 0) + coalesce(public.est_num(sp, 'outdoor'), 0))::int;
+      if n > 0 then
+        g := upper(coalesce(sp->>'genus', '')); vname := lower(coalesce(sp->>'name', ''));
+        if g = '' then  -- older records carry the species name only
+          if vname ~ '^(an\.|an |anopheles)' then g := 'ANOPHELES'; elsif vname ~ '^(ae\.|ae |aedes|stegomyia)' then g := 'AEDES'; elsif vname ~ '^(cx\.|cx |culex)' then g := 'CULEX'; end if;
+        end if;
+        if lower(coalesce(sp->>'isCulex', 'false')) = 'true' then g := 'CULEX'; end if;
+        vec := case g when 'AEDES' then 'aedes' when 'ANOPHELES' then 'anopheles' when 'CULEX' then 'culex' else 'other' end;
+        if vec = 'aedes' then a_ae := a_ae + n; elsif vec = 'anopheles' then a_an := a_an + n; elsif vec = 'culex' then a_cx := a_cx + n; else a_ot := a_ot + n; end if;
+        insert into public.adult_catches (visit_id, species, genus, vector, indoor, outdoor, total)
+        values (v_id, sp->>'name', nullif(g, ''), vec, coalesce(public.est_num(sp, 'indoor'), 0)::int, coalesce(public.est_num(sp, 'outdoor'), 0)::int, n);
       end if;
     end loop;
+    if a_ae + a_an + a_cx + a_ot = 0 then  -- no species breakdown (manual entries, old records): the Culex / non-Culex split is all there is
+      a_an := coalesce(public.est_num(d, 'totNonCulex'), 0)::int; a_cx := coalesce(public.est_num(d, 'totCulex'), 0)::int;
+      a_ot := greatest(0, coalesce(public.est_num(d, 'totalMosq'), 0)::int - a_an - a_cx);
+    end if;
     if mosq = 0 then mosq := coalesce(public.est_num(d, 'totalMosq'), 0)::int; end if;
     dis := coalesce(public.est_num(d, 'dissected'), 0)::int;
   end if;
   -- manual entries carry totals only
   if hs = 0 then hs := coalesce(public.est_num(d, 'housesExamined'), 0)::int; hp := coalesce(public.est_num(d, 'housePositive'), 0)::int; end if;
   if ct = 0 then ct := coalesce(public.est_num(d, 'totalContainers'), 0)::int; cp := coalesce(public.est_num(d, 'totalPositive'), 0)::int; pc := coalesce(public.est_num(d, 'totalPupalContainers'), 0)::int; end if;
-  if ds = 0 and dd = 0 then dd := coalesce(public.est_num(d, 'totalDips'), 0)::int; la := coalesce(public.est_num(d, 'totalLarvae'), 0)::int; pu := coalesce(public.est_num(d, 'totalPupae'), 0)::int; end if;
+  if ds = 0 and dd = 0 then dd := coalesce(public.est_num(d, 'totalDips'), 0)::int; la := coalesce(public.est_num(d, 'totalLarvae'), 0)::int; pu := coalesce(public.est_num(d, 'totalPupae'), 0)::int;
+    l_an := (coalesce(public.est_num(d, 'anLarvae'), 0) + coalesce(public.est_num(d, 'anPupae'), 0))::int; l_cx := (coalesce(public.est_num(d, 'cxLarvae'), 0) + coalesce(public.est_num(d, 'cxPupae'), 0))::int;
+    s_an := l_an > 0; s_cx := l_cx > 0;
+  end if;
   if not exists (select 1 from public.visit_people where visit_id = v_id) then insert into public.visit_people (visit_id, username, role_on_visit, houses) values (v_id, owner, 'lead', hs); end if;
-  update public.visits set houses_examined = hs, houses_positive = hp, houses_skipped = hskip, containers = ct, containers_positive = cp, pupal_containers = pc,
+  -- the vectors of the visit: every genus found, and the main one
+  if v_kind in ('adult', 'manual_adult') then
+    v_vectors := array_remove(array[case when a_an > 0 then 'anopheles' end, case when a_ae > 0 then 'aedes' end, case when a_cx > 0 then 'culex' end, case when a_ot > 0 then 'other' end]::text[], null);
+    v_vector := case when a_an + a_ae + a_cx + a_ot = 0 then 'anopheles'  -- nothing caught: an adult collection still targets Anopheles
+                     when a_an >= greatest(a_ae, a_cx, a_ot) then 'anopheles' when a_ae >= greatest(a_cx, a_ot) then 'aedes' when a_cx >= a_ot then 'culex' else 'other' end;
+  else
+    -- a house-to-house container survey is Aedes work; dip sites are Anopheles / Culex work by the genus marked on each site
+    v_vectors := array_remove(array[case when hs > 0 or ct > 0 then 'aedes' end, case when s_an then 'anopheles' end, case when s_cx then 'culex' end]::text[], null);
+    v_vector := case when v_method = 'ancx' or (hs = 0 and ct = 0 and (s_an or s_cx)) then
+                       (case when s_cx and not s_an then 'culex' when s_an and s_cx and l_cx > l_an then 'culex' else 'anopheles' end)
+                     else 'aedes' end;
+  end if;
+  update public.visits set vector = v_vector, vectors = v_vectors, aedes_adults = a_ae, anopheles_adults = a_an, culex_adults = a_cx, other_adults = a_ot,
+         anopheles_larvae = l_an, culex_larvae = l_cx, mixed_larvae = l_mx,
+         houses_examined = hs, houses_positive = hp, houses_skipped = hskip, containers = ct, containers_positive = cp, pupal_containers = pc,
          dip_sites = ds, dips = dd, larvae = la, pupae = pu, mosquitoes = mosq, dissected = dis where id = v_id;
   return v_id;
 end $$;
@@ -423,7 +489,7 @@ begin
 end $$;
 
 -- old against new, per source table
-create or replace function public.est_check_totals() returns table (source text, what text, old_total bigint, new_total bigint, ok boolean) language plpgsql stable security definer set search_path = public as $$
+create or replace function public.est_totals() returns table (source text, what text, old_total bigint, new_total bigint, ok boolean) language plpgsql stable security definer set search_path = public as $$
 declare t text; q text;
 begin
   foreach t in array array['larval_surveys','adult_surveys','manual_larval_surveys','manual_adult_surveys'] loop
@@ -441,10 +507,17 @@ begin
     for what, old_total, new_total in execute q loop source := t; ok := old_total = new_total; return next; end loop;
   end loop;
 end $$;
+-- the console's totals check: admins only
+create or replace function public.est_check_totals() returns table (source text, what text, old_total bigint, new_total bigint, ok boolean) language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.est_api_admin() then raise exception 'only an admin may check the totals'; end if;
+  return query select * from public.est_totals();
+end $$;
 
-create or replace view public.est_unplaced_visits as
+create or replace view public.est_unplaced_visits with (security_invoker = true) as
   select v.id, v.source_table, v.source_id, v.source_local_id, v.username, v.visit_date, v.district, v.locality_typed, v.houses_examined, v.lat, v.lng
     from public.visits v where v.place_id is null order by v.visit_date desc;
+alter view public.est_unplaced_visits set (security_invoker = true);
 
 -- ── 5. patient details locked ────────────────────────────────────────────
 create table if not exists public.case_patient (
@@ -462,7 +535,6 @@ create policy "case_patient: admin or assigned read" on public.case_patient for 
 create policy "case_patient: admin or assigned write" on public.case_patient for all to authenticated
   using (public.is_admin() or exists (select 1 from public.response_tasks t where t.case_id = case_patient.case_id and upper(coalesce(t.assigned_to, '')) = upper(coalesce(public.my_username(), ''))))
   with check (public.is_admin() or exists (select 1 from public.response_tasks t where t.case_id = case_patient.case_id and upper(coalesce(t.assigned_to, '')) = upper(coalesce(public.my_username(), ''))));
-grant select, insert, update, delete on public.case_patient to authenticated;
 
 -- every name or phone written to the open columns moves into the locked table at once (live app and console keep writing as before)
 create or replace function public.est_lock_patient() returns trigger language plpgsql security definer set search_path = public as $$
@@ -500,35 +572,47 @@ insert into public.case_patient (case_id, patient_name, phone, updated_by)
   on conflict (case_id) do update set patient_name = coalesce(excluded.patient_name, case_patient.patient_name), phone = coalesce(excluded.phone, case_patient.phone);
 update public.cases set patient_name = null, phone = null where patient_name is not null or phone is not null;
 
--- ── 6. access to the new tables ──────────────────────────────────────────
+-- ── 6. access ────────────────────────────────────────────────────────────
+-- Supabase's default privileges hand anon and authenticated everything on new tables, sequences and functions.
+-- Take all of it back first, then grant only what is needed; row security decides the rest.
+create or replace function public.est_refile_all() returns table (source text, filed integer, failed integer) language plpgsql security definer set search_path = public as $$
+begin
+  if not public.est_api_admin() then raise exception 'only an admin may re-file the surveys'; end if;
+  return query select * from public.est_file_all();
+end $$;
+
 do $$ declare t text; begin
-  foreach t in array array['places','place_names','visits','visit_people','houses_checked','containers','adult_catches'] loop
+  foreach t in array array['places','place_names','visits','visit_people','houses_checked','containers','adult_catches','case_patient'] loop
     execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from public, anon, authenticated', t);
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);   -- approved logins read; only admins pass the write policies
+  end loop;
+  foreach t in array array['places','place_names','visits','visit_people','houses_checked','containers','adult_catches'] loop
     execute format('drop policy if exists "%s: approved read" on public.%I', t, t);
     execute format('drop policy if exists "%s: admin write" on public.%I', t, t);
     execute format('create policy "%s: approved read" on public.%I for select to authenticated using (public.is_approved())', t, t);
     execute format('create policy "%s: admin write" on public.%I for all to authenticated using (public.is_admin()) with check (public.is_admin())', t, t);
-    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+  end loop;
+  foreach t in array array['place_names_id_seq','houses_checked_id_seq','containers_id_seq','adult_catches_id_seq'] loop
+    execute format('revoke all on sequence public.%I from public, anon, authenticated', t);
+    execute format('grant usage, select on sequence public.%I to authenticated', t);
   end loop;
 end $$;
-grant select on public.est_unplaced_visits to authenticated;
-revoke all on function public.est_file_all() from public;
-grant execute on function public.est_file_all() to authenticated;        -- the console button; the function itself refuses non-admins below
-grant execute on function public.est_check_totals() to authenticated;
-grant execute on function public.est_link_visits() to authenticated;
-grant execute on function public.est_refresh_places() to authenticated;
-grant execute on function public.est_place_for(text, text, double precision, double precision) to authenticated;
-grant execute on function public.est_grid_cell(double precision, double precision, double precision) to authenticated;
-grant execute on function public.est_norm(text) to authenticated;
+revoke all on public.est_unplaced_visits from public, anon, authenticated;
+grant select on public.est_unplaced_visits to authenticated;      -- follows row security: approved logins only
 
--- only an admin may re-file or re-link from the console
-create or replace function public.est_refile_all() returns table (source text, filed integer, failed integer) language plpgsql security definer set search_path = public as $$
-begin
-  if not public.is_admin() then raise exception 'only an admin may re-file the surveys'; end if;
-  return query select * from public.est_file_all();
+-- functions: anon can call nothing; logins can call only the two the console uses, and both refuse non-admins
+do $$ declare f text; begin
+  foreach f in array array['est_norm(text)', 'est_grid_cell(double precision, double precision, double precision)', 'est_dist_m(double precision, double precision, double precision, double precision)',
+      'est_num(jsonb, text)', 'est_arr(jsonb, text)', 'est_date(text)', 'est_api_admin()', 'est_refresh_places()', 'est_place_for(text, text, double precision, double precision)',
+      'est_file_survey(text, bigint, text, text, timestamptz, jsonb)', 'est_file_one()', 'est_file_all()', 'est_link_visits()', 'est_lock_patient()', 'est_lock_patient_after()',
+      'est_totals()', 'est_check_totals()', 'est_refile_all()'] loop
+    execute format('revoke all on function public.%s from public, anon, authenticated', f);
+  end loop;
 end $$;
+grant execute on function public.est_check_totals() to authenticated;
 grant execute on function public.est_refile_all() to authenticated;
 
 -- ── 7. copy the past across now ──────────────────────────────────────────
 select * from public.est_file_all();
-select * from public.est_check_totals();
+select * from public.est_totals();

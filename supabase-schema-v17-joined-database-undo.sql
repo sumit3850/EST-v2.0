@@ -28,6 +28,7 @@ end $$;
 drop view if exists public.est_unplaced_visits;
 drop function if exists public.est_refile_all();
 drop function if exists public.est_check_totals();
+drop function if exists public.est_totals();
 drop function if exists public.est_link_visits();
 drop function if exists public.est_file_all();
 drop function if exists public.est_file_one();
@@ -43,6 +44,7 @@ drop table if exists public.visits;
 drop table if exists public.place_names;
 drop table if exists public.places;
 
+drop function if exists public.est_api_admin();
 drop function if exists public.est_date(text);
 drop function if exists public.est_arr(jsonb, text);
 drop function if exists public.est_num(jsonb, text);
