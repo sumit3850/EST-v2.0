@@ -18,15 +18,69 @@ function _estStaff(){return _estJ(EST_STAFF_KEY);}
 function _estMyStaff(){const me=_estMe().toLowerCase();if(!me)return null;return _estStaff().find(s=>String(s.username||'').toLowerCase()===me)||null;}
 function _estIsSupervisor(){const s=_estMyStaff();return !!(s&&_estRoleOf(s.role).kind==='supervisor');}
 function _estMyWorkers(){const s=_estMyStaff();if(!s||_estRoleOf(s.role).kind!=='supervisor')return [];return _estStaff().filter(x=>x.inspector_id===s.id&&x.active!==false);}
+/* ── "Working with": the other people at this survey point ──
+   At survey setup (larval, adult, trap placement) the worker box gets a chip row: team-mates under the same
+   supervisor first, "+ Others" to search the whole register (any role, any team, any district) or to add a
+   name that is not registered. A tap writes "Name (ID)" into the worker box, a second tap removes it, so the
+   box stays the one record that is saved with the survey (s.workers) and printed; s.team keeps the same list
+   with login names for the console. Everyone in the box is then on the "Checked by" / "Dissected by" chips,
+   and a house or a dissection still belongs to exactly one person — nothing is counted twice. */
+const _estWithUI={l:{open:false,q:''},a:{open:false,q:''},tp:{open:false,q:''}};
+function _estP(x){return {u:x.username||'',code:x.staff_code||'',name:x.name||x.username||x.staff_code||''};}
+function _estSameP(a,b){const lc=v=>String(v||'').toLowerCase();if(a.u&&b.u)return lc(a.u)===lc(b.u);if(a.code&&b.code)return lc(a.code)===lc(b.code);if(a.u||b.u||a.code||b.code)return false;return lc(a.name)===lc(b.name);}
+/* one token of the worker box → the register row it names: "Name (ID)", an ID, a login name or a full name */
+function _estStaffByToken(tok){
+  const all=_estStaff().filter(x=>x.active!==false);const t=String(tok||'').trim();if(!t)return null;const lc=v=>String(v||'').toLowerCase();
+  const m=t.match(/\(([^()]+)\)\s*$/);const code=m?lc(m[1].trim()):'';const bare=lc((m?t.slice(0,m.index):t).trim());
+  return (code&&all.find(x=>lc(x.staff_code)===code))||all.find(x=>lc(x.username)===bare||lc(x.name)===bare||lc(x.staff_code)===bare)||null;
+}
+function _estTokP(tok){const hit=_estStaffByToken(tok);return hit?_estP(hit):{u:'',code:'',name:String(tok||'').trim()};}
+function _estWithSplit(text){return String(text||'').split(/[,;\n\/]+/).map(x=>x.trim()).filter(Boolean);}
+/* the worker box as a list of people (registered ones carry their login name and ID) */
+function _estParseWorkers(text){const out=[];_estWithSplit(text).forEach(tok=>{const p=_estTokP(tok);if(p.name&&!out.some(q=>_estSameP(q,p)))out.push(p);});return out;}
+function _estWithLabel(p){return p.name+(p.code?' ('+p.code+')':'');}
+function _estWithShort(x){return x.staff_code?x.staff_code+' '+String(x.name||'').split(' ')[0]:(x.name||x.username||'');}
+function _estWithBox(mod){return document.getElementById(mod+'-workers');}
+function _estWithToggle(mod,key){
+  const box=_estWithBox(mod);if(!box)return;let p;
+  if(String(key).indexOf('name:')===0){p={u:'',code:'',name:String(key).slice(5).trim()};if(!p.name)return;_estWithUI[mod].q='';}
+  else{const x=_estStaff().find(s=>String(s.id)===String(key));if(!x)return;p=_estP(x);}
+  const toks=_estWithSplit(box.value);const i=toks.findIndex(t=>_estSameP(_estTokP(t),p));if(i>=0)toks.splice(i,1);else toks.push(_estWithLabel(p));
+  box.value=toks.join(', ');box.dispatchEvent(new Event('input',{bubbles:true}));box.dispatchEvent(new Event('change',{bubbles:true}));
+  _estWithRow(mod);
+}
+function _estWithMore(mod){_estWithUI[mod].open=!_estWithUI[mod].open;_estWithRow(mod);if(_estWithUI[mod].open){const q=document.getElementById(mod+'-with-q');if(q)q.focus();}}
+function _estWithQ(mod,v){_estWithUI[mod].q=v;const list=document.getElementById(mod+'-with-list');if(list)list.innerHTML=_estWithList(mod);}
+function _estWithChip(mod,on,key,label){return '<button type="button" class="sdf-chip'+(on?' active':'')+'" data-k="'+_estEsc(key)+'" onclick="_estWithToggle(\''+mod+'\',this.dataset.k)" style="height:28px;font-size:11px;">'+_estEsc(label)+(on?' ✓':'')+'</button>';}
+function _estWithOthers(mod){const me=_estMe().toLowerCase();return _estStaff().filter(x=>x.active!==false&&String(x.username||'').toLowerCase()!==me);}
+function _estWithList(mod){
+  const all=_estWithOthers(mod);const sel=_estParseWorkers((_estWithBox(mod)||{}).value);const q=String(_estWithUI[mod].q||'').trim();const lq=q.toLowerCase();
+  const hits=all.filter(x=>!sel.some(p=>_estSameP(p,_estP(x)))).filter(x=>!lq||[x.staff_code,x.name,x.username,x.district,_estRoleOf(x.role).name].some(v=>String(v||'').toLowerCase().indexOf(lq)>=0)).slice(0,40);
+  const exact=!!lq&&all.some(x=>[x.name,x.username,x.staff_code].some(v=>String(v||'').toLowerCase()===lq));
+  return hits.map(x=>_estWithChip(mod,false,x.id,_estWithShort(x)+(x.district?' · '+x.district:''))).join('')
+    +(q&&!exact&&!sel.some(p=>_estSameP(p,{u:'',code:'',name:q}))?_estWithChip(mod,false,'name:'+q,'Add "'+q+'"'):'')
+    +(!hits.length&&!q?'<span style="font-size:11px;color:var(--osv);line-height:28px;">Type to search the whole register, or type a name that is not in it</span>':'');
+}
+function _estWithRow(mod){
+  const host=document.getElementById(mod+'-with');const box=_estWithBox(mod);if(!host||!box)return;
+  const all=_estWithOthers(mod);const sel=_estParseWorkers(box.value);const ui=_estWithUI[mod];const s=_estMyStaff();
+  const grp=s?(_estRoleOf(s.role).kind==='supervisor'?s.id:s.inspector_id):null;const mates=grp?all.filter(x=>x.inspector_id===grp||x.id===grp):[];
+  const shown=new Set();const chips=[];
+  mates.forEach(x=>{shown.add(x.id);chips.push(_estWithChip(mod,sel.some(p=>_estSameP(p,_estP(x))),x.id,_estWithShort(x)));});
+  sel.forEach(p=>{const x=(p.u||p.code)?all.find(y=>_estSameP(_estP(y),p)):null;if(x){if(!shown.has(x.id)){shown.add(x.id);chips.push(_estWithChip(mod,true,x.id,_estWithShort(x)));}}else chips.push(_estWithChip(mod,true,'name:'+p.name,p.name));});
+  host.innerHTML='<div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--osv);margin:2px 0 5px;">Working with <span style="font-weight:500;text-transform:none;letter-spacing:0;">· tap everyone at this point'+(all.length?'':' · the register is not on this phone yet, type the names below')+'</span></div>'
+    +'<div class="sdf-chips" style="padding:0 0 4px;flex-wrap:wrap;">'+chips.join('')+(all.length?'<button type="button" class="sdf-chip'+(ui.open?' active':'')+'" onclick="_estWithMore(\''+mod+'\')" style="height:28px;font-size:11px;">'+(ui.open?'Done':'+ Others')+'</button>':'')+'</div>'
+    +(ui.open?'<div style="margin:2px 0 6px;"><input type="text" id="'+mod+'-with-q" value="'+_estEsc(ui.q)+'" placeholder="Search name, ID, district… or type a new name" autocomplete="off" oninput="_estWithQ(\''+mod+'\',this.value)" style="width:100%;height:34px;border:1.5px solid var(--olv);border-radius:var(--rmd);padding:0 10px;font-size:13px;background:var(--sf);color:var(--os);box-sizing:border-box;"><div class="sdf-chips" id="'+mod+'-with-list" style="padding:6px 0 0;flex-wrap:wrap;">'+_estWithList(mod)+'</div></div>':'');
+}
+function _estWithRefresh(){['l','a','tp'].forEach(m=>{try{_estWithRow(m);}catch(e){}});}
 /* the people who can be tapped on a house: me, my team-mates under the same supervisor (or my team if I supervise),
-   plus any names typed in the survey's worker field that are not in the register */
+   plus everyone named in the survey's worker box ("Working with", or typed) — registered ones by their login name */
 function _estTeamMates(mod){
   const me=_estMe();const s=_estMyStaff();const all=_estStaff().filter(x=>x.active!==false);const out=[];const seen=new Set();
   const add=(u,code,name)=>{const k=String(u||name).toLowerCase();if(!k||seen.has(k))return;seen.add(k);out.push({u:u||'',code:code||'',name:name||u});};
   add(me,s&&s.staff_code,s?s.name:me);
   if(s){const sup=_estRoleOf(s.role).kind==='supervisor'?s.id:s.inspector_id;if(sup)all.filter(x=>x.id!==s.id&&(x.inspector_id===sup||x.id===sup)).forEach(x=>add(x.username,x.staff_code,x.name));}
-  const typed=String((mod==='a'?(typeof aS!=='undefined'&&aS.workers):(typeof lS!=='undefined'&&lS.workers))||'').split(/[,;/]+/).map(x=>x.trim()).filter(Boolean);
-  typed.forEach(n=>{const hit=all.find(x=>String(x.name||'').toLowerCase()===n.toLowerCase()||String(x.username||'').toLowerCase()===n.toLowerCase());if(hit)add(hit.username,hit.staff_code,hit.name);else add('',"",n);});
+  _estParseWorkers(mod==='a'?(typeof aS!=='undefined'&&aS.workers):(typeof lS!=='undefined'&&lS.workers)).forEach(p=>add(p.u,p.code,p.name));
   return out;
 }
 const _estWho={l:'',a:'',d:''};
@@ -137,10 +191,10 @@ async function _estPullTeam(){
   const duty=await get('duty_log?select=username,duty_date,status,source,lat,lng&duty_date=gte.'+since+'&username=in.('+mine.map(u=>'"'+encodeURIComponent(u)+'"').join(',')+')&limit=2000');
   if(duty){const q=new Set(_estJ(EST_PUSH_KEY).filter(it=>it.table==='duty_log').flatMap(it=>it.rows.map(r=>r.username+'|'+r.duty_date)));const local=_estJ(EST_DUTY_KEY).filter(r=>q.has(r.username+'|'+r.duty_date));_estJset(EST_DUTY_KEY,local.concat(duty.filter(r=>!q.has(r.username+'|'+r.duty_date))).slice(0,400));}
   try{await _estPullRechecks();}catch(e){}
-  _estRenderTeam();
+  _estRenderTeam();_estWithRefresh();
 }
 document.addEventListener('DOMContentLoaded',()=>{
-  const _ss6=window.showScreen;window.showScreen=function(id){const r=_ss6.apply(this,arguments);try{if(id==='dash')_estRenderTeam();if(id==='larval-collect'){_estSkipLine();_estWhoRow('l');}if(id==='adult-collect')_estWhoRow('a');if(id==='adult-review'){_estWhoRow('d');_estDisSync();}if(id==='recheck'){_estRecheckRender();try{getGPS('tp');}catch(e){}}}catch(e){}return r;};
+  const _ss6=window.showScreen;window.showScreen=function(id){const r=_ss6.apply(this,arguments);try{if(id==='dash')_estRenderTeam();if(id==='larval-collect'){_estSkipLine();_estWhoRow('l');}if(id==='adult-collect')_estWhoRow('a');if(id==='adult-review'){_estWhoRow('d');_estDisSync();}if(id==='adult-survey')_estWithRow('a');if(id==='larval-survey')_estWithRow('l');if(id==='traps')_estWithRow('tp');if(id==='recheck'){_estRecheckRender();try{getGPS('tp');}catch(e){}}}catch(e){}return r;};
   const _pm3=window._estPullMaster;if(typeof _pm3==='function')window._estPullMaster=async function(){const r=await _pm3.apply(this,arguments);try{await _estPullTeam();}catch(e){}return r;};
   /* every logged house carries who checked it */
   const _llh=window.logLarvalHouse;if(typeof _llh==='function')window.logLarvalHouse=function(){const n=lS.houses.length;const r=_llh.apply(this,arguments);try{if(lS.houses.length>n)_estWhoTag('l',lS.houses[lS.houses.length-1]);saveDraft('larval');}catch(e){}return r;};
@@ -149,4 +203,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const _sas2=window._estSectionsAfterSave;if(typeof _sas2==='function')window._estSectionsAfterSave=function(s){const r=_sas2.apply(this,arguments);try{if(s&&!_estDutyToday())_estDutySet('field','survey');}catch(e){}return r;};
   const _rt2=window._estRenderTasks;if(typeof _rt2==='function')window._estRenderTasks=function(){const r=_rt2.apply(this,arguments);try{_estRenderTeam();}catch(e){}return r;};
   try{_estRenderTeam();}catch(e){}
+  /* the "Working with" chips follow whatever is in the worker box, typed or tapped */
+  ['l','a','tp'].forEach(m=>{const box=_estWithBox(m);if(box)box.addEventListener('input',()=>{try{_estWithRow(m);}catch(e){}});});
+  _estWithRefresh();
 });

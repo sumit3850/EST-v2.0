@@ -382,6 +382,7 @@ ${nav('users','Users & approvals','users',"switchSection('users',this)",'<span c
     ['sec: pupae per house summed as numbers', "s.houses.reduce((t,h)=>t+(h.pupal||0),0)", "s.houses.reduce((t,h)=>t+(+h.pupal||0),0)"],
     ['sec: pupal containers summed as numbers', "(s.houses||[]).reduce((t,h)=>t+(h.pupal||0),0)", "(s.houses||[]).reduce((t,h)=>t+(+h.pupal||0),0)"],
     ['sec: pupae total as a number', "const pupAnCx=s.totalPupae||0", "const pupAnCx=+s.totalPupae||0"],
+    ['team: worker names under the collector count (adult and manual adult lists)', '<td>${_estH(s.collectors||1)}</td>', '<td>${_estH(s.collectors||1)}${s.workers?\'<div style="font-size:10px;color:#64748b;white-space:normal;max-width:200px;line-height:1.3">\'+_estH(s.workers)+\'</div>\':\'\'}</td>', 2],
     ['sec: hotspot popup title', "${p.location||p.district||'Survey Site'}", "${_estH(p.location||p.district||'Survey Site')}"],
   ]);
   writeFileSync(target, pinSb(stamp(out, live)));
@@ -743,6 +744,15 @@ function _estLiveIrregular(mod){
   out = out.slice(0, ipStart) + "        gpsFail(pfx,'GPS unavailable — move to open sky and retry, or type the coordinates');\n      },\n      {enableHighAccuracy:false,timeout:10000,maximumAge:60000}" + out.slice(ipEnd + ipEndMarker.length);
   if (/freeipapi|ipapi\.co|ip-api\.com/.test(out)) throw new Error('app: a network location service is still referenced');
   // last of all: typed values inside the app's own screen and print templates go through the escaper
+  // "Working with" at survey setup: a chip row above the worker box (larval, adult, trap placement), and the people
+  // named there are kept with the survey as s.team (login name + ID) beside the s.workers text
+  out = transform('app team: working with', out, [
+    ['working with: adult host', '</label><textarea id="a-workers"', '</label><div id="a-with"></div><textarea id="a-workers"'],
+    ['working with: larval host', '</label><textarea id="l-workers"', '</label><div id="l-with"></div><textarea id="l-workers"'],
+    ['working with: trap host', '</label><textarea id="tp-workers"', '</label><div id="tp-with"></div><textarea id="tp-workers"'],
+    ['working with: adult team saved', 'aS.workers=wrk;', "aS.workers=wrk;aS.team=(typeof _estParseWorkers==='function')?_estParseWorkers(wrk):[];"],
+    ['working with: larval team saved', 'lS.workers=wrk;', "lS.workers=wrk;lS.team=(typeof _estParseWorkers==='function')?_estParseWorkers(wrk):[];"],
+  ]);
   out = transform('app security', out, [
     // ── security: every typed value is cleaned before it goes into a screen, a list or a print ──
     ['sec: house numbers', '${h.houseNo}', '${_estEsc(h.houseNo)}', 14],
